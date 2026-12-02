@@ -1,0 +1,60 @@
+# Tareas de StickLab
+
+Construcción por partes completas (backend + frontend de punta a punta).
+🔸 = tiene decisiones a consultar antes de arrancar.
+
+## Fase 0 · Base del proyecto
+- [x] **0.1** Estructura del repo, `.gitignore`, README, `CLAUDE.md`, `TAREAS.md`
+- [ ] **0.2** Esqueleto del backend: Spring Boot 3, paquetes de `com.sticklab`, perfiles dev/prod 🔸 Maven o Gradle, versión de Java
+- [ ] **0.3** Base de datos local y migraciones 🔸 Postgres en Docker o Neon directo; Flyway, Liquibase o `ddl-auto`
+- [ ] **0.4** Esqueleto del frontend: Vite + React + TS + Tailwind 🔸 Tailwind v3 o v4, librería de rutas, ESLint/Prettier
+- [ ] **0.5** Tokens del design system en Tailwind (colores, tipografías, radios, espaciados) y fuentes
+- [ ] **0.6** Layout general: sidebar de 240px en desktop y barra inferior en celular
+
+## Fase 1 · Cuentas (login de punta a punta)
+- [ ] **1.1** Backend: entidad `Usuario`, registro, login, hash de contraseñas 🔸 JWT en localStorage o cookie httpOnly; refresh token
+- [ ] **1.2** Backend: `@ControllerAdvice` y formato único de errores, CORS 🔸 formato del error
+- [ ] **1.3** Frontend: cliente de API, estado de sesión, rutas protegidas 🔸 fetch o axios; TanStack Query
+- [ ] **1.4** Frontend: vista login/registro (desktop + celular) desde Stitch
+- [ ] **1.5** Componentes base (botón, input, chip, card), extraídos a medida que aparecen
+
+## Fase 2 · Biblioteca y ficha del ejercicio
+- [ ] **2.1** Backend: entidad `Ejercicio` con datos de la ficha y JSONB de la animación 🔸 enums o tablas para deporte/objetivo/categoría
+- [ ] **2.2** Backend: CRUD con control de dueño, búsqueda, filtros y paginación 🔸 paginación
+- [ ] **2.3** Backend: duplicar ejercicio
+- [ ] **2.4** Frontend: vista biblioteca (desktop + celular), búsqueda, filtros, duplicar, eliminar
+- [ ] **2.5** Frontend: formulario de la ficha 🔸 dentro del editor o también al crear
+
+## Fase 3 · Editor
+- [ ] **3.1** Modelo de datos de la animación (elementos, pasos, flechas, zonas, textos) 🔸 define el JSONB
+- [ ] **3.2** Store de Zustand con deshacer/rehacer 🔸 `zundo` o propio
+- [ ] **3.3** Canchas de patines y césped en metros, escaladas y responsive 🔸 orientación en celular
+- [ ] **3.4** Elementos (jugadores, arquero, bocha, conos, vallas, mini arcos) con drag mouse/touch
+- [ ] **3.5** Flechas: pase, conducción, desplazamiento, tiro 🔸 solo dibujo o también definen movimiento
+- [ ] **3.6** Zonas sombreadas
+- [ ] **3.7** Pasos: agregar, reordenar, velocidad por paso, pausas con texto
+- [ ] **3.8** Trayectorias visibles 🔸 rectas o curvas
+- [ ] **3.9** Plantillas de formaciones 🔸 en código o en DB; sin diseño en Stitch
+- [ ] **3.10** Guardado 🔸 manual, automático o ambos
+- [ ] **3.11** Vista del editor en celular
+
+## Fase 4 · Reproductor
+- [ ] **4.1** Motor de interpolación compartido (editor, reproductor, export) 🔸 easing
+- [ ] **4.2** Modo video: play/pausa, barra de progreso, 0.5x–2x, bucle
+- [ ] **4.3** Modo paso a paso, cambio de modo sin perder posición, "Paso 3 de 7"
+- [ ] **4.4** Vistas desktop, tablet horizontal y celular
+- [ ] **4.5** Modo presentación a pantalla completa (desktop + celular) 🔸 Wake Lock
+
+## Fase 5 · Sesiones de entrenamiento
+- [ ] **5.1** Backend: entidad `Sesion` con ejercicios ordenados, CRUD 🔸 ¿un ejercicio puede repetirse?
+- [ ] **5.2** Frontend: vistas desktop + celular, agregar desde biblioteca, reordenar 🔸 librería de drag & drop
+
+## Fase 6 · Exportaciones
+- [ ] **6.1** Video MP4 con WebCodecs + Mediabunny, con progreso 🔸 resolución/FPS; diálogo de progreso sin diseño
+- [ ] **6.2** Plan B con MediaRecorder 🔸 en varios navegadores genera WebM, no MP4
+- [ ] **6.3** PDF/imagen con un dibujo por paso 🔸 diseño de la hoja (sin diseño en Stitch)
+
+## Fase 7 · Despliegue
+- [ ] **7.1** Servicios y variables de entorno 🔸 Vercel/Netlify, Render/Koyeb, Neon/Supabase
+- [ ] **7.2** Migraciones en producción y CORS final
+- [ ] **7.3** Tests y CI 🔸 qué cubrir, GitHub Actions

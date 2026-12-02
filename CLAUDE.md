@@ -1,0 +1,82 @@
+# StickLab
+
+App web para que entrenadores de **hockey sobre patines** y **hockey sobre césped** planifiquen ejercicios de forma didáctica en una pizarra táctica 2D animada, los reproduzcan dentro de la app y los exporten a video. Uso: un club o pocos entrenadores. Debe funcionar en PC, tablet y celular (responsive y táctil).
+
+## Cómo trabajar en este proyecto
+
+- **No tomar decisiones por cuenta propia.** Ante cualquier decisión técnica o de diseño (librerías, estructura de datos, nombres, arquitectura, UX, etc.), consultar antes de avanzar.
+- Para cada decisión, presentar las opciones con:
+  - **Pros** de cada una
+  - **Contras** de cada una
+  - **Cuál se recomienda y por qué**
+- Esperar la respuesta antes de escribir o modificar código.
+- Si durante el trabajo surge algo no previsto, frenar y consultar en lugar de resolverlo solo.
+- Antes de arrancar cada tarea de [TAREAS.md](TAREAS.md), plantear juntas todas sus dudas.
+- Al cerrar cada tarea: actualizar `TAREAS.md` y hacer **un commit por tarea**, con aprobación previa. Por ahora se trabaja directo en `main`.
+- Textos de la interfaz en español rioplatense (ver el design system).
+
+## Decisiones tomadas
+
+- **Monorepo:** `backend/` (Spring Boot) y `frontend/` (React) en este repositorio.
+- **Orden de construcción por partes completas** (cada parte de punta a punta: backend + frontend). Ver [TAREAS.md](TAREAS.md).
+- **Frontend vista por vista:** cada vista se construye extrayendo el Tailwind CSS de su diseño de Stitch (`stitch_sticklab_hockey_tactics_planner.zip`, con `sticklab_design_system.md` y un `code.html` por vista y dispositivo). El zip queda como está hasta que se trabaje con él.
+
+## Stack
+
+### Frontend
+- React + TypeScript + Vite
+- react-konva para la pizarra (canvas 2D, drag & drop, mouse y touch)
+- Zustand para el estado del editor, con deshacer/rehacer
+- Animación por keyframes con interpolación propia (sin librerías pesadas)
+- Video generado en el navegador: WebCodecs + Mediabunny (render frame por frame a MP4). Si el navegador no soporta WebCodecs, usar MediaRecorder como plan B
+- PDF generado en el navegador: Konva exporta cada paso a PNG y jsPDF arma el documento
+
+### Backend
+- Spring Boot 3 + Spring Security (JWT) + JPA
+- Arquitectura en 3 capas: controller → service → repository
+  - El controller nunca accede al repository directamente
+  - Las entidades JPA no salen del service; el controller trabaja solo con DTOs (mappers)
+  - Validaciones de formato (`@Valid`) en el controller y reglas de negocio en el service
+  - Excepciones lanzadas en el service y traducidas a HTTP en un `@ControllerAdvice`
+- Paquete base: `com.sticklab`
+- Subpaquetes: `controller`, `service`, `repository`, `model`, `dto`, `mapper`, `security`, `exception`, `config`
+
+### Base de datos
+- PostgreSQL
+- El contenido de la animación de cada ejercicio (elementos, keyframes) se guarda como JSONB
+
+### Hosting (planes gratuitos)
+- Frontend: Vercel o Netlify
+- Backend: Render o Koyeb
+- DB: Neon o Supabase
+
+## Funcionalidades del MVP
+
+### Cuentas y biblioteca
+1. Registro y login de entrenadores (JWT)
+2. Ficha del ejercicio: deporte, objetivo, categoría/edad, cantidad de jugadores, materiales, duración e intensidad
+3. Biblioteca de ejercicios propios con búsqueda y filtros (deporte, objetivo, categoría)
+4. Duplicar ejercicio
+5. Sesiones de entrenamiento que agrupan varios ejercicios en orden
+
+### Editor (pizarra táctica 2D)
+6. Cancha de patines (~40×20 m, con vallas) y de césped (91,4×55 m). Coordenadas en metros reales, escaladas a la pantalla
+7. Plantillas de formaciones para arrancar un ejercicio
+8. Elementos: jugadores de dos equipos con colores y números, arquero, bocha, conos, vallas y mini arcos
+9. Flechas estándar: pase, conducción, desplazamiento sin bocha y tiro, cada una con su estilo
+10. Zonas sombreadas para marcar espacios
+11. Animación por pasos (keyframes), con velocidad por paso y pausas con texto
+12. Trayectorias visibles de jugadores y bocha
+13. Deshacer y rehacer
+
+### Reproductor
+14. Reproductor integrado en la app para ver el ejercicio animado, con dos modos:
+    - **Modo video:** reproducción continua de principio a fin, con play/pausa, barra de progreso para adelantar o retroceder, control de velocidad (0.5x, 1x, 1.5x, 2x) y opción de repetir en bucle
+    - **Modo paso a paso:** avanza un paso por vez con botones anterior/siguiente; cada paso anima la transición y se detiene mostrando su texto o consigna
+    - Se puede cambiar de modo en cualquier momento sin perder la posición actual
+    - Indicador del paso actual (ej. "Paso 3 de 7")
+15. Modo presentación: el reproductor a pantalla completa, con controles grandes y táctiles para usar en la cancha
+
+### Salidas
+16. Exportar el ejercicio animado a video MP4
+17. Exportar la ficha a PDF o imagen, con un dibujo por paso
