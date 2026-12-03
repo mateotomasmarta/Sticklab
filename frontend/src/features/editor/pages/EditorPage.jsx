@@ -17,10 +17,10 @@ import { SegmentedControl } from '../../../components/SegmentedControl'
 import { toast } from '../../../lib/toast'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { useExercise, useSaveExercise } from '../../exercises/api'
-import { CourtThumbnail } from '../../exercises/components/CourtThumbnail'
 import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFields'
 import { SPORTS, toOptions } from '../../exercises/labels'
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
+import { Board } from '../board/Board'
 import {
   selectCanRedo,
   selectCanUndo,
@@ -32,7 +32,7 @@ const sportOptions = toOptions(SPORTS)
 
 /**
  * Editor de un ejercicio: `/ejercicios/nuevo` o `/ejercicios/:id`.
- * Por ahora edita la ficha y el deporte (con deshacer/rehacer); la pizarra se arma en la Fase 3.
+ * Por ahora edita la ficha y el deporte (con deshacer/rehacer) y muestra la cancha; los elementos llegan en la 3.4.
  * Ocupa toda la pantalla, sin la navegación general (como en el diseño de Stitch).
  */
 export function EditorPage() {
@@ -330,17 +330,10 @@ function ExerciseEditor({ exercise }) {
           </div>
         </aside>
 
-        {/* Pizarra (provisoria: la cancha vacía) */}
-        <main className="flex min-w-0 flex-1 items-center justify-center overflow-auto p-gutter-md">
-          <div className="flex w-full max-w-4xl flex-col items-center gap-gutter-md">
-            <CourtThumbnail
-              sport={sheet.sport}
-              className="aspect-[320/170] h-auto w-full"
-            />
-            <p className="flex items-center gap-2 font-body text-body-md text-dark-on-surface-variant">
-              <Icon name="construction" className="text-[20px]" />
-              La pizarra se arma en la Fase 3.
-            </p>
+        {/* Pizarra */}
+        <main className="relative min-w-0 flex-1 p-gutter-sm sm:p-gutter-md">
+          <div className="relative h-full w-full">
+            <Board sport={sheet.sport} />
           </div>
         </main>
 

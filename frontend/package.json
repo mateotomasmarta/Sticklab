@@ -16,8 +16,10 @@
     "@fontsource/instrument-sans": "^5.3.0",
     "@fontsource/spline-sans-mono": "^5.3.0",
     "@tanstack/react-query": "^5.108.4",
+    "konva": "^10.12.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-konva": "^19.3.2",
     "react-router": "^8.5.3",
     "zustand": "^5.1.0"
   },

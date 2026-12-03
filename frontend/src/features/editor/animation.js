@@ -20,10 +20,13 @@
 
 export const ANIMATION_VERSION = 1
 
-/** Medidas de cada cancha en metros (largo × ancho). */
+/**
+ * Medidas de cada cancha en metros (largo × ancho) y el margen alrededor donde también se pueden
+ * poner elementos (suplentes, alguien que entra, detrás del arco).
+ */
 export const COURTS = {
-  ROLLER: { length: 40, width: 20 },
-  FIELD: { length: 91.4, width: 55 },
+  ROLLER: { length: 40, width: 20, margin: 2 },
+  FIELD: { length: 91.4, width: 55, margin: 3 },
 }
 
 /** Cuánto dura el movimiento de un paso a velocidad 1x, en segundos. */
@@ -274,7 +277,7 @@ export function scaleToSport(animation, fromSport, toSport) {
  * - Descarta lo que no se entiende (tipos desconocidos, números rotos) en vez de fallar.
  * - Completa lo que falta: si un paso no tiene la posición de un elemento, usa la del paso anterior
  *   (o el centro de la cancha), y lo mismo con los textos.
- * - Deja todo dentro de la cancha de `sport`.
+ * - Deja todo dentro de la cancha de `sport` (o de su margen).
  */
 export function parseAnimation(data, sport) {
   const court = COURTS[sport] ?? COURTS.FIELD
@@ -314,14 +317,14 @@ export function parseAnimation(data, sport) {
         [zone.x, zone.y, zone.width, zone.height].every(Number.isFinite),
     )
     .map((zone) => {
-      const x = clamp(zone.x, 0, court.length)
-      const y = clamp(zone.y, 0, court.width)
+      const x = clampX(zone.x, court)
+      const y = clampY(zone.y, court)
       return {
         id: zone.id,
         x,
         y,
-        width: clamp(zone.width, 0.5, court.length - x),
-        height: clamp(zone.height, 0.5, court.width - y),
+        width: clamp(zone.width, 0.5, court.length + court.margin - x),
+        height: clamp(zone.height, 0.5, court.width + court.margin - y),
       }
     })
 
@@ -334,8 +337,8 @@ export function parseAnimation(data, sport) {
       const position = raw.positions?.[element.id]
       positions[element.id] = isPoint(position)
         ? {
-            x: clamp(position.x, 0, court.length),
-            y: clamp(position.y, 0, court.width),
+            x: clampX(position.x, court),
+            y: clampY(position.y, court),
             rotation: Number.isFinite(position.rotation)
               ? normalizeAngle(position.rotation)
               : 0,
@@ -405,9 +408,18 @@ function isPoint(value) {
 
 function clampPoint(point, court) {
   return {
-    x: clamp(point.x, 0, court.length),
-    y: clamp(point.y, 0, court.width),
+    x: clampX(point.x, court),
+    y: clampY(point.y, court),
   }
+}
+
+/** Dentro de la cancha o de su margen. */
+function clampX(x, court) {
+  return clamp(x, -court.margin, court.length + court.margin)
+}
+
+function clampY(y, court) {
+  return clamp(y, -court.margin, court.width + court.margin)
 }
 
 function clamp(value, min, max) {
