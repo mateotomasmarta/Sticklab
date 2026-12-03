@@ -5,7 +5,7 @@
 //   version: 1,
 //   teams: { A: { color: 'green' }, B: { color: 'blue' } },
 //   elements: [{ id, type, team?, number? }],          // existen en todos los pasos
-//   zones: [{ id, x, y, width, height }],               // fijas: se ven en todos los pasos
+//   zones: [{ id, shape, color, x, y, width, height }], // fijas: se ven en todos los pasos
 //   steps: [{
 //     id, name, instruction, speed, pauseSeconds,       // pauseSeconds null = sin pausa
 //     positions: { [elementId]: { x, y, rotation } },   // "foto" completa del paso
@@ -75,6 +75,21 @@ export const ARROW_KINDS = ['pass', 'dribble', 'run', 'shot']
 // Flechas: `team` (opcional) es el equipo de quien la hace, para su color (el tiro siempre es naranja);
 // sin equipo es una flecha libre. `via` (opcional) es el punto por donde pasa si es curva
 // (la mitad de la curva); sin `via` es recta.
+
+/** Formas de zona: rectángulo o elipse (la elipse ocupa el rectángulo x, y, width, height). */
+export const ZONE_SHAPES = ['rect', 'ellipse']
+
+/** Colores de zona (se guarda el id). Se dibujan sombreadas y con borde punteado. */
+export const ZONE_COLORS = {
+  orange: { label: 'Naranja', fill: '#F97316' },
+  green: { label: 'Verde', fill: '#6ADD8D' },
+  blue: { label: 'Azul', fill: '#60A5FA' },
+  red: { label: 'Rojo', fill: '#F87171' },
+  white: { label: 'Blanco', fill: '#F1F5F9' },
+}
+
+/** Lado mínimo de una zona, en metros. */
+export const MIN_ZONE_SIZE = 0.5
 
 /** Id corto al azar ("e_k3j9x2…"); el prefijo dice qué es: e elemento, s paso, a flecha, z zona. */
 export function newId(prefix) {
@@ -282,6 +297,49 @@ function mapStep(animation, stepId, fn) {
   }
 }
 
+/**
+ * Agrega una zona (fija, de todo el ejercicio).
+ * `zone`: { x, y, width, height, shape?, color?, id? } en metros; x, y es la esquina de arriba a la izquierda.
+ */
+export function addZone(animation, zone) {
+  const created = cleanZone({ ...zone, id: zone.id ?? newId('z') })
+  if (!created) return animation
+  return { ...animation, zones: [...animation.zones, created] }
+}
+
+/** Cambia una zona: `changes` con x, y, width, height, shape o color. */
+export function updateZone(animation, zoneId, changes) {
+  return {
+    ...animation,
+    zones: animation.zones.map((zone) =>
+      zone.id === zoneId ? (cleanZone({ ...zone, ...changes }) ?? zone) : zone,
+    ),
+  }
+}
+
+/** Quita una zona. */
+export function removeZone(animation, zoneId) {
+  return {
+    ...animation,
+    zones: animation.zones.filter((zone) => zone.id !== zoneId),
+  }
+}
+
+/** Zona con solo los campos válidos (o null si le faltan medidas); forma y color por defecto. */
+function cleanZone(zone) {
+  if (![zone.x, zone.y, zone.width, zone.height].every(Number.isFinite))
+    return null
+  return {
+    id: zone.id,
+    shape: ZONE_SHAPES.includes(zone.shape) ? zone.shape : 'rect',
+    color: ZONE_COLORS[zone.color] ? zone.color : 'orange',
+    x: zone.x,
+    y: zone.y,
+    width: Math.max(zone.width, MIN_ZONE_SIZE),
+    height: Math.max(zone.height, MIN_ZONE_SIZE),
+  }
+}
+
 /** Mueve o gira un elemento solo en un paso: `changes` con x, y o rotation. */
 export function placeElement(animation, stepId, elementId, changes) {
   return {
@@ -427,13 +485,21 @@ export function parseAnimation(data, sport) {
     .map((zone) => {
       const x = clampX(zone.x, court)
       const y = clampY(zone.y, court)
-      return {
-        id: zone.id,
+      return cleanZone({
+        ...zone,
         x,
         y,
-        width: clamp(zone.width, 0.5, court.length + court.margin - x),
-        height: clamp(zone.height, 0.5, court.width + court.margin - y),
-      }
+        width: clamp(
+          zone.width,
+          MIN_ZONE_SIZE,
+          court.length + court.margin - x,
+        ),
+        height: clamp(
+          zone.height,
+          MIN_ZONE_SIZE,
+          court.width + court.margin - y,
+        ),
+      })
     })
 
   const center = { x: court.length / 2, y: court.width / 2, rotation: 0 }

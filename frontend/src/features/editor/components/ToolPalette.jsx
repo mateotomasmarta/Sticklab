@@ -23,7 +23,8 @@ export function ToolPalette({ boardRef, compact = false }) {
   const drag = useRef(null)
 
   function onPointerDown(event, toolKey) {
-    if (toolKey === 'move' || event.button !== 0) return
+    // Mover y Zona no se arrastran: la zona se dibuja arrastrando en la cancha.
+    if (!TOOLS[toolKey].element || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = { toolKey, x: event.clientX, y: event.clientY, moved: false }
   }

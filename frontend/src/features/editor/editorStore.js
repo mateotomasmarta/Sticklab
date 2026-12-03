@@ -7,16 +7,19 @@ import {
 import {
   addArrow,
   addElement,
+  addZone,
   newId,
   nextNumber,
   parseAnimation,
   removeArrow,
   removeElement,
+  removeZone,
   scaleToSport,
   setElementText,
   setTeamColor,
   updateArrow,
   updateElement,
+  updateZone,
 } from './animation'
 import { TOOLS } from './tools'
 
@@ -48,7 +51,7 @@ export const useEditorStore = create((set, get) => ({
   stepIndex: 0,
   /** Herramienta elegida (clave de TOOLS): 'move' para seleccionar y arrastrar. */
   tool: 'move',
-  /** Elemento o flecha del paso actual seleccionado (id), o null. */
+  /** Elemento, zona o flecha del paso actual seleccionado (id), o null. */
   selectedId: null,
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
@@ -127,7 +130,24 @@ export const useEditorStore = create((set, get) => ({
     )
   },
 
-  /** Quita el elemento o la flecha seleccionada. */
+  /** Agrega una zona ({ x, y, width, height } en metros) y la selecciona. */
+  addZone(zone) {
+    const id = newId('z')
+    get().change((animation) => addZone(animation, { ...zone, id }))
+    set({ selectedId: id })
+  },
+
+  /** Cambia una zona (un paso de historial). */
+  updateZone(zoneId, changes) {
+    get().change((animation) => updateZone(animation, zoneId, changes))
+  },
+
+  /** Cambia una zona sin historial (usar entre beginChange y endChange, al moverla o cambiar su tamaño). */
+  updateZoneLive(zoneId, changes) {
+    get().changeLive((animation) => updateZone(animation, zoneId, changes))
+  },
+
+  /** Quita el elemento, la zona o la flecha seleccionada. */
   removeSelected() {
     const state = get()
     const { selectedId } = state
@@ -135,6 +155,8 @@ export const useEditorStore = create((set, get) => ({
     if (selectSelectedArrow(state)) {
       const stepId = selectStep(state).id
       get().change((animation) => removeArrow(animation, stepId, selectedId))
+    } else if (selectSelectedZone(state)) {
+      get().change((animation) => removeZone(animation, selectedId))
     } else {
       get().change((animation) => removeElement(animation, selectedId))
     }
@@ -261,6 +283,13 @@ export function selectSelectedArrow(state) {
   return (
     selectStep(state).arrows.find((arrow) => arrow.id === state.selectedId) ??
     null
+  )
+}
+
+/** La zona seleccionada, o null. */
+export function selectSelectedZone(state) {
+  return (
+    state.animation.zones.find((zone) => zone.id === state.selectedId) ?? null
   )
 }
 

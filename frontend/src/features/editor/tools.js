@@ -1,4 +1,5 @@
-// Herramientas de la pizarra: "Mover" (seleccionar y arrastrar) y una por cada elemento que se puede agregar.
+// Herramientas de la pizarra: "Mover" (seleccionar y arrastrar), una por cada elemento que se puede agregar
+// y "Zona" (se dibuja arrastrando).
 // `element` es lo que se agrega; `icon` es el ícono de Material Symbols del botón (los equipos y la bocha
 // se dibujan con su color en el botón).
 
@@ -20,6 +21,8 @@ export const TOOLS = {
     element: { type: 'miniGoal' },
   },
   text: { label: 'Texto', icon: 'title', element: { type: 'text' } },
+  // La zona no se agrega con un toque: se dibuja arrastrando en la cancha.
+  zone: { label: 'Zona', icon: 'select_all' },
 }
 
 /** Elementos que se pueden girar (con la manija). */

@@ -1,9 +1,10 @@
 import { GhostIconButton } from '../../../components/GhostIconButton'
 import { SegmentedControl } from '../../../components/SegmentedControl'
-import { MAX_TEXT_LENGTH, updateElement } from '../animation'
+import { MAX_TEXT_LENGTH, updateElement, ZONE_COLORS } from '../animation'
 import {
   selectSelected,
   selectSelectedArrow,
+  selectSelectedZone,
   selectStep,
   useEditorStore,
 } from '../editorStore'
@@ -30,6 +31,11 @@ const ARROW_TEAM_OPTIONS = [
   { value: 'B', label: 'B' },
 ]
 
+const ZONE_SHAPE_OPTIONS = [
+  { value: 'rect', label: 'Rectángulo' },
+  { value: 'ellipse', label: 'Elipse' },
+]
+
 const barClass =
   'absolute top-2 left-1/2 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-lg border border-dark-outline-variant bg-dark-surface-container-highest py-1.5 pr-1.5 pl-3 shadow-lg'
 
@@ -44,8 +50,10 @@ const inputClass =
 export function SelectionBar() {
   const element = useEditorStore(selectSelected)
   const arrow = useEditorStore(selectSelectedArrow)
+  const zone = useEditorStore(selectSelectedZone)
   const step = useEditorStore(selectStep)
   if (arrow) return <ArrowBar arrow={arrow} />
+  if (zone) return <ZoneBar zone={zone} />
   if (!element) return null
 
   const store = useEditorStore.getState
@@ -174,6 +182,65 @@ function ArrowBar({ arrow }) {
             onClick={() => store().updateArrow(arrow.id, { via: null })}
           />
         )}
+        <GhostIconButton
+          icon="delete"
+          label="Eliminar"
+          title="Eliminar (Supr)"
+          onClick={() => store().removeSelected()}
+          className="text-dark-error"
+        />
+        <GhostIconButton
+          icon="close"
+          label="Quitar selección"
+          title="Quitar selección (Esc)"
+          onClick={() => store().select(null)}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** Barra de una zona seleccionada: forma, color, eliminar y cerrar. */
+function ZoneBar({ zone }) {
+  const store = useEditorStore.getState
+  return (
+    <div role="toolbar" aria-label="Zona seleccionada" className={barClass}>
+      <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
+        Zona
+      </span>
+
+      <SegmentedControl
+        label="Forma"
+        size="sm"
+        options={ZONE_SHAPE_OPTIONS}
+        value={zone.shape}
+        onChange={(shape) => store().updateZone(zone.id, { shape })}
+      />
+
+      <div role="group" aria-label="Color" className="flex items-center gap-1">
+        {Object.entries(ZONE_COLORS).map(([key, option]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={zone.color === key}
+            aria-label={option.label}
+            title={option.label}
+            onClick={() => store().updateZone(zone.id, { color: key })}
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-dark-surface-container-high focus-visible:outline-2 focus-visible:outline-dark-primary"
+          >
+            <span
+              className={`h-5 w-5 rounded-full border-2 ${
+                zone.color === key
+                  ? 'border-dark-on-surface'
+                  : 'border-transparent'
+              }`}
+              style={{ backgroundColor: option.fill }}
+            />
+          </button>
+        ))}
+      </div>
+
+      <div className="flex shrink-0 items-center">
         <GhostIconButton
           icon="delete"
           label="Eliminar"

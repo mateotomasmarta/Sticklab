@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Circle, Group, Layer, Rect, Stage, Transformer } from 'react-konva'
-import { clampToCourt, placeElement } from '../animation'
+import { clampToCourt, MIN_ZONE_SIZE, placeElement } from '../animation'
 import { selectStep, useEditorStore } from '../editorStore'
 import { isArrowTool, ROTATABLE } from '../tools'
 import { ArrowShape } from './ArrowShape'
@@ -8,12 +8,16 @@ import { controlPoint, midPoint, snapRadius } from './arrows'
 import { Court } from './Court'
 import { courtView, toScreen, toWorld } from './courtView'
 import { ElementShape } from './ElementShape'
+import { keepInside, rectFromPoints, screenRect, worldRect } from './zones'
+import { ZoneShape } from './ZoneShape'
 
 const MARGIN_COLOR = '#0A100A'
 const SELECTED_COLOR = '#6ADD8D'
 const ROTATION_SNAPS = Array.from({ length: 24 }, (_, index) => index * 15)
 /** Una flecha más corta que esto (en píxeles) no se crea: fue un toque. */
 const MIN_ARROW_LENGTH = 16
+/** Una zona más chica que esto (en píxeles, de cada lado) no se crea. */
+const MIN_ZONE_PIXELS = 12
 /** Distancia (en píxeles) a la que la manija del medio vuelve a dejar la flecha recta. */
 const STRAIGHTEN_DISTANCE = 8
 
@@ -26,6 +30,8 @@ const STRAIGHTEN_DISTANCE = 8
  * - Con una herramienta de flecha, se dibuja arrastrando. Las puntas se pegan a jugadores, arqueros,
  *   bocha, conos y mini arcos (imán), y la flecha que sale de un jugador toma su equipo.
  *   Una flecha seleccionada tiene manijas en el inicio, el final y el medio (para curvarla).
+ * - Con "Zona", se dibuja arrastrando de una esquina a la otra. Con "Mover", una zona se arrastra
+ *   y la seleccionada tiene manijas en las esquinas para cambiar el tamaño. Van debajo de todo.
  * `ref.current.clientToWorld(clientX, clientY)` pasa un punto de la pantalla a metros
  * (o null si está fuera de la pizarra): lo usan las herramientas para soltar elementos arrastrados.
  */
@@ -37,6 +43,10 @@ export function Board({ sport, ref }) {
   const [size, setSize] = useState(null)
   /** Flecha que se está dibujando ({ kind, from, to, team }, en metros), o null. */
   const [drawing, setDrawing] = useState(null)
+  /** Zona que se está dibujando ({ x, y, width, height }, en metros), o null. */
+  const [zoneDraft, setZoneDraft] = useState(null)
+  /** Esquina opuesta (en la pantalla) mientras se arrastra una manija de zona. */
+  const resizing = useRef(null)
 
   const animation = useEditorStore((state) => state.animation)
   const step = useEditorStore(selectStep)
@@ -100,6 +110,7 @@ export function Board({ sport, ref }) {
   const store = useEditorStore.getState
   const arrowTool = isArrowTool(tool)
   const selectedArrow = step.arrows.find((arrow) => arrow.id === selectedId)
+  const selectedZone = animation.zones.find((zone) => zone.id === selectedId)
 
   /**
    * Giro en pantalla: vallas y mini arcos siguen a la cancha (también cuando está parada);
@@ -155,16 +166,58 @@ export function Board({ sport, ref }) {
     return 0
   }
 
-  /** Con una herramienta de flecha: apretar empieza a dibujar y soltar la crea. */
+  /** Sigue el puntero hasta que se suelta (aunque salga de la pizarra). */
+  function trackPointer(onMove, onEnd) {
+    const end = (domEvent) => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      onEnd(domEvent.type === 'pointercancel')
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+  }
+
+  /** Con Zona: apretar marca una esquina y soltar crea la zona hasta la esquina opuesta. */
+  function startZone(toStage, domEvent) {
+    const start = clampToCourt(toWorld(view, toStage(domEvent)), sport)
+    let current = rectFromPoints(start, start)
+    setZoneDraft(current)
+    trackPointer(
+      (moveEvent) => {
+        const point = clampToCourt(toWorld(view, toStage(moveEvent)), sport)
+        current = rectFromPoints(start, point)
+        setZoneDraft(current)
+      },
+      (cancelled) => {
+        setZoneDraft(null)
+        const rect = screenRect(view, current)
+        if (
+          !cancelled &&
+          rect.width >= MIN_ZONE_PIXELS &&
+          rect.height >= MIN_ZONE_PIXELS
+        )
+          store().addZone(current)
+      },
+    )
+  }
+
+  /** Con una herramienta de flecha o Zona: apretar empieza a dibujar y soltar la crea. */
   function handleStagePointerDown(event) {
     const kind = store().tool
-    if (!isArrowTool(kind) || event.evt.button > 0) return
+    if (event.evt.button > 0) return
+    if (!isArrowTool(kind) && kind !== 'zone') return
     const stage = event.target.getStage()
     const rect = stage.container().getBoundingClientRect()
     const toStage = (domEvent) => ({
       x: domEvent.clientX - rect.left,
       y: domEvent.clientY - rect.top,
     })
+    if (kind === 'zone') {
+      startZone(toStage, event.evt)
+      return
+    }
     const start = arrowPoint(toStage(event.evt))
     const startScreen = toScreen(view, start.point)
     const team =
@@ -174,26 +227,43 @@ export function Board({ sport, ref }) {
     let current = { kind, from: start.point, to: start.point, team }
     setDrawing(current)
 
-    const onMove = (domEvent) => {
-      current = { ...current, to: arrowPoint(toStage(domEvent)).point }
-      setDrawing(current)
+    trackPointer(
+      (domEvent) => {
+        current = { ...current, to: arrowPoint(toStage(domEvent)).point }
+        setDrawing(current)
+      },
+      (cancelled) => {
+        setDrawing(null)
+        if (cancelled) return
+        const end = toScreen(view, current.to)
+        if (
+          Math.hypot(end.x - startScreen.x, end.y - startScreen.y) >=
+          MIN_ARROW_LENGTH
+        )
+          store().addArrow(current)
+      },
+    )
+  }
+
+  /** Arrastre de una zona entera: su esquina en la pantalla → la zona en metros, dentro de la cancha. */
+  function zoneAt(zone, position) {
+    const rect = screenRect(view, zone)
+    const moved = worldRect(view, { ...rect, x: position.x, y: position.y })
+    return keepInside(
+      { ...moved, width: zone.width, height: zone.height },
+      sport,
+    )
+  }
+
+  /** Manija de una esquina de zona: no pasa a la esquina opuesta y no sale de la cancha. */
+  function cornerBound(position) {
+    const { opposite, signX, signY } = resizing.current
+    const min = MIN_ZONE_SIZE * view.scale
+    const bounded = {
+      x: opposite.x + signX * Math.max(min, signX * (position.x - opposite.x)),
+      y: opposite.y + signY * Math.max(min, signY * (position.y - opposite.y)),
     }
-    const onEnd = (domEvent) => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onEnd)
-      window.removeEventListener('pointercancel', onEnd)
-      setDrawing(null)
-      if (domEvent.type === 'pointercancel') return
-      const end = toScreen(view, current.to)
-      if (
-        Math.hypot(end.x - startScreen.x, end.y - startScreen.y) >=
-        MIN_ARROW_LENGTH
-      )
-        store().addArrow(current)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onEnd)
-    window.addEventListener('pointercancel', onEnd)
+    return dragBound(bounded)
   }
 
   /** Arrastre de una manija de la flecha seleccionada: `end` es 'from', 'to' o 'via'. */
@@ -238,7 +308,7 @@ export function Board({ sport, ref }) {
 
   function handleStageClick(event) {
     const { tool: currentTool, addFromTool, select } = store()
-    if (isArrowTool(currentTool)) return
+    if (isArrowTool(currentTool) || currentTool === 'zone') return
     if (currentTool !== 'move') {
       const pointer = event.target.getStage().getPointerPosition()
       addFromTool(currentTool, clampToCourt(toWorld(view, pointer), sport))
@@ -301,6 +371,38 @@ export function Board({ sport, ref }) {
           </Layer>
 
           <Layer>
+            {animation.zones.map((zone) => (
+              <ZoneShape
+                key={zone.id}
+                zone={zone}
+                rect={screenRect(view, zone)}
+                selected={zone.id === selectedId}
+                draggable={tool === 'move'}
+                dragBoundFunc={(position) =>
+                  screenRect(view, zoneAt(zone, position))
+                }
+                onPointerDown={() => {
+                  if (store().tool === 'move') store().select(zone.id)
+                }}
+                onDragStart={() => {
+                  store().select(zone.id)
+                  store().beginChange()
+                }}
+                onDragMove={(event) => {
+                  const { x, y } = zoneAt(zone, event.target.position())
+                  store().updateZoneLive(zone.id, { x, y })
+                }}
+                onDragEnd={() => store().endChange()}
+              />
+            ))}
+            {zoneDraft && (
+              <ZoneShape
+                zone={{ shape: 'rect', color: 'orange' }}
+                rect={screenRect(view, zoneDraft)}
+                listening={false}
+              />
+            )}
+
             {step.arrows.map((arrow) => (
               <ArrowShape
                 key={arrow.id}
@@ -345,7 +447,7 @@ export function Board({ sport, ref }) {
                   x={screen.x}
                   y={screen.y}
                   rotation={screenRotation(element, position.rotation)}
-                  draggable={!arrowTool}
+                  draggable={!arrowTool && tool !== 'zone'}
                   dragBoundFunc={dragBound}
                   onPointerDown={() => {
                     if (store().tool === 'move') store().select(element.id)
@@ -421,6 +523,63 @@ export function Board({ sport, ref }) {
                   </Group>
                 )
               })}
+            {selectedZone &&
+              tool === 'move' &&
+              (() => {
+                const rect = screenRect(view, selectedZone)
+                const corners = [
+                  { x: rect.x, y: rect.y },
+                  { x: rect.x + rect.width, y: rect.y },
+                  { x: rect.x + rect.width, y: rect.y + rect.height },
+                  { x: rect.x, y: rect.y + rect.height },
+                ]
+                return corners.map((corner, index) => {
+                  const opposite = corners[(index + 2) % 4]
+                  return (
+                    <Group
+                      key={index}
+                      x={corner.x}
+                      y={corner.y}
+                      draggable
+                      dragBoundFunc={cornerBound}
+                      onPointerDown={(event) => {
+                        event.cancelBubble = true
+                      }}
+                      onDragStart={() => {
+                        resizing.current = {
+                          opposite,
+                          signX: Math.sign(corner.x - opposite.x) || 1,
+                          signY: Math.sign(corner.y - opposite.y) || 1,
+                        }
+                        store().beginChange()
+                      }}
+                      onDragMove={(event) => {
+                        const point = event.target.position()
+                        store().updateZoneLive(
+                          selectedZone.id,
+                          worldRect(
+                            view,
+                            rectFromPoints(resizing.current.opposite, point),
+                          ),
+                        )
+                      }}
+                      onDragEnd={() => store().endChange()}
+                    >
+                      <Circle radius={18} fill="transparent" />
+                      <Rect
+                        width={12}
+                        height={12}
+                        offsetX={6}
+                        offsetY={6}
+                        cornerRadius={3}
+                        fill={SELECTED_COLOR}
+                        stroke="#0F1510"
+                        strokeWidth={2}
+                      />
+                    </Group>
+                  )
+                })
+              })()}
             <Transformer
               ref={transformerRef}
               resizeEnabled={false}
