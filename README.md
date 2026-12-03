@@ -5,7 +5,7 @@ Pizarra táctica 2D animada para entrenadores de hockey sobre patines y hockey s
 ## Estructura
 
 ```
-backend/    API en Spring Boot 3 (Java) — pendiente (tarea 0.2)
+backend/    API en Spring Boot 4.2 (Java 21, Maven)
 frontend/   App en React + TypeScript + Vite — pendiente (tarea 0.4)
 ```
 

@@ -5,7 +5,7 @@ Construcción por partes completas (backend + frontend de punta a punta).
 
 ## Fase 0 · Base del proyecto
 - [x] **0.1** Estructura del repo, `.gitignore`, README, `CLAUDE.md`, `TAREAS.md`
-- [ ] **0.2** Esqueleto del backend: Spring Boot 3, paquetes de `com.sticklab`, perfiles dev/prod 🔸 Maven o Gradle, versión de Java
+- [x] **0.2** Esqueleto del backend: Spring Boot 4.2, Maven, Java 21, paquetes de `com.sticklab`, perfiles dev/prod (YAML), `.gitattributes`
 - [ ] **0.3** Base de datos local y migraciones 🔸 Postgres en Docker o Neon directo; Flyway, Liquibase o `ddl-auto`
 - [ ] **0.4** Esqueleto del frontend: Vite + React + TS + Tailwind 🔸 Tailwind v3 o v4, librería de rutas, ESLint/Prettier
 - [ ] **0.5** Tokens del design system en Tailwind (colores, tipografías, radios, espaciados) y fuentes

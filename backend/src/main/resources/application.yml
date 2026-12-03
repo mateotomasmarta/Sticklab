@@ -1,0 +1,13 @@
+# Configuración común a todos los perfiles.
+spring:
+  application:
+    name: StickLab
+  profiles:
+    # Perfil por defecto al correr en local. En producción se define
+    # SPRING_PROFILES_ACTIVE=prod en el hosting.
+    default: dev
+  jpa:
+    open-in-view: false
+
+server:
+  port: ${PORT:8080}

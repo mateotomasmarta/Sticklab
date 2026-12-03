@@ -32,7 +32,9 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 - PDF generado en el navegador: Konva exporta cada paso a PNG y jsPDF arma el documento
 
 ### Backend
-- Spring Boot 3 + Spring Security (JWT) + JPA
+- Spring Boot 4.2 (Spring Security 7, Hibernate 7, Jackson 3) + Spring Security (JWT) + JPA
+- Maven (con wrapper `mvnw`), Java 21
+- Configuración en `application.yml` con perfiles `dev` (por defecto) y `prod`; en prod los secretos se leen de variables de entorno
 - Arquitectura en 3 capas: controller → service → repository
   - El controller nunca accede al repository directamente
   - Las entidades JPA no salen del service; el controller trabaja solo con DTOs (mappers)

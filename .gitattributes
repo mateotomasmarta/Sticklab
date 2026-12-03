@@ -1,0 +1,19 @@
+# Finales de línea: LF en el repositorio para todo archivo de texto.
+* text=auto eol=lf
+
+# Scripts de Windows con CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binarios.
+*.jar binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.mp4 binary
+*.pdf binary

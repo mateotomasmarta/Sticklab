@@ -1,0 +1,5 @@
+# Perfil de desarrollo local.
+# La conexión a la base de datos se define en la tarea 0.3.
+logging:
+  level:
+    com.sticklab: DEBUG
