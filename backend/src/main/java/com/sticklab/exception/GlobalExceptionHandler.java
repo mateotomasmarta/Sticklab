@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -68,6 +69,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Revisá los datos ingresados.");
         problem.setTitle("Datos inválidos");
         problem.setProperty("errors", errors);
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    /** Parámetro de la URL con un valor inválido (por ejemplo, un id que no es UUID o un deporte inexistente). */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        String parameter = ex.getPropertyName() != null ? " \"" + ex.getPropertyName() + "\"" : "";
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "El valor del parámetro" + parameter + " no es válido.");
+        problem.setTitle("Solicitud inválida");
         return ResponseEntity.badRequest().body(problem);
     }
 
