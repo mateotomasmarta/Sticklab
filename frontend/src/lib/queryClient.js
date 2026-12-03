@@ -5,7 +5,7 @@ import { ApiError } from './api'
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
+      staleTime: 3e4,
       // Reintenta solo errores de red o del servidor (5xx); un 4xx no se arregla reintentando.
       retry: (failureCount, error) =>
         failureCount < 2 &&

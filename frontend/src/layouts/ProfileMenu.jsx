@@ -1,41 +1,30 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { useAuthStore } from '../features/auth/authStore'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 
-type ProfileMenuProps = {
-  /** Cómo se dibuja el botón "Perfil" según dónde está (barra lateral o inferior). */
-  renderTrigger: (props: {
-    open: boolean
-    toggle: () => void
-    menuId: string
-  }) => ReactNode
-  /** Clases de posición del menú respecto del botón. */
-  menuClassName: string
-}
-
 /** Entrada "Perfil": abre un menú chico con nombre, email y "Cerrar sesión". */
-export function ProfileMenu({
-  renderTrigger,
-  menuClassName,
-}: ProfileMenuProps) {
+export function ProfileMenu({ renderTrigger, menuClassName }) {
   const user = useCurrentUser()
   const logoutSession = useAuthStore((state) => state.logout)
   const [open, setOpen] = useState(false)
   const menuId = useId()
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef(null)
 
   // Se cierra al tocar fuera o con Escape.
   useEffect(() => {
     if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
+    const onPointerDown = (event) => {
+      if (!containerRef.current?.contains(event.target)) setOpen(false)
     }
-    const onKeyDown = (event: KeyboardEvent) => {
+
+    const onKeyDown = (event) => {
       if (event.key === 'Escape') setOpen(false)
     }
+
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
+
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
@@ -44,6 +33,7 @@ export function ProfileMenu({
 
   const logout = () => {
     setOpen(false)
+
     // Sin sesión, RequireAuth lleva a /ingresar.
     logoutSession()
   }

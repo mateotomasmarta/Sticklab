@@ -1,35 +1,20 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { queryClient } from '../../lib/queryClient'
-import type { AuthResponse, User } from './types'
-
-type AuthState = {
-  token: string | null
-  /** Fecha ISO de vencimiento del token. */
-  expiresAt: string | null
-  user: User | null
-  /** true si la última sesión se cerró porque venció (para avisarlo en el login). */
-  sessionExpired: boolean
-
-  /** Guarda la sesión después de ingresar o registrarse. */
-  startSession: (auth: AuthResponse) => void
-  /** Actualiza los datos del usuario (por ejemplo, al verificar el token con /api/users/me). */
-  setUser: (user: User) => void
-  /** Cierre de sesión pedido por el usuario. */
-  logout: () => void
-  /** Cierre de sesión porque el token venció o dejó de ser válido. */
-  expireSession: () => void
-}
 
 const signedOut = { token: null, expiresAt: null, user: null }
 
-/** Estado de sesión. Token, vencimiento y usuario se guardan en localStorage. */
-export const useAuthStore = create<AuthState>()(
+/**
+ * Estado de sesión. Token, vencimiento (fecha ISO) y usuario ({ id, name, email }) se guardan en localStorage.
+ * `sessionExpired` es true si la última sesión se cerró porque venció (para avisarlo en el login).
+ */
+export const useAuthStore = create(
   persist(
     (set) => ({
       ...signedOut,
       sessionExpired: false,
 
+      // Guarda la sesión después de ingresar o registrarse (respuesta de /api/auth/login o /register).
       startSession: (auth) =>
         set({
           token: auth.token,
@@ -38,13 +23,16 @@ export const useAuthStore = create<AuthState>()(
           sessionExpired: false,
         }),
 
+      // Actualiza los datos del usuario (al verificar el token con /api/users/me).
       setUser: (user) => set({ user }),
 
+      // Cierre de sesión pedido por el usuario.
       logout: () => {
         set({ ...signedOut, sessionExpired: false })
         queryClient.clear()
       },
 
+      // Cierre de sesión porque el token venció o dejó de ser válido.
       expireSession: () => {
         set({ ...signedOut, sessionExpired: true })
         queryClient.clear()
@@ -62,9 +50,7 @@ export const useAuthStore = create<AuthState>()(
 )
 
 /** true si hay un token y todavía no venció según su fecha. */
-export function hasValidSession(
-  state: Pick<AuthState, 'token' | 'expiresAt'>,
-): boolean {
+export function hasValidSession(state) {
   if (!state.token) return false
   if (!state.expiresAt) return true
   return new Date(state.expiresAt).getTime() > Date.now()

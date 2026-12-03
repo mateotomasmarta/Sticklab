@@ -7,51 +7,27 @@ const API_BASE = import.meta.env.VITE_API_URL ?? ''
  * `status` 0 significa que no hubo respuesta (sin conexión o servidor caído).
  */
 export class ApiError extends Error {
-  readonly status: number
-  readonly title: string
-  /** Errores por campo de los formularios (campo → mensaje), si los hay. */
-  readonly fieldErrors: Record<string, string>
-
-  constructor(
-    status: number,
-    title: string,
-    detail: string,
-    fieldErrors: Record<string, string> = {},
-  ) {
+  constructor(status, title, detail, fieldErrors = {}) {
     super(detail)
     this.name = 'ApiError'
     this.status = status
     this.title = title
+    // Errores por campo de los formularios (campo → mensaje), si los hay.
     this.fieldErrors = fieldErrors
   }
-}
-
-type ApiFetchOptions = {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
-  body?: unknown
-  signal?: AbortSignal
-}
-
-type ProblemDetail = {
-  title?: string
-  detail?: string
-  errors?: Record<string, string>
 }
 
 /**
  * Llama a la API del backend: agrega el token, manda y recibe JSON y convierte los errores en {@link ApiError}.
  * Si la API responde 401 con un token guardado, la sesión venció: se cierra y la app vuelve al login.
  */
-export async function apiFetch<T>(
-  path: string,
-  options: ApiFetchOptions = {},
-): Promise<T> {
+export async function apiFetch(path, options = {}) {
   const token = useAuthStore.getState().token
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers = { Accept: 'application/json' }
+
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
-
-  let response: Response
+  let response
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method: options.method ?? 'GET',
@@ -85,13 +61,13 @@ export async function apiFetch<T>(
     )
   }
 
-  if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  if (response.status === 204) return undefined
+  return await response.json()
 }
 
-async function readProblem(response: Response): Promise<ProblemDetail> {
+async function readProblem(response) {
   try {
-    return (await response.json()) as ProblemDetail
+    return await response.json()
   } catch {
     return {}
   }

@@ -1,18 +1,7 @@
 import { Icon } from './Icon'
 
-type PlaceholderPageProps = {
-  title: string
-  icon: string
-  /** Texto del recuadro, por ejemplo "Esta pantalla se arma en la tarea 2.4." */
-  message: string
-}
-
 /** Pantalla provisoria mientras no se construye la vista real a partir de Stitch. */
-export function PlaceholderPage({
-  title,
-  icon,
-  message,
-}: PlaceholderPageProps) {
+export function PlaceholderPage({ title, icon, message }) {
   return (
     <div className="flex flex-col gap-gutter-lg p-page-margin lg:p-section">
       <h1 className="font-display text-display-lg-mobile text-dark-on-surface sm:text-display-lg">

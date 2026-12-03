@@ -6,7 +6,7 @@ Pizarra táctica 2D animada para entrenadores de hockey sobre patines y hockey s
 
 ```
 backend/    API en Spring Boot 4.2 (Java 21, Maven)
-frontend/   App en React + TypeScript + Vite + Tailwind v4
+frontend/   App en React + JavaScript + Vite + Tailwind v4
 ```
 
 ## Cómo levantarlo

@@ -1,12 +1,8 @@
-type LogoMarkProps = {
-  /** "md" para la barra lateral (40px), "sm" para el encabezado del celular (36px). */
-  size?: 'sm' | 'md'
-}
-
 /** Isotipo de StickLab: palo y bocha sobre verde césped. Copiado del diseño de Stitch. */
-export function LogoMark({ size = 'md' }: LogoMarkProps) {
+export function LogoMark({ size = 'md' }) {
   const box = size === 'md' ? 'h-10 w-10' : 'h-9 w-9'
   const svg = size === 'md' ? 'h-6 w-6' : 'h-5 w-5'
+
   return (
     <div
       className={`${box} flex shrink-0 items-center justify-center rounded-md bg-verde-cesped text-on-verde-cesped`}

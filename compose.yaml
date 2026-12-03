@@ -42,7 +42,7 @@ services:
   frontend:
     build: ./frontend
     environment:
-      # Destino del proxy de Vite para /api (ver vite.config.ts).
+      # Destino del proxy de Vite para /api (ver vite.config.js).
       VITE_PROXY_TARGET: http://backend:8080
     ports:
       - "5173:5173"
@@ -63,7 +63,7 @@ services:
           action: rebuild
         - path: ./frontend/package-lock.json
           action: rebuild
-        - path: ./frontend/vite.config.ts
+        - path: ./frontend/vite.config.js
           action: rebuild
 
 volumes:

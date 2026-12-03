@@ -3,9 +3,6 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { useMe } from './api'
 import { hasValidSession, useAuthStore } from './authStore'
 
-/** Estado que se pasa a /ingresar para volver después a la página pedida. */
-export type LoginLocationState = { from?: string }
-
 /**
  * Rutas que necesitan sesión. Sin sesión manda a /ingresar recordando la página pedida.
  * Con un token guardado muestra la app enseguida y lo verifica en segundo plano con /api/users/me;
@@ -18,7 +15,6 @@ export function RequireAuth() {
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
   const expireSession = useAuthStore((state) => state.expireSession)
-
   const signedIn = hasValidSession({ token, expiresAt }) && user !== null
   const me = useMe(signedIn)
 
@@ -33,9 +29,7 @@ export function RequireAuth() {
   }, [me.data, setUser])
 
   if (!signedIn) {
-    const state: LoginLocationState = {
-      from: location.pathname + location.search + location.hash,
-    }
+    const state = { from: location.pathname + location.search + location.hash }
     return <Navigate to="/ingresar" replace state={state} />
   }
 
@@ -51,9 +45,9 @@ export function GuestOnly() {
   const signedIn = useAuthStore(
     (state) => hasValidSession(state) && state.user !== null,
   )
-
   if (signedIn) {
-    const from = (location.state as LoginLocationState | null)?.from
+    const from = location.state?.from
+
     return <Navigate to={from ?? '/biblioteca'} replace />
   }
 

@@ -10,10 +10,11 @@ import { ProfileMenu } from './ProfileMenu'
  * Desde 1024px (lg): barra lateral fija de 240px. Debajo: barra inferior fija de 64px.
  * Clases tomadas de docs/diseno/biblioteca_de_ejercicios y biblioteca_de_ejercicios_celular.
  */
-
 const sideItemBase =
   'flex min-h-[48px] w-full items-center gap-3 rounded-md px-3 py-2.5 font-label text-label-lg transition-colors duration-state-change'
+
 const sideItemActive = 'bg-dark-surface-container-high text-dark-primary'
+
 const sideItemIdle =
   'text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface'
 
@@ -103,13 +104,7 @@ export function AppLayout() {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `${bottomItemBase} ${
-                isActive
-                  ? 'text-dark-primary'
-                  : 'accent' in item
-                    ? 'text-naranja-accion'
-                    : 'text-dark-on-surface-variant'
-              }`
+              `${bottomItemBase} ${isActive ? 'text-dark-primary' : 'accent' in item ? 'text-naranja-accion' : 'text-dark-on-surface-variant'}`
             }
           >
             <Icon name={item.icon} className="text-[22px]" />

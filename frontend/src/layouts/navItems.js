@@ -19,4 +19,4 @@ export const navItems = [
     shortLabel: 'Nuevo',
     accent: true,
   },
-] as const
+]
