@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StickLab — Editor de ejercicio (Celular)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'verde-cesped': '#1F9D55',
+        'on-verde-cesped': '#00210C',
+        'azul-pista': '#2563EB',
+        'on-azul-pista': '#FFFFFF',
+        'naranja-accion': '#F97316',
+        'on-naranja-accion': '#1C0800',
+        'dark-primary': '#6ADD8D',
+        'dark-on-primary': '#003919',
+        'dark-primary-container': '#2BA55C',
+        'dark-on-primary-container': '#002910',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#002A78',
+        'dark-secondary-container': '#0053DB',
+        'dark-on-secondary-container': '#CDD7FF',
+        'dark-tertiary': '#FFB690',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#EC6A06',
+        'dark-on-tertiary-container': '#3E1600',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DEE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#343B34',
+        'dark-surface-container-lowest': '#0A100A',
+        'dark-surface-container-low': '#171D18',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#252C26',
+        'dark-surface-container-highest': '#303630',
+        'dark-on-surface': '#DEE4DB',
+        'dark-surface-variant': '#3E4A3F',
+        'dark-on-surface-variant': '#BDCABC',
+        'dark-outline': '#879487',
+        'dark-outline-variant': '#3E4A3F',
+        'dark-inverse-surface': '#DEE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D37',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-verde-cesped selection:text-on-verde-cesped">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Barra superior compacta móvil -->
+    <header class="bg-dark-surface-container-low border-b border-dark-outline-variant px-3 py-2.5 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <a href="../biblioteca-mobile/BibliotecaMobile.html" aria-label="Volver a biblioteca" class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex-1 min-w-0">
+          <h1 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Salida por banda</h1>
+          <span id="court-subtitle" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Césped · 4 pasos</span>
+        </div>
+        <button type="button" onclick="flashSaved(this)" class="inline-flex items-center gap-1 min-h-11 px-3.5 rounded-md bg-verde-cesped text-on-verde-cesped font-label text-label-md shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+          <span>Guardar</span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex rounded-full bg-dark-surface-container-high p-1 border border-dark-outline-variant" role="group" aria-label="Tipo de cancha">
+          <button type="button" id="btn-cesped" onclick="setCourtType(&#39;cesped&#39;)" class="min-h-9 px-3 py-1 rounded-full bg-verde-cesped text-on-verde-cesped font-label text-label-sm">Césped</button>
+          <button type="button" id="btn-patines" onclick="setCourtType(&#39;patines&#39;)" class="min-h-9 px-3 py-1 rounded-full text-dark-on-surface-variant font-label text-label-sm">Patines</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <a href="../presentacion-mobile/ModoPresentacionMobile.html" aria-label="Modo presentación" class="w-10 h-10 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]">slideshow</span>
+          </a>
+          <button type="button" aria-label="Exportar" class="w-10 h-10 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]">ios_share</span>
+          </button>
+          <button type="button" aria-label="Ficha técnica" class="w-10 h-10 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]">assignment</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Pizarra 2D + Línea de tiempo -->
+    <main class="flex-1 flex flex-col justify-between p-3 gap-3 bg-dark-surface-container-lowest">
+      <div class="flex-1 flex items-center justify-center rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2">
+        <svg viewBox="0 0 600 400" class="w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g id="court-cesped">
+            <rect x="12" y="12" width="576" height="376" rx="14" fill="#0B2215" stroke="#1F9D55" stroke-width="2.5"></rect>
+            <line x1="300" y1="12" x2="300" y2="388" stroke="#1F9D55" stroke-width="1.8"></line>
+            <line x1="156" y1="12" x2="156" y2="388" stroke="#1F9D55" stroke-width="1.2" stroke-dasharray="6 6"></line>
+            <line x1="444" y1="12" x2="444" y2="388" stroke="#1F9D55" stroke-width="1.2" stroke-dasharray="6 6"></line>
+            <path d="M12 100 A100 100 0 0 1 12 300" stroke="#1F9D55" stroke-width="2"></path>
+            <path d="M588 100 A100 100 0 0 0 588 300" stroke="#1F9D55" stroke-width="2"></path>
+          </g>
+          <g id="court-patines" class="hidden">
+            <rect x="12" y="12" width="576" height="376" rx="56" fill="#0D192E" stroke="#2563EB" stroke-width="3"></rect>
+            <line x1="300" y1="12" x2="300" y2="388" stroke="#2563EB" stroke-width="1.8"></line>
+            <circle cx="300" cy="200" r="46" stroke="#2563EB" stroke-width="1.5"></circle>
+            <rect x="36" y="116" width="74" height="168" rx="16" stroke="#2563EB" stroke-width="1.5"></rect>
+            <rect x="490" y="116" width="74" height="168" rx="16" stroke="#2563EB" stroke-width="1.5"></rect>
+          </g>
+
+          <rect x="330" y="210" width="140" height="110" rx="10" fill="#F97316" fill-opacity="0.16" stroke="#F97316" stroke-width="1.5" stroke-dasharray="5 5"></rect>
+          <path d="M120 265 L235 295 Q295 315 365 275 L505 210" stroke="#DEE4DB" stroke-width="2.8" stroke-linecap="round"></path>
+          <circle cx="120" cy="265" r="16" fill="#1F9D55" stroke="#DEE4DB" stroke-width="2"></circle>
+          <text x="120" y="271" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="13" font-weight="600">2</text>
+          <circle cx="235" cy="295" r="16" fill="#1F9D55" stroke="#DEE4DB" stroke-width="2"></circle>
+          <text x="235" y="301" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="13" font-weight="600">5</text>
+          <circle cx="365" cy="275" r="16" fill="#1F9D55" stroke="#DEE4DB" stroke-width="2"></circle>
+          <text x="365" y="281" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="13" font-weight="600">9</text>
+          <circle cx="290" cy="220" r="16" fill="#2563EB" stroke="#DEE4DB" stroke-width="2"></circle>
+          <text x="290" y="226" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="13" font-weight="600">4</text>
+          <circle cx="562" cy="200" r="15" fill="#F97316" stroke="#DEE4DB" stroke-width="2"></circle>
+          <text x="562" y="205" text-anchor="middle" fill="#1C0800" font-family="Spline Sans Mono" font-size="11" font-weight="700">ARQ</text>
+          <circle cx="142" cy="270" r="7" fill="#F97316" stroke="#FFFFFF" stroke-width="2"></circle>
+        </svg>
+      </div>
+
+      <!-- Controles de reproducción + Pasos -->
+      <section aria-label="Línea de tiempo" class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" aria-label="Paso anterior" class="w-10 h-10 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">skip_previous</span></button>
+            <button type="button" onclick="togglePlay()" aria-label="Reproducir o pausar" class="w-11 h-11 rounded-full bg-naranja-accion text-on-naranja-accion flex items-center justify-center"><span id="play-icon" class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span></button>
+            <button type="button" aria-label="Paso siguiente" class="w-10 h-10 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">skip_next</span></button>
+          </div>
+          <span class="font-mono text-mono-sm text-dark-on-surface tabular-nums">Paso 1 / 4</span>
+          <button type="button" class="inline-flex items-center gap-1 min-h-10 px-3 rounded-md bg-verde-cesped text-on-verde-cesped font-label text-label-sm">
+            <span class="material-symbols-outlined text-[16px]">add</span>
+            <span>Paso</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button type="button" class="shrink-0 w-24 rounded-md bg-dark-surface-container-high border-2 border-verde-cesped p-2 text-left">
+            <span class="font-mono text-mono-sm text-dark-primary block">1 · 1.0x</span>
+            <span class="font-label text-label-sm text-dark-on-surface">Salida</span>
+          </button>
+          <button type="button" class="shrink-0 w-24 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 text-left">
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant block">2 · 1.0x</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Pase al 5</span>
+          </button>
+          <button type="button" class="shrink-0 w-24 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 text-left">
+            <span class="font-mono text-mono-sm text-naranja-accion block">3 · Pausa</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Fijar marca</span>
+          </button>
+          <button type="button" class="shrink-0 w-24 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 text-left">
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant block">4 · 1.0x</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Tiro</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Menú desplegable inferior de herramientas (abierto por defecto para mostrar las herramientas táctiles) -->
+    <div class="sticky bottom-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant p-3 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <span class="font-label text-label-md text-dark-on-surface">Herramientas de pizarra</span>
+        <button type="button" onclick="toggleMobileTools()" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-dark-surface-container-high text-dark-primary font-label text-label-sm">
+          <span id="drawer-icon" class="material-symbols-outlined text-[18px]">expand_more</span>
+          <span id="drawer-label">Ocultar</span>
+        </button>
+      </div>
+      <div id="mobile-tools-drawer" class="grid grid-cols-4 gap-2">
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container-high border border-verde-cesped text-dark-on-surface font-label text-label-sm">Equipo A</button>
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Equipo B</button>
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Arquero</button>
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Bocha</button>
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Pase</button>
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Conducción</button>
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Tiro</button>
+        <button type="button" class="min-h-11 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Deshacer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let playing = false;
+    function setCourtType(type) {
+      const isCesped = type === 'cesped';
+      document.getElementById('court-cesped').classList.toggle('hidden', !isCesped);
+      document.getElementById('court-patines').classList.toggle('hidden', isCesped);
+      document.getElementById('court-subtitle').textContent = (isCesped ? 'Césped' : 'Patines') + ' · 4 pasos';
+      document.getElementById('btn-cesped').className = isCesped
+        ? 'min-h-9 px-3 py-1 rounded-full bg-verde-cesped text-on-verde-cesped font-label text-label-sm'
+        : 'min-h-9 px-3 py-1 rounded-full text-dark-on-surface-variant font-label text-label-sm';
+      document.getElementById('btn-patines').className = !isCesped
+        ? 'min-h-9 px-3 py-1 rounded-full bg-azul-pista text-on-azul-pista font-label text-label-sm'
+        : 'min-h-9 px-3 py-1 rounded-full text-dark-on-surface-variant font-label text-label-sm';
+    }
+    function toggleMobileTools() {
+      const drawer = document.getElementById('mobile-tools-drawer');
+      const hidden = drawer.classList.toggle('hidden');
+      document.getElementById('drawer-icon').textContent = hidden ? 'expand_less' : 'expand_more';
+      document.getElementById('drawer-label').textContent = hidden ? 'Desplegar' : 'Ocultar';
+    }
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('play-icon').textContent = playing ? 'pause' : 'play_arrow';
+    }
+    function flashSaved(btn) {
+      const span = btn.querySelector('span:last-child');
+      span.textContent = 'Listo';
+      setTimeout(() => { span.textContent = 'Guardar'; }, 1500);
+    }
+  </script>
+
+
+</body></html>

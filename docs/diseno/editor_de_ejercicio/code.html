@@ -1,0 +1,592 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StickLab — Editor de ejercicio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'verde-cesped': '#1F9D55',
+        'on-verde-cesped': '#00210C',
+        'azul-pista': '#2563EB',
+        'on-azul-pista': '#FFFFFF',
+        'naranja-accion': '#F97316',
+        'on-naranja-accion': '#1C0800',
+        'dark-primary': '#6ADD8D',
+        'dark-on-primary': '#003919',
+        'dark-primary-container': '#2BA55C',
+        'dark-on-primary-container': '#002910',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#002A78',
+        'dark-secondary-container': '#0053DB',
+        'dark-on-secondary-container': '#CDD7FF',
+        'dark-tertiary': '#FFB690',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#EC6A06',
+        'dark-on-tertiary-container': '#3E1600',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DEE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#343B34',
+        'dark-surface-container-lowest': '#0A100A',
+        'dark-surface-container-low': '#171D18',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#252C26',
+        'dark-surface-container-highest': '#303630',
+        'dark-on-surface': '#DEE4DB',
+        'dark-surface-variant': '#3E4A3F',
+        'dark-on-surface-variant': '#BDCABC',
+        'dark-outline': '#879487',
+        'dark-outline-variant': '#3E4A3F',
+        'dark-inverse-surface': '#DEE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D37',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-verde-cesped selection:text-on-verde-cesped">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Barra superior del Editor -->
+    <header class="bg-dark-surface-container-low border-b border-dark-outline-variant px-gutter-md py-2.5 flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../biblioteca/Biblioteca.html" aria-label="Volver a biblioteca" class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface hover:bg-dark-surface-bright">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col">
+          <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Salida por banda derecha</span>
+          <span id="court-subtitle" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Hockey sobre césped · 4 pasos</span>
+        </div>
+        <!-- Selector Patines / Césped -->
+        <div class="ml-2 inline-flex rounded-full bg-dark-surface-container-high p-1 border border-dark-outline-variant" role="group" aria-label="Tipo de cancha">
+          <button type="button" id="btn-cesped" onclick="setCourtType(&#39;cesped&#39;)" class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-verde-cesped text-on-verde-cesped font-label text-label-md transition-colors duration-state-change">Césped</button>
+          <button type="button" id="btn-patines" onclick="setCourtType(&#39;patines&#39;)" class="min-h-[36px] px-3.5 py-1.5 rounded-full text-dark-on-surface-variant font-label text-label-md transition-colors duration-state-change hover:text-dark-on-surface">Patines</button>
+        </div>
+      </div>
+
+      <!-- Acciones arriba a la derecha -->
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" onclick="toggleSheetPanel()" class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-surface-bright">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">assignment</span>
+          <span data-design-text-token="label-md">Ficha</span>
+        </button>
+        <a href="../presentacion/ModoPresentacion.html" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-surface-bright">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">slideshow</span>
+          <span class="hidden sm:inline" data-design-text-token="label-md">Modo presentación</span>
+        </a>
+        <div class="relative">
+          <button type="button" onclick="toggleExportMenu()" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-surface-bright">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">ios_share</span>
+            <span data-design-text-token="label-md">Exportar</span>
+          </button>
+          <div id="export-menu" class="hidden absolute right-0 top-12 z-30 w-44 rounded-md bg-dark-surface-container-highest border border-dark-outline-variant py-1.5 flex flex-col">
+            <button type="button" onclick="toggleExportMenu()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">movie</span>Video MP4</button>
+            <button type="button" onclick="toggleExportMenu()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Documento PDF</button>
+            <button type="button" onclick="toggleExportMenu()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">image</span>Imagen PNG</button>
+          </div>
+        </div>
+        <button type="button" onclick="flashSaved(this)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-1.5 min-h-[44px] px-5 py-2 rounded-md bg-verde-cesped text-on-verde-cesped font-label text-label-lg hover:bg-dark-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+          <span data-design-text-token="label-lg">Guardar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Área central: Barra herramientas + Pizarra 2D + Panel Ficha plegable -->
+    <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+      <!-- Barra de herramientas lateral (Desktop) -->
+      <aside aria-label="Herramientas de pizarra" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-dark-surface-container-low border-r border-dark-outline-variant p-gutter-md gap-gutter-md overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Elementos</span>
+          <div class="flex items-center gap-1">
+            <button type="button" aria-label="Deshacer" class="w-10 h-10 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-dark-on-surface hover:bg-dark-surface-bright"><span class="material-symbols-outlined text-[18px]">undo</span></button>
+            <button type="button" aria-label="Rehacer" class="w-10 h-10 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-dark-on-surface hover:bg-dark-surface-bright"><span class="material-symbols-outlined text-[18px]">redo</span></button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" onclick="selectTool(this, &#39;Equipo A&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container-high border border-verde-cesped text-dark-on-surface flex items-center gap-2 font-label text-label-md">
+            <span class="w-5 h-5 rounded-full bg-verde-cesped text-on-verde-cesped flex items-center justify-center font-mono text-mono-sm">A</span>
+            <span>Equipo A</span>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Equipo B&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant flex items-center gap-2 font-label text-label-md hover:text-dark-on-surface">
+            <span class="w-5 h-5 rounded-full bg-azul-pista text-on-azul-pista flex items-center justify-center font-mono text-mono-sm">B</span>
+            <span>Equipo B</span>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Arquero&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant flex items-center gap-2 font-label text-label-md hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px] text-naranja-accion">sports_handball</span>
+            <span>Arquero</span>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Bocha&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant flex items-center gap-2 font-label text-label-md hover:text-dark-on-surface">
+            <span class="w-3.5 h-3.5 rounded-full bg-naranja-accion"></span>
+            <span>Bocha</span>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Conos&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant flex items-center gap-2 font-label text-label-md hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]">change_history</span>
+            <span>Conos</span>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Vallas&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant flex items-center gap-2 font-label text-label-md hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]">view_week</span>
+            <span>Vallas</span>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Mini arco&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant flex items-center gap-2 font-label text-label-md hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]">door_open</span>
+            <span>Mini arco</span>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Zona&#39;)" data-tool class="min-h-[48px] px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant flex items-center gap-2 font-label text-label-md hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]">select_all</span>
+            <span>Zona</span>
+          </button>
+        </div>
+
+        <div class="border-t border-dark-outline-variant pt-3 flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Flechas tácticas</span>
+          <button type="button" onclick="selectTool(this, &#39;Pase&#39;)" data-tool class="min-h-[44px] px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface flex items-center justify-between font-body text-body-md hover:bg-dark-surface-container-high">
+            <span>Pase</span>
+            <svg viewBox="0 0 48 12" class="w-12 h-3" fill="none"><line x1="2" y1="6" x2="42" y2="6" stroke="#DEE4DB" stroke-width="2"></line><path d="M38 2 L44 6 L38 10" stroke="#DEE4DB" stroke-width="2"></path></svg>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Conducción&#39;)" data-tool class="min-h-[44px] px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface flex items-center justify-between font-body text-body-md hover:bg-dark-surface-container-high">
+            <span>Conducción</span>
+            <svg viewBox="0 0 48 12" class="w-12 h-3" fill="none"><path d="M2 6 Q8 1 14 6 T26 6 T38 6 L43 6" stroke="#6ADD8D" stroke-width="2"></path><path d="M38 2 L44 6 L38 10" stroke="#6ADD8D" stroke-width="2"></path></svg>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Sin bocha&#39;)" data-tool class="min-h-[44px] px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface flex items-center justify-between font-body text-body-md hover:bg-dark-surface-container-high">
+            <span>Sin bocha</span>
+            <svg viewBox="0 0 48 12" class="w-12 h-3" fill="none"><line x1="2" y1="6" x2="42" y2="6" stroke="#BDCABC" stroke-width="2" stroke-dasharray="4 3"></line><path d="M38 2 L44 6 L38 10" stroke="#BDCABC" stroke-width="2"></path></svg>
+          </button>
+          <button type="button" onclick="selectTool(this, &#39;Tiro&#39;)" data-tool class="min-h-[44px] px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface flex items-center justify-between font-body text-body-md hover:bg-dark-surface-container-high">
+            <span>Tiro al arco</span>
+            <svg viewBox="0 0 48 12" class="w-12 h-3" fill="none"><line x1="2" y1="6" x2="42" y2="6" stroke="#F97316" stroke-width="3"></line><path d="M37 2 L44 6 L37 10" stroke="#F97316" stroke-width="2.5"></path></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Pizarra Táctica 2D Principal -->
+      <main class="flex-1 flex flex-col min-w-0 bg-dark-surface-container-lowest p-gutter-sm sm:p-gutter-md gap-gutter-md">
+        <div class="flex-1 flex items-center justify-center rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-sm sm:p-gutter-md relative">
+          <!-- SVG Cancha 2D -->
+          <svg id="tactical-board" viewBox="0 0 900 520" class="w-full max-h-[540px]" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Fondo cancha Césped (default) -->
+            <g id="court-cesped">
+              <rect x="24" y="24" width="852" height="472" rx="16" fill="#0B2215" stroke="#1F9D55" stroke-width="3"></rect>
+              <line x1="450" y1="24" x2="450" y2="496" stroke="#1F9D55" stroke-width="2"></line>
+              <line x1="237" y1="24" x2="237" y2="496" stroke="#1F9D55" stroke-width="1.5" stroke-dasharray="8 8"></line>
+              <line x1="663" y1="24" x2="663" y2="496" stroke="#1F9D55" stroke-width="1.5" stroke-dasharray="8 8"></line>
+              <path d="M24 128 A132 132 0 0 1 24 392" stroke="#1F9D55" stroke-width="2.5"></path>
+              <path d="M876 128 A132 132 0 0 0 876 392" stroke="#1F9D55" stroke-width="2.5"></path>
+              <rect x="10" y="218" width="14" height="84" rx="2" stroke="#DEE4DB" stroke-width="2"></rect>
+              <rect x="876" y="218" width="14" height="84" rx="2" stroke="#DEE4DB" stroke-width="2"></rect>
+            </g>
+
+            <!-- Fondo cancha Patines (oculto por defecto) -->
+            <g id="court-patines" class="hidden">
+              <rect x="24" y="24" width="852" height="472" rx="88" fill="#0D192E" stroke="#2563EB" stroke-width="4"></rect>
+              <line x1="450" y1="24" x2="450" y2="496" stroke="#2563EB" stroke-width="2"></line>
+              <circle cx="450" cy="260" r="64" stroke="#2563EB" stroke-width="2"></circle>
+              <circle cx="450" cy="260" r="5" fill="#2563EB"></circle>
+              <rect x="64" y="148" width="108" height="224" rx="24" stroke="#2563EB" stroke-width="2"></rect>
+              <rect x="728" y="148" width="108" height="224" rx="24" stroke="#2563EB" stroke-width="2"></rect>
+              <rect x="46" y="220" width="18" height="80" rx="3" stroke="#DEE4DB" stroke-width="2"></rect>
+              <rect x="836" y="220" width="18" height="80" rx="3" stroke="#DEE4DB" stroke-width="2"></rect>
+            </g>
+
+            <!-- Zona sombreada táctica -->
+            <rect x="490" y="275" width="210" height="150" rx="14" fill="#F97316" fill-opacity="0.14" stroke="#F97316" stroke-width="1.5" stroke-dasharray="6 6"></rect>
+
+            <!-- Flechas tácticas -->
+            <path d="M180 340 L345 385" stroke="#DEE4DB" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M335 376 L347 386 L332 390" stroke="#DEE4DB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <path d="M365 390 Q440 420 535 370" stroke="#6ADD8D" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M524 366 L537 369 L531 381" stroke="#6ADD8D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <path d="M555 360 L745 275" stroke="#F97316" stroke-width="4" stroke-linecap="round"></path>
+            <path d="M733 271 L748 274 L740 286" stroke="#F97316" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <!-- Conos -->
+            <polygon points="440,340 430,360 450,360" fill="#F97316"></polygon>
+            <polygon points="620,240 610,260 630,260" fill="#F97316"></polygon>
+
+            <!-- Jugadores Equipo A (Verde) -->
+            <g id="player-a2" style="transform-box: fill-box; transform-origin: center; transition: transform 450ms ease-out;">
+              <circle cx="170" cy="336" r="20" fill="#1F9D55" stroke="#DEE4DB" stroke-width="2.5"></circle>
+              <text x="170" y="342" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="14" font-weight="600">2</text>
+            </g>
+            <g id="player-a5" style="transform-box: fill-box; transform-origin: center; transition: transform 450ms ease-out;">
+              <circle cx="356" cy="390" r="20" fill="#1F9D55" stroke="#DEE4DB" stroke-width="2.5"></circle>
+              <text x="356" y="396" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="14" font-weight="600">5</text>
+            </g>
+            <g id="player-a9" style="transform-box: fill-box; transform-origin: center; transition: transform 450ms ease-out;">
+              <circle cx="550" cy="360" r="20" fill="#1F9D55" stroke="#DEE4DB" stroke-width="2.5"></circle>
+              <text x="550" y="366" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="14" font-weight="600">9</text>
+            </g>
+
+            <!-- Jugadores Equipo B (Azul) -->
+            <g id="player-b4" style="transform-box: fill-box; transform-origin: center; transition: transform 450ms ease-out;">
+              <circle cx="435" cy="285" r="20" fill="#2563EB" stroke="#DEE4DB" stroke-width="2.5"></circle>
+              <text x="435" y="291" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="14" font-weight="600">4</text>
+            </g>
+            <g id="player-b7" style="transform-box: fill-box; transform-origin: center; transition: transform 450ms ease-out;">
+              <circle cx="670" cy="315" r="20" fill="#2563EB" stroke="#DEE4DB" stroke-width="2.5"></circle>
+              <text x="670" y="321" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono" font-size="14" font-weight="600">7</text>
+            </g>
+
+            <!-- Arquero -->
+            <g>
+              <circle cx="848" cy="260" r="19" fill="#F97316" stroke="#DEE4DB" stroke-width="2.5"></circle>
+              <text x="848" y="266" text-anchor="middle" fill="#1C0800" font-family="Spline Sans Mono" font-size="13" font-weight="700">ARQ</text>
+            </g>
+
+            <!-- Bocha -->
+            <circle id="bocha" cx="195" cy="342" r="8" fill="#F97316" stroke="#FFFFFF" stroke-width="2" style="transform-box: fill-box; transform-origin: center; transition: transform 450ms ease-out;"></circle>
+          </svg>
+        </div>
+
+        <!-- Línea de tiempo de pasos + Controles de reproducción -->
+        <section aria-label="Línea de tiempo y reproducción" class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <!-- Reproducción -->
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="prevStep()" aria-label="Paso anterior" class="w-11 h-11 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-dark-on-surface hover:bg-dark-surface-bright">
+                <span class="material-symbols-outlined text-[22px]">skip_previous</span>
+              </button>
+              <button id="play-btn" type="button" onclick="togglePlay()" aria-label="Reproducir o pausar" class="w-12 h-12 rounded-full bg-naranja-accion text-on-naranja-accion flex items-center justify-center hover:opacity-90">
+                <span id="play-icon" class="material-symbols-outlined text-[26px]" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              </button>
+              <button type="button" onclick="nextStep()" aria-label="Paso siguiente" class="w-11 h-11 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-dark-on-surface hover:bg-dark-surface-bright">
+                <span class="material-symbols-outlined text-[22px]">skip_next</span>
+              </button>
+              <span id="step-indicator" class="ml-2 font-mono text-mono-md text-dark-on-surface tabular-nums" data-design-text-token="mono-md">Paso 1 / 4</span>
+            </div>
+
+            <!-- Velocidad por paso y Pausa con texto -->
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-2 bg-dark-surface-container-high border border-dark-outline-variant rounded-md px-3 min-h-[40px]">
+                <span class="font-label text-label-sm text-dark-on-surface-variant">Velocidad</span>
+                <select aria-label="Velocidad del paso" class="bg-transparent border-0 p-0 pr-5 font-mono text-mono-sm text-dark-primary focus:ring-0">
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2.0x</option>
+                </select>
+              </label>
+              <button type="button" onclick="togglePauseNote()" class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-surface-bright">
+                <span class="material-symbols-outlined text-[18px] text-naranja-accion">pause_circle</span>
+                <span>Pausa con texto</span>
+              </button>
+              <button type="button" onclick="addStep()" class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-md bg-verde-cesped text-on-verde-cesped font-label text-label-md hover:bg-dark-primary">
+                <span class="material-symbols-outlined text-[18px]">add</span>
+                <span>Paso</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Miniaturas de pasos -->
+          <div id="steps-row" class="flex items-center gap-gutter-sm overflow-x-auto pb-1">
+            <button type="button" onclick="goToStep(1)" data-step-thumb="1" class="shrink-0 w-28 rounded-md bg-dark-surface-container-high border-2 border-verde-cesped p-2 flex flex-col gap-1 text-left">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-sm text-dark-primary">1</span>
+                <span class="font-mono text-label-sm text-dark-on-surface-variant">1.0x</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface">Inicio salida</span>
+            </button>
+            <button type="button" onclick="goToStep(2)" data-step-thumb="2" class="shrink-0 w-28 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 flex flex-col gap-1 text-left hover:border-dark-outline">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-sm text-dark-on-surface-variant">2</span>
+                <span class="font-mono text-label-sm text-dark-on-surface-variant">1.0x</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Pase al 5</span>
+            </button>
+            <button type="button" onclick="goToStep(3)" data-step-thumb="3" class="shrink-0 w-28 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 flex flex-col gap-1 text-left hover:border-dark-outline">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-sm text-naranja-accion">3 · Pausa</span>
+                <span class="font-mono text-label-sm text-dark-on-surface-variant">1.5x</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Fijar marca</span>
+            </button>
+            <button type="button" onclick="goToStep(4)" data-step-thumb="4" class="shrink-0 w-28 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 flex flex-col gap-1 text-left hover:border-dark-outline">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-sm text-dark-on-surface-variant">4</span>
+                <span class="font-mono text-label-sm text-dark-on-surface-variant">1.0x</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Definición</span>
+            </button>
+          </div>
+
+          <div id="pause-note-box" class="hidden rounded-md bg-dark-surface-container-high border border-naranja-accion p-2.5 flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-naranja-accion">chat</span>
+            <input type="text" value="Esperar que el 5 fije al central antes de abrir al extremo derecho." class="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-dark-on-surface focus:ring-0" aria-label="Texto de pausa">
+          </div>
+        </section>
+      </main>
+
+      <!-- Panel lateral plegable con la ficha -->
+      <aside id="sheet-panel" aria-label="Ficha del ejercicio" class="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 bg-dark-surface-container-low border-l border-dark-outline-variant p-gutter-md gap-gutter-md overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Ficha técnica</h2>
+          <button type="button" onclick="toggleSheetPanel()" aria-label="Cerrar ficha" class="w-9 h-9 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container-high flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-dark-on-surface-variant">Título</span>
+          <input type="text" value="Salida por banda derecha" class="min-h-10 px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-body text-body-md">
+        </label>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-dark-on-surface-variant">Deporte</span>
+            <select class="min-h-10 px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-body text-body-md">
+              <option selected>Césped</option>
+              <option>Patines</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-dark-on-surface-variant">Objetivo</span>
+            <select class="min-h-10 px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-body text-body-md">
+              <option selected>Pase</option>
+              <option>Definición</option>
+              <option>Presión</option>
+              <option>Defensa</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-dark-on-surface-variant">Categoría</span>
+            <input type="text" value="Primera Damas" class="min-h-10 px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-dark-on-surface-variant">Jugadores</span>
+            <input type="number" value="10" class="min-h-10 px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md">
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-dark-on-surface-variant">Duración (min)</span>
+            <input type="number" value="15" class="min-h-10 px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-dark-on-surface-variant">Intensidad</span>
+            <select class="min-h-10 px-2.5 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-body text-body-md">
+              <option>Baja</option>
+              <option selected>Media</option>
+              <option>Alta</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-dark-on-surface-variant">Materiales</span>
+          <textarea rows="3" class="px-3 py-2 rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-body text-body-md">8 conos, 12 bochas, 4 pecheras azules, 1 mini arco.</textarea>
+        </label>
+      </aside>
+    </div>
+
+    <!-- Menú desplegable inferior de herramientas en Celular -->
+    <div class="lg:hidden sticky bottom-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant p-2 flex flex-col gap-2">
+      <div class="flex items-center justify-between px-2">
+        <span class="font-label text-label-md text-dark-on-surface">Herramientas de pizarra</span>
+        <button type="button" onclick="toggleMobileTools()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-dark-surface-container-high text-dark-primary font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]">expand_less</span>
+          <span>Desplegar</span>
+        </button>
+      </div>
+      <div id="mobile-tools-drawer" class="hidden grid grid-cols-4 gap-2 p-1">
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container-high border border-verde-cesped text-dark-on-surface font-label text-label-sm">Equipo A</button>
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Equipo B</button>
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Bocha</button>
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Conos</button>
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Pase</button>
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Conducción</button>
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Tiro</button>
+        <button type="button" class="min-h-[44px] rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface font-label text-label-sm">Deshacer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentStep = 1;
+    let totalSteps = 4;
+    let playing = false;
+    let playTimer = null;
+
+    function setCourtType(type) {
+      const isCesped = type === 'cesped';
+      document.getElementById('court-cesped').classList.toggle('hidden', !isCesped);
+      document.getElementById('court-patines').classList.toggle('hidden', isCesped);
+      document.getElementById('court-subtitle').textContent = (isCesped ? 'Hockey sobre césped' : 'Hockey sobre patines') + ` · ${totalSteps} pasos`;
+      document.getElementById('btn-cesped').className = isCesped
+        ? 'min-h-[36px] px-3.5 py-1.5 rounded-full bg-verde-cesped text-on-verde-cesped font-label text-label-md transition-colors duration-state-change'
+        : 'min-h-[36px] px-3.5 py-1.5 rounded-full text-dark-on-surface-variant font-label text-label-md transition-colors duration-state-change hover:text-dark-on-surface';
+      document.getElementById('btn-patines').className = !isCesped
+        ? 'min-h-[36px] px-3.5 py-1.5 rounded-full bg-azul-pista text-on-azul-pista font-label text-label-md transition-colors duration-state-change'
+        : 'min-h-[36px] px-3.5 py-1.5 rounded-full text-dark-on-surface-variant font-label text-label-md transition-colors duration-state-change hover:text-dark-on-surface';
+    }
+
+    function toggleSheetPanel() {
+      const panel = document.getElementById('sheet-panel');
+      panel.classList.toggle('hidden');
+      panel.classList.toggle('flex');
+    }
+
+    function toggleExportMenu() {
+      document.getElementById('export-menu').classList.toggle('hidden');
+    }
+
+    function togglePauseNote() {
+      document.getElementById('pause-note-box').classList.toggle('hidden');
+    }
+
+    function toggleMobileTools() {
+      document.getElementById('mobile-tools-drawer').classList.toggle('hidden');
+    }
+
+    function selectTool(btn, name) {
+      document.querySelectorAll('[data-tool]').forEach(el => {
+        el.classList.remove('border-verde-cesped', 'bg-dark-surface-container-high');
+        el.classList.add('border-dark-outline-variant');
+      });
+      btn.classList.remove('border-dark-outline-variant');
+      btn.classList.add('border-verde-cesped', 'bg-dark-surface-container-high');
+    }
+
+    function goToStep(step) {
+      currentStep = step;
+      document.getElementById('step-indicator').textContent = `Paso ${step} / ${totalSteps}`;
+      document.querySelectorAll('[data-step-thumb]').forEach(el => {
+        const active = Number(el.getAttribute('data-step-thumb')) === step;
+        el.className = active
+          ? 'shrink-0 w-28 rounded-md bg-dark-surface-container-high border-2 border-verde-cesped p-2 flex flex-col gap-1 text-left'
+          : 'shrink-0 w-28 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 flex flex-col gap-1 text-left hover:border-dark-outline';
+      });
+      const bocha = document.getElementById('bocha');
+      const a5 = document.getElementById('player-a5');
+      const a9 = document.getElementById('player-a9');
+      const offsets = {
+        1: { bx: 0, by: 0, a5x: 0, a5y: 0, a9x: 0, a9y: 0 },
+        2: { bx: 165, by: 46, a5x: 18, a5y: -6, a9x: 12, a9y: -10 },
+        3: { bx: 350, by: 16, a5x: 68, a5y: -18, a9x: 34, a9y: -24 },
+        4: { bx: 550, by: -64, a5x: 90, a5y: -24, a9x: 78, a9y: -48 }
+      };
+      const o = offsets[step] || offsets[1];
+      bocha.style.transform = `translate(${o.bx}px, ${o.by}px)`;
+      a5.style.transform = `translate(${o.a5x}px, ${o.a5y}px)`;
+      a9.style.transform = `translate(${o.a9x}px, ${o.a9y}px)`;
+    }
+
+    function nextStep() {
+      goToStep(currentStep >= totalSteps ? 1 : currentStep + 1);
+    }
+
+    function prevStep() {
+      goToStep(currentStep <= 1 ? totalSteps : currentStep - 1);
+    }
+
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('play-icon').textContent = playing ? 'pause' : 'play_arrow';
+      if (playing) {
+        playTimer = setInterval(nextStep, 1100);
+      } else {
+        clearInterval(playTimer);
+      }
+    }
+
+    function addStep() {
+      totalSteps += 1;
+      const row = document.getElementById('steps-row');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const s = totalSteps;
+      btn.setAttribute('data-step-thumb', String(s));
+      btn.onclick = () => goToStep(s);
+      btn.className = 'shrink-0 w-28 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2 flex flex-col gap-1 text-left hover:border-dark-outline';
+      btn.innerHTML = `<div class="flex items-center justify-between"><span class="font-mono text-mono-sm text-dark-on-surface-variant">${s}</span><span class="font-mono text-label-sm text-dark-on-surface-variant">1.0x</span></div><span class="font-label text-label-sm text-dark-on-surface-variant">Nuevo paso</span>`;
+      row.appendChild(btn);
+      goToStep(s);
+    }
+
+    function flashSaved(btn) {
+      const span = btn.querySelector('span[data-design-text-token]');
+      span.textContent = 'Guardado';
+      setTimeout(() => { span.textContent = 'Guardar'; }, 1500);
+    }
+  </script>
+
+
+</body></html>

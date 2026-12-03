@@ -9,7 +9,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **0.3** Base de datos local: Postgres 17 en Docker Compose, tablas con Hibernate `ddl-auto=update` (revisar en Fase 7), Actuator health
 - [x] **0.3b** Docker Compose de desarrollo con `docker compose watch` (db + backend; frontend se suma en 0.4)
 - [x] **0.4** Esqueleto del frontend: Vite 8 + React 19 + TS, Tailwind v4, React Router, npm + Node 24, Oxlint + Prettier, servicio en Docker Compose
-- [ ] **0.5** Tokens del design system en Tailwind (colores, tipografías, radios, espaciados) y fuentes
+- [x] **0.5** Tokens del design system en Tailwind v4 (`@theme` con los mismos nombres que Stitch), plugin `forms`, fuentes con Fontsource e íconos Material Symbols desde Google Fonts; diseños de Stitch en `docs/diseno/`
 - [ ] **0.6** Layout general: sidebar de 240px en desktop y barra inferior en celular
 
 ## Fase 1 · Cuentas (login de punta a punta)

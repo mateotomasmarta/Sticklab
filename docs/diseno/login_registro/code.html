@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StickLab — Ingresar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'verde-cesped': '#1F9D55',
+        'on-verde-cesped': '#00210C',
+        'azul-pista': '#2563EB',
+        'on-azul-pista': '#FFFFFF',
+        'naranja-accion': '#F97316',
+        'on-naranja-accion': '#1C0800',
+        'dark-primary': '#6ADD8D',
+        'dark-on-primary': '#003919',
+        'dark-primary-container': '#2BA55C',
+        'dark-on-primary-container': '#002910',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#002A78',
+        'dark-secondary-container': '#0053DB',
+        'dark-on-secondary-container': '#CDD7FF',
+        'dark-tertiary': '#FFB690',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#EC6A06',
+        'dark-on-tertiary-container': '#3E1600',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DEE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#343B34',
+        'dark-surface-container-lowest': '#0A100A',
+        'dark-surface-container-low': '#171D18',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#252C26',
+        'dark-surface-container-highest': '#303630',
+        'dark-on-surface': '#DEE4DB',
+        'dark-surface-variant': '#3E4A3F',
+        'dark-on-surface-variant': '#BDCABC',
+        'dark-outline': '#879487',
+        'dark-outline-variant': '#3E4A3F',
+        'dark-inverse-surface': '#DEE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D37',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-verde-cesped selection:text-on-verde-cesped">
+  <div class="relative min-h-[1024px] flex items-center justify-center p-gutter-md sm:p-gutter-lg overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Ilustración sutil de cancha de hockey en el fondo -->
+    <div class="pointer-events-none fixed inset-0 flex items-center justify-center opacity-15" aria-hidden="true">
+      <svg viewBox="0 0 1200 760" class="w-full h-full object-cover" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="60" y="60" width="1080" height="640" rx="64" stroke="#1F9D55" stroke-width="2.5"></rect>
+        <line x1="600" y1="60" x2="600" y2="700" stroke="#1F9D55" stroke-width="2"></line>
+        <line x1="330" y1="60" x2="330" y2="700" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="10 10"></line>
+        <line x1="870" y1="60" x2="870" y2="700" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="10 10"></line>
+        <circle cx="600" cy="380" r="88" stroke="#1F9D55" stroke-width="2"></circle>
+        <circle cx="600" cy="380" r="6" fill="#1F9D55"></circle>
+        <path d="M60 210 A170 170 0 0 1 60 550" stroke="#1F9D55" stroke-width="2.5"></path>
+        <path d="M1140 210 A170 170 0 0 0 1140 550" stroke="#1F9D55" stroke-width="2.5"></path>
+        <rect x="34" y="328" width="26" height="104" rx="4" stroke="#F97316" stroke-width="2"></rect>
+        <rect x="1140" y="328" width="26" height="104" rx="4" stroke="#F97316" stroke-width="2"></rect>
+        <!-- Trazos tácticos sutiles -->
+        <path d="M240 260 Q410 190 560 310" stroke="#F97316" stroke-width="2" stroke-dasharray="8 8"></path>
+        <circle cx="240" cy="260" r="14" stroke="#1F9D55" stroke-width="2"></circle>
+        <circle cx="560" cy="310" r="14" stroke="#2563EB" stroke-width="2"></circle>
+      </svg>
+    </div>
+
+    <main class="relative z-10 w-full max-w-md rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Logo + Nombre -->
+      <header class="flex flex-col items-center text-center gap-gutter-sm">
+        <div class="w-14 h-14 rounded-lg bg-verde-cesped flex items-center justify-center text-on-verde-cesped">
+          <svg viewBox="0 0 32 32" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5v15c0 3.5 2.5 5.5 5.5 5.5 2.2 0 4-1.2 4.5-3.2"></path>
+            <circle cx="22.5" cy="22.5" r="2.8" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col gap-1">
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-dark-on-surface" data-design-text-token="display-lg">StickLab</h1>
+          <p class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Pizarra táctica 2D y planificación para hockey sobre patines y césped</p>
+        </div>
+      </header>
+
+      <!-- Formulario Login / Registro -->
+      <form id="auth-form" class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault(); window.location.href=&#39;../biblioteca/Biblioteca.html&#39;;">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Correo electrónico</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true">mail</span>
+            <input type="email" required value="dt.martinez@clubsanmartin.com.ar" placeholder="entrenador@club.com.ar" inputmode="email" class="w-full min-h-[48px] pl-11 pr-4 py-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-outline font-body text-body-md focus:border-verde-cesped focus:ring-1 focus:ring-verde-cesped focus:outline-none">
+          </div>
+        </label>
+
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Contraseña</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true">lock</span>
+            <input id="password-input" type="password" required value="hockey2026" autocomplete="current-password" placeholder="Ingresá tu contraseña" class="w-full min-h-[48px] pl-11 pr-12 py-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-outline font-body text-body-md focus:border-verde-cesped focus:ring-1 focus:ring-verde-cesped focus:outline-none">
+            <button type="button" onclick="togglePassword()" aria-label="Mostrar u ocultar contraseña" class="absolute right-2 w-10 h-10 rounded-md flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface">
+              <span id="eye-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </label>
+
+        <div id="register-extra" class="hidden flex-col gap-gutter-md">
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Club o institución</span>
+            <input type="text" placeholder="Ej: Club Atlético San Martín" class="w-full min-h-[48px] px-4 py-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-outline font-body text-body-md focus:border-verde-cesped focus:ring-1 focus:ring-verde-cesped focus:outline-none">
+          </label>
+        </div>
+
+        <button id="submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-2 inline-flex items-center justify-center w-full min-h-[48px] px-6 py-3 rounded-md bg-verde-cesped text-on-verde-cesped font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-dark-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary">
+          <span id="submit-label" data-design-text-token="label-lg">Ingresar</span>
+        </button>
+      </form>
+
+      <footer class="flex items-center justify-center gap-2 pt-2 border-t border-dark-outline-variant">
+        <span id="toggle-prompt" class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">¿Todavía no tenés cuenta?</span>
+        <button id="toggle-mode-btn" type="button" onclick="toggleAuthMode()" class="font-label text-label-lg text-dark-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary rounded-sm px-1">
+          <span id="toggle-link-label" data-design-text-token="label-lg">Crear cuenta</span>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    let isRegister = false;
+    function toggleAuthMode() {
+      isRegister = !isRegister;
+      document.getElementById('register-extra').classList.toggle('hidden', !isRegister);
+      document.getElementById('register-extra').classList.toggle('flex', isRegister);
+      document.getElementById('submit-label').textContent = isRegister ? 'Crear cuenta' : 'Ingresar';
+      document.getElementById('toggle-prompt').textContent = isRegister ? '¿Ya tenés cuenta?' : '¿Todavía no tenés cuenta?';
+      document.getElementById('toggle-link-label').textContent = isRegister ? 'Ingresar' : 'Crear cuenta';
+    }
+    function togglePassword() {
+      const inp = document.getElementById('password-input');
+      const icon = document.getElementById('eye-icon');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      icon.textContent = isPass ? 'visibility_off' : 'visibility';
+    }
+  </script>
+
+
+</body></html>

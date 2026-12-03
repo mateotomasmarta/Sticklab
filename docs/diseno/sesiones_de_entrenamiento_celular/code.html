@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StickLab — Sesiones (Celular)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'verde-cesped': '#1F9D55',
+        'on-verde-cesped': '#00210C',
+        'azul-pista': '#2563EB',
+        'on-azul-pista': '#FFFFFF',
+        'naranja-accion': '#F97316',
+        'on-naranja-accion': '#1C0800',
+        'dark-primary': '#6ADD8D',
+        'dark-on-primary': '#003919',
+        'dark-primary-container': '#2BA55C',
+        'dark-on-primary-container': '#002910',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#002A78',
+        'dark-secondary-container': '#0053DB',
+        'dark-on-secondary-container': '#CDD7FF',
+        'dark-tertiary': '#FFB690',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#EC6A06',
+        'dark-on-tertiary-container': '#3E1600',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DEE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#343B34',
+        'dark-surface-container-lowest': '#0A100A',
+        'dark-surface-container-low': '#171D18',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#252C26',
+        'dark-surface-container-highest': '#303630',
+        'dark-on-surface': '#DEE4DB',
+        'dark-surface-variant': '#3E4A3F',
+        'dark-on-surface-variant': '#BDCABC',
+        'dark-outline': '#879487',
+        'dark-outline-variant': '#3E4A3F',
+        'dark-inverse-surface': '#DEE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D37',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-verde-cesped selection:text-on-verde-cesped pb-24">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Header móvil -->
+    <header class="px-4 pt-5 pb-4 border-b border-dark-outline-variant flex items-center justify-between gap-2">
+      <div>
+        <h1 class="font-display text-display-lg-mobile text-dark-on-surface" data-design-text-token="display-lg-mobile">Sesiones</h1>
+        <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Planificación y orden de práctica</p>
+      </div>
+      <span class="inline-flex items-center px-3 py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm tabular-nums">55 min total</span>
+    </header>
+
+    <main class="flex-1 p-4 flex flex-col gap-5">
+      <!-- Selector horizontal de sesiones -->
+      <section aria-label="Sesiones recientes" class="flex items-center gap-2.5 overflow-x-auto pb-1">
+        <button type="button" class="shrink-0 rounded-lg bg-dark-surface-container-high border-2 border-verde-cesped px-3.5 py-2.5 text-left">
+          <span class="font-title text-title-md text-dark-on-surface block">Martes — Presión</span>
+          <span class="font-mono text-mono-sm text-dark-primary">02/12 · 55 min</span>
+        </button>
+        <button type="button" class="shrink-0 rounded-lg bg-dark-surface-container border border-dark-outline-variant px-3.5 py-2.5 text-left">
+          <span class="font-title text-title-md text-dark-on-surface block">Jueves — Área</span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant">04/12 · 48 min</span>
+        </button>
+        <button type="button" class="shrink-0 rounded-lg bg-dark-surface-container border border-dark-outline-variant px-3.5 py-2.5 text-left">
+          <span class="font-title text-title-md text-dark-on-surface block">Sábado — Activación</span>
+          <span class="font-mono text-mono-sm text-dark-on-surface-variant">06/12 · 35 min</span>
+        </button>
+      </section>
+
+      <!-- Botón agregar ejercicio -->
+      <a href="../biblioteca-mobile/BibliotecaMobile.html" class="inline-flex items-center justify-center gap-2 w-full min-h-12 px-4 py-3 rounded-md bg-naranja-accion text-on-naranja-accion font-label text-label-md hover:opacity-90">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">playlist_add</span>
+        <span data-design-text-token="label-md">Agregar ejercicio de la biblioteca</span>
+      </a>
+
+      <!-- Lista ordenable móvil -->
+      <ul class="flex flex-col gap-3">
+        <li class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px] text-dark-outline" aria-hidden="true">drag_indicator</span>
+            <div class="w-16 h-12 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-1 shrink-0">
+              <svg viewBox="0 0 120 70" class="w-full h-full" fill="none"><rect x="2" y="2" width="116" height="66" rx="4" fill="#0B2215" stroke="#1F9D55" stroke-width="1.2"></rect><circle cx="30" cy="44" r="5" fill="#1F9D55"></circle><circle cx="72" cy="30" r="5" fill="#1F9D55"></circle><path d="M30 44 L72 30" stroke="#F97316" stroke-width="1.5"></path></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Salida por banda derecha</h2>
+              <p class="font-body text-body-md text-dark-on-surface-variant">Césped · Pase</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-dark-outline-variant">
+            <span class="font-mono text-mono-md text-dark-primary tabular-nums">15 min</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="moveItem(this, -1)" aria-label="Subir" class="w-10 h-10 rounded-md bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">keyboard_arrow_up</span></button>
+              <button type="button" onclick="moveItem(this, 1)" aria-label="Bajar" class="w-10 h-10 rounded-md bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span></button>
+            </div>
+          </div>
+        </li>
+
+        <li class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px] text-dark-outline" aria-hidden="true">drag_indicator</span>
+            <div class="w-16 h-12 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-1 shrink-0">
+              <svg viewBox="0 0 120 70" class="w-full h-full" fill="none"><rect x="2" y="2" width="116" height="66" rx="4" fill="#0B2215" stroke="#1F9D55" stroke-width="1.2"></rect><rect x="38" y="10" width="44" height="50" fill="#F97316" fill-opacity="0.2" stroke="#F97316" stroke-width="1"></rect><circle cx="48" cy="28" r="5" fill="#1F9D55"></circle><circle cx="72" cy="42" r="5" fill="#2563EB"></circle></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Presión alta en bloque</h2>
+              <p class="font-body text-body-md text-dark-on-surface-variant">Césped · Presión</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-dark-outline-variant">
+            <span class="font-mono text-mono-md text-dark-primary tabular-nums">18 min</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="moveItem(this, -1)" aria-label="Subir" class="w-10 h-10 rounded-md bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">keyboard_arrow_up</span></button>
+              <button type="button" onclick="moveItem(this, 1)" aria-label="Bajar" class="w-10 h-10 rounded-md bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span></button>
+            </div>
+          </div>
+        </li>
+
+        <li class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px] text-dark-outline" aria-hidden="true">drag_indicator</span>
+            <div class="w-16 h-12 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-1 shrink-0">
+              <svg viewBox="0 0 120 70" class="w-full h-full" fill="none"><rect x="2" y="2" width="116" height="66" rx="14" fill="#0D192E" stroke="#2563EB" stroke-width="1.2"></rect><circle cx="62" cy="24" r="5" fill="#1F9D55"></circle><circle cx="94" cy="35" r="5" fill="#F97316"></circle><path d="M62 24 L94 35" stroke="#F97316" stroke-width="1.5"></path></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Definición en área 3 vs 2</h2>
+              <p class="font-body text-body-md text-dark-on-surface-variant">Patines · Definición</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-dark-outline-variant">
+            <span class="font-mono text-mono-md text-dark-primary tabular-nums">12 min</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="moveItem(this, -1)" aria-label="Subir" class="w-10 h-10 rounded-md bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">keyboard_arrow_up</span></button>
+              <button type="button" onclick="moveItem(this, 1)" aria-label="Bajar" class="w-10 h-10 rounded-md bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span></button>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </main>
+
+    <!-- Barra inferior Mobile -->
+    <nav aria-label="Navegación móvil" class="fixed bottom-0 inset-x-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant grid grid-cols-4">
+      <a href="../biblioteca-mobile/BibliotecaMobile.html" class="flex flex-col items-center justify-center gap-1 min-h-16 text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">folder_open</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Biblioteca</span>
+      </a>
+      <a href="../sesiones-mobile/SesionesMobile.html" aria-current="page" class="flex flex-col items-center justify-center gap-1 min-h-16 text-dark-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_today</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Sesiones</span>
+      </a>
+      <a href="../editor-mobile/EditorEjercicioMobile.html" class="flex flex-col items-center justify-center gap-1 min-h-16 text-naranja-accion">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Nuevo</span>
+      </a>
+      <a href="../login-mobile/LoginMobile.html" class="flex flex-col items-center justify-center gap-1 min-h-16 text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Perfil</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    function moveItem(btn, dir) {
+      const li = btn.closest('li');
+      const ul = li.parentElement;
+      if (dir === -1 && li.previousElementSibling) ul.insertBefore(li, li.previousElementSibling);
+      else if (dir === 1 && li.nextElementSibling) ul.insertBefore(li.nextElementSibling, li);
+    }
+  </script>
+
+
+</body></html>

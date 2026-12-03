@@ -19,13 +19,14 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 
 - **Monorepo:** `backend/` (Spring Boot) y `frontend/` (React) en este repositorio.
 - **Orden de construcción:** primero todo el backend del MVP y después el frontend (cambiado el 3/12 desde "por partes completas"). Ver [TAREAS.md](TAREAS.md).
-- **Frontend vista por vista:** cada vista se construye extrayendo el Tailwind CSS de su diseño de Stitch (`stitch_sticklab_hockey_tactics_planner.zip`, con `sticklab_design_system.md` y un `code.html` por vista y dispositivo). El zip queda como está hasta que se trabaje con él.
+- **Frontend vista por vista:** cada vista se construye extrayendo el Tailwind CSS de su diseño de Stitch, en [docs/diseno/](docs/diseno/) (`sticklab_design_system.md` y un `code.html` por vista y dispositivo).
 
 ## Stack
 
 ### Frontend
 - React + TypeScript + Vite (npm, Node 24 LTS)
-- Tailwind CSS v4 (plugin `@tailwindcss/vite`; tokens del design system con `@theme` en CSS)
+- Tailwind CSS v4 (plugin `@tailwindcss/vite`) con `@tailwindcss/forms`. Los tokens del design system están en `frontend/src/index.css` (`@theme`) con **los mismos nombres que la config de Stitch**, así las clases de los HTML se copian tal cual: `bg-dark-surface-container`, `text-dark-on-surface`, `text-body-md`, `p-gutter-md`, `rounded-lg`, `font-display`, `duration-state-change`. Solo modo oscuro (el prefijo `dark-` es parte del nombre)
+- Fuentes con Fontsource (Alata, Instrument Sans, Spline Sans Mono), importadas en `main.tsx`. Íconos Material Symbols Outlined desde Google Fonts (`<span class="material-symbols-outlined">play_arrow</span>`)
 - React Router para las rutas
 - Oxlint (`npm run lint`) y Prettier con orden de clases de Tailwind (`npm run format`)
 - react-konva para la pizarra (canvas 2D, drag & drop, mouse y touch)

@@ -1,0 +1,518 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StickLab — Biblioteca de ejercicios</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'verde-cesped': '#1F9D55',
+        'on-verde-cesped': '#00210C',
+        'azul-pista': '#2563EB',
+        'on-azul-pista': '#FFFFFF',
+        'naranja-accion': '#F97316',
+        'on-naranja-accion': '#1C0800',
+        'dark-primary': '#6ADD8D',
+        'dark-on-primary': '#003919',
+        'dark-primary-container': '#2BA55C',
+        'dark-on-primary-container': '#002910',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#002A78',
+        'dark-secondary-container': '#0053DB',
+        'dark-on-secondary-container': '#CDD7FF',
+        'dark-tertiary': '#FFB690',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#EC6A06',
+        'dark-on-tertiary-container': '#3E1600',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DEE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#343B34',
+        'dark-surface-container-lowest': '#0A100A',
+        'dark-surface-container-low': '#171D18',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#252C26',
+        'dark-surface-container-highest': '#303630',
+        'dark-on-surface': '#DEE4DB',
+        'dark-surface-variant': '#3E4A3F',
+        'dark-on-surface-variant': '#BDCABC',
+        'dark-outline': '#879487',
+        'dark-outline-variant': '#3E4A3F',
+        'dark-inverse-surface': '#DEE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D37',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-verde-cesped selection:text-on-verde-cesped">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Barra lateral Desktop -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 min-h-[1024px] bg-dark-surface-container-low border-r border-dark-outline-variant p-gutter-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="../biblioteca/Biblioteca.html" class="flex items-center gap-3 px-2 py-2 rounded-md">
+          <div class="w-10 h-10 rounded-md bg-verde-cesped flex items-center justify-center text-on-verde-cesped shrink-0">
+            <svg viewBox="0 0 32 32" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 5v15c0 3.5 2.5 5.5 5.5 5.5 2.2 0 4-1.2 4.5-3.2"></path>
+              <circle cx="22.5" cy="22.5" r="2.8" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </div>
+          <span class="font-display text-headline-md text-dark-on-surface" data-design-text-token="headline-md">StickLab</span>
+        </a>
+
+        <nav aria-label="Navegación principal" class="flex flex-col gap-gutter-xs">
+          <a href="../biblioteca/Biblioteca.html" aria-current="page" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md bg-dark-surface-container-high text-dark-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-lg">Biblioteca</span>
+          </a>
+          <a href="../sesiones/Sesiones.html" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-lg">Sesiones</span>
+          </a>
+          <a href="../editor/EditorEjercicio.html" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg">Nuevo ejercicio</span>
+          </a>
+          <a href="../login/Login.html" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Perfil</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-azul-pista text-on-azul-pista flex items-center justify-center font-label text-label-lg shrink-0">LM</div>
+        <div class="min-w-0">
+          <p class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Lucas Martínez</p>
+          <p class="font-body text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Club San Martín</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-0">
+      <header class="px-gutter-md sm:px-gutter-lg pt-gutter-lg pb-gutter-md border-b border-dark-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-display text-display-lg-mobile sm:text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Biblioteca de ejercicios</h1>
+          <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">6 ejercicios guardados · Césped y Patines</p>
+        </div>
+        <a href="../editor/EditorEjercicio.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-md bg-naranja-accion text-on-naranja-accion font-label text-label-lg transition-opacity duration-state-change hover:opacity-90 shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Nuevo ejercicio</span>
+        </a>
+      </header>
+
+      <main class="flex-1 p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Buscador y Filtros -->
+        <section aria-label="Buscador y filtros" class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="search" class="md:col-span-6 relative flex items-center">
+              <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
+              <input id="search-input" type="search" oninput="filterExercises()" placeholder="Buscar por nombre, objetivo o categoría..." class="w-full min-h-[48px] pl-11 pr-4 py-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface placeholder:text-dark-outline font-body text-body-md focus:border-verde-cesped focus:ring-1 focus:ring-verde-cesped focus:outline-none">
+            </label>
+
+            <div class="md:col-span-3">
+              <select id="filter-objetivo" onchange="filterExercises()" aria-label="Filtrar por objetivo" class="w-full min-h-[48px] px-4 py-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-md focus:border-verde-cesped focus:ring-1 focus:ring-verde-cesped focus:outline-none">
+                <option value>Objetivo: Todos</option>
+                <option value="Pase">Objetivo: Pase</option>
+                <option value="Definición">Objetivo: Definición</option>
+                <option value="Presión">Objetivo: Presión</option>
+                <option value="Defensa">Objetivo: Defensa</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-3">
+              <select id="filter-categoria" onchange="filterExercises()" aria-label="Filtrar por categoría" class="w-full min-h-[48px] px-4 py-3 rounded-md bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface font-body text-body-md focus:border-verde-cesped focus:ring-1 focus:ring-verde-cesped focus:outline-none">
+                <option value>Categoría: Todas</option>
+                <option value="Primera">Primera</option>
+                <option value="Sub 19">Sub 19</option>
+                <option value="Sub 16">Sub 16</option>
+                <option value="Escuelita">Escuelita</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Chips de deporte -->
+          <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtrar por deporte">
+            <button type="button" onclick="setSportFilter(&#39;&#39;)" data-sport-btn aria-pressed="true" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full bg-verde-cesped text-on-verde-cesped font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Todos</span>
+            </button>
+            <button type="button" onclick="setSportFilter(&#39;Césped&#39;)" data-sport-btn="Césped" aria-pressed="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant border border-dark-outline-variant font-label text-label-md transition-colors duration-state-change hover:text-dark-on-surface">
+              <span data-design-text-token="label-md">Césped</span>
+            </button>
+            <button type="button" onclick="setSportFilter(&#39;Patines&#39;)" data-sport-btn="Patines" aria-pressed="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant border border-dark-outline-variant font-label text-label-md transition-colors duration-state-change hover:text-dark-on-surface">
+              <span data-design-text-token="label-md">Patines</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Grilla de tarjetas de ejercicios -->
+        <section aria-label="Ejercicios" id="drills-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- Tarjeta 1 -->
+          <article data-drill data-sport="Césped" data-objetivo="Pase" data-categoria="Primera" data-title="Salida por banda derecha" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="relative rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-3 h-full">
+            <header class="flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-0.5">
+                <a href="../editor/EditorEjercicio.html" class="font-title text-title-md text-dark-on-surface hover:text-dark-primary transition-colors" data-design-text-token="title-md">Salida por banda derecha</a>
+                <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Césped · Primera Damas</p>
+              </div>
+              <div class="relative">
+                <button type="button" onclick="toggleMenu(this)" aria-label="Opciones del ejercicio" class="inline-flex items-center justify-center w-10 h-10 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div class="hidden absolute right-0 top-11 z-20 w-48 rounded-md bg-dark-surface-container-highest border border-dark-outline-variant py-1.5 flex flex-col">
+                  <a href="../editor/EditorEjercicio.html" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">edit</span>Editar</a>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">content_copy</span>Duplicar</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">movie</span>Exportar video</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Exportar PDF</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-error hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">delete</span>Eliminar</button>
+                </div>
+              </div>
+            </header>
+            <a href="../editor/EditorEjercicio.html" class="block rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-2">
+              <svg viewBox="0 0 320 170" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="304" height="154" rx="8" fill="#0B2215" stroke="#1F9D55" stroke-width="1.5"></rect>
+                <line x1="160" y1="8" x2="160" y2="162" stroke="#1F9D55" stroke-width="1"></line>
+                <line x1="82" y1="8" x2="82" y2="162" stroke="#1F9D55" stroke-width="1" stroke-dasharray="4 4"></line>
+                <path d="M8 42 A44 44 0 0 1 8 128" stroke="#1F9D55" stroke-width="1.2"></path>
+                <path d="M312 42 A44 44 0 0 0 312 128" stroke="#1F9D55" stroke-width="1.2"></path>
+                <path d="M52 126 L128 134 L208 98" stroke="#DEE4DB" stroke-width="2"></path>
+                <path d="M128 134 Q168 148 228 132" stroke="#F97316" stroke-width="2" stroke-dasharray="4 4"></path>
+                <circle cx="52" cy="126" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="128" cy="134" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="208" cy="98" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="152" cy="112" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="136" cy="130" r="4" fill="#F97316"></circle>
+              </svg>
+            </a>
+            <footer class="mt-auto flex items-center justify-between gap-2 pt-1">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md" data-design-text-token="label-md">Pase</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">15 min</span>
+            </footer>
+          </article>
+
+          <!-- Tarjeta 2 -->
+          <article data-drill data-sport="Patines" data-objetivo="Definición" data-categoria="Sub 16" data-title="Definición en área 3 vs 2" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="relative rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-3 h-full">
+            <header class="flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-0.5">
+                <a href="../editor/EditorEjercicio.html" class="font-title text-title-md text-dark-on-surface hover:text-dark-primary transition-colors" data-design-text-token="title-md">Definición en área 3 vs 2</a>
+                <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Patines · Sub 16</p>
+              </div>
+              <div class="relative">
+                <button type="button" onclick="toggleMenu(this)" aria-label="Opciones del ejercicio" class="inline-flex items-center justify-center w-10 h-10 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div class="hidden absolute right-0 top-11 z-20 w-48 rounded-md bg-dark-surface-container-highest border border-dark-outline-variant py-1.5 flex flex-col">
+                  <a href="../editor/EditorEjercicio.html" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">edit</span>Editar</a>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">content_copy</span>Duplicar</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">movie</span>Exportar video</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Exportar PDF</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-error hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">delete</span>Eliminar</button>
+                </div>
+              </div>
+            </header>
+            <a href="../editor/EditorEjercicio.html" class="block rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-2">
+              <svg viewBox="0 0 320 170" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="304" height="154" rx="28" fill="#0D192E" stroke="#2563EB" stroke-width="1.8"></rect>
+                <line x1="160" y1="8" x2="160" y2="162" stroke="#2563EB" stroke-width="1"></line>
+                <circle cx="160" cy="85" r="22" stroke="#2563EB" stroke-width="1"></circle>
+                <rect x="268" y="48" width="32" height="74" rx="8" stroke="#2563EB" stroke-width="1.2"></rect>
+                <path d="M180 54 L236 62 L278 85" stroke="#F97316" stroke-width="2.5"></path>
+                <circle cx="180" cy="54" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="195" cy="118" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="242" cy="64" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="246" cy="108" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="288" cy="85" r="7" fill="#F97316" stroke="#DEE4DB" stroke-width="1.5"></circle>
+              </svg>
+            </a>
+            <footer class="mt-auto flex items-center justify-between gap-2 pt-1">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Definición</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">12 min</span>
+            </footer>
+          </article>
+
+          <!-- Tarjeta 3 -->
+          <article data-drill data-sport="Césped" data-objetivo="Presión" data-categoria="Sub 19" data-title="Presión alta en bloque medio" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="relative rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-3 h-full">
+            <header class="flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-0.5">
+                <a href="../editor/EditorEjercicio.html" class="font-title text-title-md text-dark-on-surface hover:text-dark-primary transition-colors" data-design-text-token="title-md">Presión alta en bloque medio</a>
+                <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Césped · Sub 19</p>
+              </div>
+              <div class="relative">
+                <button type="button" onclick="toggleMenu(this)" aria-label="Opciones del ejercicio" class="inline-flex items-center justify-center w-10 h-10 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div class="hidden absolute right-0 top-11 z-20 w-48 rounded-md bg-dark-surface-container-highest border border-dark-outline-variant py-1.5 flex flex-col">
+                  <a href="../editor/EditorEjercicio.html" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">edit</span>Editar</a>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">content_copy</span>Duplicar</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">movie</span>Exportar video</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Exportar PDF</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-error hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">delete</span>Eliminar</button>
+                </div>
+              </div>
+            </header>
+            <a href="../editor/EditorEjercicio.html" class="block rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-2">
+              <svg viewBox="0 0 320 170" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="304" height="154" rx="8" fill="#0B2215" stroke="#1F9D55" stroke-width="1.5"></rect>
+                <rect x="112" y="20" width="96" height="130" rx="6" fill="#F97316" fill-opacity="0.16" stroke="#F97316" stroke-width="1" stroke-dasharray="4 4"></rect>
+                <line x1="160" y1="8" x2="160" y2="162" stroke="#1F9D55" stroke-width="1"></line>
+                <path d="M135 55 L92 65 M135 110 L96 102" stroke="#DEE4DB" stroke-width="1.8" stroke-dasharray="4 3"></path>
+                <circle cx="88" cy="84" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="135" cy="55" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="135" cy="110" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="178" cy="84" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+              </svg>
+            </a>
+            <footer class="mt-auto flex items-center justify-between gap-2 pt-1">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md" data-design-text-token="label-md">Presión</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">18 min</span>
+            </footer>
+          </article>
+
+          <!-- Tarjeta 4 -->
+          <article data-drill data-sport="Patines" data-objetivo="Defensa" data-categoria="Primera" data-title="Basculación en rombo" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="relative rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-3 h-full">
+            <header class="flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-0.5">
+                <a href="../editor/EditorEjercicio.html" class="font-title text-title-md text-dark-on-surface hover:text-dark-primary transition-colors" data-design-text-token="title-md">Basculación en rombo</a>
+                <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Patines · Primera</p>
+              </div>
+              <div class="relative">
+                <button type="button" onclick="toggleMenu(this)" aria-label="Opciones del ejercicio" class="inline-flex items-center justify-center w-10 h-10 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div class="hidden absolute right-0 top-11 z-20 w-48 rounded-md bg-dark-surface-container-highest border border-dark-outline-variant py-1.5 flex flex-col">
+                  <a href="../editor/EditorEjercicio.html" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">edit</span>Editar</a>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">content_copy</span>Duplicar</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">movie</span>Exportar video</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Exportar PDF</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-error hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">delete</span>Eliminar</button>
+                </div>
+              </div>
+            </header>
+            <a href="../editor/EditorEjercicio.html" class="block rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-2">
+              <svg viewBox="0 0 320 170" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="304" height="154" rx="28" fill="#0D192E" stroke="#2563EB" stroke-width="1.8"></rect>
+                <polygon points="105,85 155,44 205,85 155,126" fill="#2563EB" fill-opacity="0.16" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4 4"></polygon>
+                <circle cx="105" cy="85" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="155" cy="44" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="205" cy="85" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="155" cy="126" r="8" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+              </svg>
+            </a>
+            <footer class="mt-auto flex items-center justify-between gap-2 pt-1">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Defensa</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14 min</span>
+            </footer>
+          </article>
+
+          <!-- Tarjeta 5 -->
+          <article data-drill data-sport="Césped" data-objetivo="Definición" data-categoria="Primera" data-title="Córner corto: arrastrada" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="relative rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-3 h-full">
+            <header class="flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-0.5">
+                <a href="../editor/EditorEjercicio.html" class="font-title text-title-md text-dark-on-surface hover:text-dark-primary transition-colors" data-design-text-token="title-md">Córner corto: arrastrada</a>
+                <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Césped · Primera</p>
+              </div>
+              <div class="relative">
+                <button type="button" onclick="toggleMenu(this)" aria-label="Opciones del ejercicio" class="inline-flex items-center justify-center w-10 h-10 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div class="hidden absolute right-0 top-11 z-20 w-48 rounded-md bg-dark-surface-container-highest border border-dark-outline-variant py-1.5 flex flex-col">
+                  <a href="../editor/EditorEjercicio.html" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">edit</span>Editar</a>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">content_copy</span>Duplicar</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">movie</span>Exportar video</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Exportar PDF</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-error hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">delete</span>Eliminar</button>
+                </div>
+              </div>
+            </header>
+            <a href="../editor/EditorEjercicio.html" class="block rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-2">
+              <svg viewBox="0 0 320 170" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="304" height="154" rx="8" fill="#0B2215" stroke="#1F9D55" stroke-width="1.5"></rect>
+                <path d="M312 30 A58 58 0 0 0 312 140" stroke="#1F9D55" stroke-width="1.5"></path>
+                <path d="M298 148 L222 85 L306 78" stroke="#F97316" stroke-width="2.2"></path>
+                <circle cx="298" cy="148" r="7" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="222" cy="85" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="234" cy="116" r="8" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="305" cy="85" r="7" fill="#F97316" stroke="#DEE4DB" stroke-width="1.5"></circle>
+              </svg>
+            </a>
+            <footer class="mt-auto flex items-center justify-between gap-2 pt-1">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-md" data-design-text-token="label-md">Definición</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">10 min</span>
+            </footer>
+          </article>
+
+          <!-- Tarjeta 6 -->
+          <article data-drill data-sport="Patines" data-objetivo="Pase" data-categoria="Escuelita" data-title="Rondo de pase y control" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="relative rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-3 h-full">
+            <header class="flex items-start justify-between gap-2">
+              <div class="flex flex-col gap-0.5">
+                <a href="../editor/EditorEjercicio.html" class="font-title text-title-md text-dark-on-surface hover:text-dark-primary transition-colors" data-design-text-token="title-md">Rondo de pase y control</a>
+                <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Patines · Escuelita</p>
+              </div>
+              <div class="relative">
+                <button type="button" onclick="toggleMenu(this)" aria-label="Opciones del ejercicio" class="inline-flex items-center justify-center w-10 h-10 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div class="hidden absolute right-0 top-11 z-20 w-48 rounded-md bg-dark-surface-container-highest border border-dark-outline-variant py-1.5 flex flex-col">
+                  <a href="../editor/EditorEjercicio.html" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">edit</span>Editar</a>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">content_copy</span>Duplicar</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">movie</span>Exportar video</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-on-surface hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Exportar PDF</button>
+                  <button type="button" onclick="closeMenus()" class="px-3.5 py-2.5 text-left font-body text-body-md text-dark-error hover:bg-dark-surface-bright flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">delete</span>Eliminar</button>
+                </div>
+              </div>
+            </header>
+            <a href="../editor/EditorEjercicio.html" class="block rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-2">
+              <svg viewBox="0 0 320 170" class="w-full h-36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="304" height="154" rx="28" fill="#0D192E" stroke="#2563EB" stroke-width="1.8"></rect>
+                <circle cx="160" cy="85" r="46" stroke="#2563EB" stroke-width="1.2" stroke-dasharray="4 4"></circle>
+                <path d="M160 39 L206 85 L160 131 L114 85 Z" stroke="#DEE4DB" stroke-width="1.5"></path>
+                <circle cx="160" cy="39" r="7" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="206" cy="85" r="7" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="160" cy="131" r="7" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="114" cy="85" r="7" fill="#1F9D55" stroke="#DEE4DB" stroke-width="1.5"></circle>
+                <circle cx="160" cy="85" r="7" fill="#2563EB" stroke="#DEE4DB" stroke-width="1.5"></circle>
+              </svg>
+            </a>
+            <footer class="mt-auto flex items-center justify-between gap-2 pt-1">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Pase</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">10 min</span>
+            </footer>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <!-- Barra inferior Mobile -->
+    <nav aria-label="Navegación móvil" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant grid grid-cols-4">
+      <a href="../biblioteca/Biblioteca.html" aria-current="page" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-dark-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">folder_open</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Biblioteca</span>
+      </a>
+      <a href="../sesiones/Sesiones.html" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_today</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Sesiones</span>
+      </a>
+      <a href="../editor/EditorEjercicio.html" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-naranja-accion">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Nuevo</span>
+      </a>
+      <a href="../login/Login.html" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Perfil</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    let currentSport = '';
+    function setSportFilter(sport) {
+      currentSport = sport;
+      document.querySelectorAll('[data-sport-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-sport-btn') === sport;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active
+          ? 'inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full bg-verde-cesped text-on-verde-cesped font-label text-label-md transition-colors duration-state-change'
+          : 'inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full bg-dark-surface-container-high text-dark-on-surface-variant border border-dark-outline-variant font-label text-label-md transition-colors duration-state-change hover:text-dark-on-surface';
+      });
+      filterExercises();
+    }
+    function filterExercises() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const obj = document.getElementById('filter-objetivo').value;
+      const cat = document.getElementById('filter-categoria').value;
+      document.querySelectorAll('[data-drill]').forEach(card => {
+        const matchSport = !currentSport || card.dataset.sport === currentSport;
+        const matchObj = !obj || card.dataset.objetivo === obj;
+        const matchCat = !cat || card.dataset.categoria === cat;
+        const matchQ = !q || card.dataset.title.toLowerCase().includes(q) || card.dataset.objetivo.toLowerCase().includes(q) || card.dataset.categoria.toLowerCase().includes(q);
+        card.classList.toggle('hidden', !(matchSport && matchObj && matchCat && matchQ));
+      });
+    }
+    function toggleMenu(btn) {
+      const menu = btn.nextElementSibling;
+      const isHidden = menu.classList.contains('hidden');
+      closeMenus();
+      if (isHidden) menu.classList.remove('hidden');
+    }
+    function closeMenus() {
+      document.querySelectorAll('[data-drill] .z-20').forEach(m => m.classList.add('hidden'));
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-drill] .relative')) closeMenus();
+    });
+  </script>
+
+
+</body></html>

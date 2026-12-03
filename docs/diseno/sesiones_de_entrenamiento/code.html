@@ -1,0 +1,359 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StickLab — Sesiones de entrenamiento</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'verde-cesped': '#1F9D55',
+        'on-verde-cesped': '#00210C',
+        'azul-pista': '#2563EB',
+        'on-azul-pista': '#FFFFFF',
+        'naranja-accion': '#F97316',
+        'on-naranja-accion': '#1C0800',
+        'dark-primary': '#6ADD8D',
+        'dark-on-primary': '#003919',
+        'dark-primary-container': '#2BA55C',
+        'dark-on-primary-container': '#002910',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#002A78',
+        'dark-secondary-container': '#0053DB',
+        'dark-on-secondary-container': '#CDD7FF',
+        'dark-tertiary': '#FFB690',
+        'dark-on-tertiary': '#552100',
+        'dark-tertiary-container': '#EC6A06',
+        'dark-on-tertiary-container': '#3E1600',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DEE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#343B34',
+        'dark-surface-container-lowest': '#0A100A',
+        'dark-surface-container-low': '#171D18',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#252C26',
+        'dark-surface-container-highest': '#303630',
+        'dark-on-surface': '#DEE4DB',
+        'dark-surface-variant': '#3E4A3F',
+        'dark-on-surface-variant': '#BDCABC',
+        'dark-outline': '#879487',
+        'dark-outline-variant': '#3E4A3F',
+        'dark-inverse-surface': '#DEE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D37',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-verde-cesped selection:text-on-verde-cesped">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Barra lateral Desktop (idéntica a Biblioteca) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 min-h-[1024px] bg-dark-surface-container-low border-r border-dark-outline-variant p-gutter-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="../biblioteca/Biblioteca.html" class="flex items-center gap-3 px-2 py-2 rounded-md">
+          <div class="w-10 h-10 rounded-md bg-verde-cesped flex items-center justify-center text-on-verde-cesped shrink-0">
+            <svg viewBox="0 0 32 32" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 5v15c0 3.5 2.5 5.5 5.5 5.5 2.2 0 4-1.2 4.5-3.2"></path>
+              <circle cx="22.5" cy="22.5" r="2.8" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </div>
+          <span class="font-display text-headline-md text-dark-on-surface" data-design-text-token="headline-md">StickLab</span>
+        </a>
+
+        <nav aria-label="Navegación principal" class="flex flex-col gap-gutter-xs">
+          <a href="../biblioteca/Biblioteca.html" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-lg">Biblioteca</span>
+          </a>
+          <a href="../sesiones/Sesiones.html" aria-current="page" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md bg-dark-surface-container-high text-dark-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-lg">Sesiones</span>
+          </a>
+          <a href="../editor/EditorEjercicio.html" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg">Nuevo ejercicio</span>
+          </a>
+          <a href="../login/Login.html" class="flex items-center gap-3 min-h-[48px] px-3 py-2.5 rounded-md text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Perfil</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-azul-pista text-on-azul-pista flex items-center justify-center font-label text-label-lg shrink-0">LM</div>
+        <div class="min-w-0">
+          <p class="font-label text-label-md text-dark-on-surface" data-design-text-token="label-md">Lucas Martínez</p>
+          <p class="font-body text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Club San Martín</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-0">
+      <header class="px-gutter-md sm:px-gutter-lg pt-gutter-lg pb-gutter-md border-b border-dark-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-display text-display-lg-mobile sm:text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Sesiones de entrenamiento</h1>
+          <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Organizá el orden de tus ejercicios y controlá los tiempos de práctica</p>
+        </div>
+        <a href="../editor/EditorEjercicio.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-md bg-naranja-accion text-on-naranja-accion font-label text-label-lg transition-opacity duration-state-change hover:opacity-90 shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Nuevo ejercicio</span>
+        </a>
+      </header>
+
+      <main class="flex-1 p-gutter-md sm:p-gutter-lg grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+        <!-- Lista de sesiones -->
+        <section aria-label="Lista de sesiones" class="xl:col-span-4 flex flex-col gap-gutter-sm">
+          <h2 class="font-title text-title-md text-dark-on-surface-variant" data-design-text-token="title-md">Planificaciones recientes</h2>
+
+          <button type="button" onclick="selectSession(this)" data-session class="text-left rounded-lg bg-dark-surface-container-high border-2 border-verde-cesped p-4 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Martes — Presión y transición</span>
+              <span class="font-mono text-mono-sm text-dark-primary tabular-nums">55 min</span>
+            </div>
+            <span class="font-body text-body-md text-dark-on-surface-variant">02/12/2026 · Césped · Primera</span>
+          </button>
+
+          <button type="button" onclick="selectSession(this)" data-session class="text-left rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-1.5 hover:border-dark-outline">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Jueves — Definición en área</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">48 min</span>
+            </div>
+            <span class="font-body text-body-md text-dark-on-surface-variant">04/12/2026 · Patines · Sub 16</span>
+          </button>
+
+          <button type="button" onclick="selectSession(this)" data-session class="text-left rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-1.5 hover:border-dark-outline">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Sábado — Activación</span>
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">35 min</span>
+            </div>
+            <span class="font-body text-body-md text-dark-on-surface-variant">06/12/2026 · Césped · Primera</span>
+          </button>
+        </section>
+
+        <!-- Detalle de la sesión abierta -->
+        <section aria-label="Detalle de sesión" class="xl:col-span-8 rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md pb-gutter-md border-b border-dark-outline-variant">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-3">
+                <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Martes — Presión y transición</h2>
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm tabular-nums" id="total-minutes">55 min total</span>
+              </div>
+              <p class="font-body text-body-md text-dark-on-surface-variant">02/12/2026 · Arrastrá o usá las flechas para reordenar los ejercicios</p>
+            </div>
+            <a href="../biblioteca/Biblioteca.html" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 py-2.5 rounded-md bg-naranja-accion text-on-naranja-accion font-label text-label-md hover:opacity-90 shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">playlist_add</span>
+              <span data-design-text-token="label-md">Agregar ejercicio de la biblioteca</span>
+            </a>
+          </header>
+
+          <!-- Lista ordenable (arrastrar) -->
+          <ul id="session-drills" class="flex flex-col gap-gutter-sm">
+            <li draggable="true" data-minutes="15" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex flex-wrap sm:flex-nowrap items-center gap-3 cursor-grab active:cursor-grabbing">
+              <span class="material-symbols-outlined text-[22px] text-dark-outline" aria-hidden="true">drag_indicator</span>
+              <div class="w-16 h-12 sm:w-20 sm:h-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-1 shrink-0">
+                <svg viewBox="0 0 120 70" class="w-full h-full" fill="none"><rect x="2" y="2" width="116" height="66" rx="4" fill="#0B2215" stroke="#1F9D55" stroke-width="1.2"></rect><circle cx="30" cy="44" r="5" fill="#1F9D55"></circle><circle cx="72" cy="30" r="5" fill="#1F9D55"></circle><path d="M30 44 L72 30" stroke="#F97316" stroke-width="1.5"></path></svg>
+              </div>
+              <div class="flex-1 min-w-[160px]">
+                <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Salida por banda derecha</h3>
+                <p class="font-body text-body-md text-dark-on-surface-variant">Césped · Pase</p>
+              </div>
+              <div class="flex items-center gap-3 ml-auto shrink-0">
+                <span class="font-mono text-mono-md text-dark-primary tabular-nums">15 min</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="moveItem(this, -1)" aria-label="Subir ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_up</span></button>
+                  <button type="button" onclick="moveItem(this, 1)" aria-label="Bajar ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_down</span></button>
+                </div>
+              </div>
+            </li>
+
+            <li draggable="true" data-minutes="18" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex flex-wrap sm:flex-nowrap items-center gap-3 cursor-grab active:cursor-grabbing">
+              <span class="material-symbols-outlined text-[22px] text-dark-outline" aria-hidden="true">drag_indicator</span>
+              <div class="w-16 h-12 sm:w-20 sm:h-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-1 shrink-0">
+                <svg viewBox="0 0 120 70" class="w-full h-full" fill="none"><rect x="2" y="2" width="116" height="66" rx="4" fill="#0B2215" stroke="#1F9D55" stroke-width="1.2"></rect><rect x="38" y="10" width="44" height="50" fill="#F97316" fill-opacity="0.2" stroke="#F97316" stroke-width="1"></rect><circle cx="48" cy="28" r="5" fill="#1F9D55"></circle><circle cx="72" cy="42" r="5" fill="#2563EB"></circle></svg>
+              </div>
+              <div class="flex-1 min-w-[160px]">
+                <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Presión alta en bloque medio</h3>
+                <p class="font-body text-body-md text-dark-on-surface-variant">Césped · Presión</p>
+              </div>
+              <div class="flex items-center gap-3 ml-auto shrink-0">
+                <span class="font-mono text-mono-md text-dark-primary tabular-nums">18 min</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="moveItem(this, -1)" aria-label="Subir ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_up</span></button>
+                  <button type="button" onclick="moveItem(this, 1)" aria-label="Bajar ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_down</span></button>
+                </div>
+              </div>
+            </li>
+
+            <li draggable="true" data-minutes="12" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex flex-wrap sm:flex-nowrap items-center gap-3 cursor-grab active:cursor-grabbing">
+              <span class="material-symbols-outlined text-[22px] text-dark-outline" aria-hidden="true">drag_indicator</span>
+              <div class="w-16 h-12 sm:w-20 sm:h-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-1 shrink-0">
+                <svg viewBox="0 0 120 70" class="w-full h-full" fill="none"><rect x="2" y="2" width="116" height="66" rx="14" fill="#0D192E" stroke="#2563EB" stroke-width="1.2"></rect><circle cx="62" cy="24" r="5" fill="#1F9D55"></circle><circle cx="94" cy="35" r="5" fill="#F97316"></circle><path d="M62 24 L94 35" stroke="#F97316" stroke-width="1.5"></path></svg>
+              </div>
+              <div class="flex-1 min-w-[160px]">
+                <h3 class="font-title text-title-md text-dark-on-surface text-balance" data-design-text-token="title-md">Definición en área 3 vs 2</h3>
+                <p class="font-body text-body-md text-dark-on-surface-variant">Patines · Definición</p>
+              </div>
+              <div class="flex items-center gap-3 ml-auto shrink-0">
+                <span class="font-mono text-mono-md text-dark-primary tabular-nums">12 min</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="moveItem(this, -1)" aria-label="Subir ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_up</span></button>
+                  <button type="button" onclick="moveItem(this, 1)" aria-label="Bajar ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_down</span></button>
+                </div>
+              </div>
+            </li>
+
+            <li draggable="true" data-minutes="10" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex flex-wrap sm:flex-nowrap items-center gap-3 cursor-grab active:cursor-grabbing">
+              <span class="material-symbols-outlined text-[22px] text-dark-outline" aria-hidden="true">drag_indicator</span>
+              <div class="w-16 h-12 sm:w-20 sm:h-14 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant p-1 shrink-0">
+                <svg viewBox="0 0 120 70" class="w-full h-full" fill="none"><rect x="2" y="2" width="116" height="66" rx="4" fill="#0B2215" stroke="#1F9D55" stroke-width="1.2"></rect><circle cx="90" cy="35" r="5" fill="#1F9D55"></circle><path d="M90 35 L110 35" stroke="#F97316" stroke-width="1.5"></path></svg>
+              </div>
+              <div class="flex-1 min-w-[160px]">
+                <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Córner corto: arrastrada</h3>
+                <p class="font-body text-body-md text-dark-on-surface-variant">Césped · Definición</p>
+              </div>
+              <div class="flex items-center gap-3 ml-auto shrink-0">
+                <span class="font-mono text-mono-md text-dark-primary tabular-nums">10 min</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="moveItem(this, -1)" aria-label="Subir ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_up</span></button>
+                  <button type="button" onclick="moveItem(this, 1)" aria-label="Bajar ejercicio" class="w-9 h-9 rounded-md bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">keyboard_arrow_down</span></button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <!-- Barra inferior Mobile (idéntica a Biblioteca) -->
+    <nav aria-label="Navegación móvil" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-dark-surface-container-low border-t border-dark-outline-variant grid grid-cols-4">
+      <a href="../biblioteca/Biblioteca.html" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">folder_open</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Biblioteca</span>
+      </a>
+      <a href="../sesiones/Sesiones.html" aria-current="page" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-dark-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_today</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Sesiones</span>
+      </a>
+      <a href="../editor/EditorEjercicio.html" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-naranja-accion">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Nuevo</span>
+      </a>
+      <a href="../login/Login.html" class="flex flex-col items-center justify-center gap-1 min-h-[64px] text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Perfil</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    function selectSession(btn) {
+      document.querySelectorAll('[data-session]').forEach(el => {
+        el.className = 'text-left rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-1.5 hover:border-dark-outline';
+      });
+      btn.className = 'text-left rounded-lg bg-dark-surface-container-high border-2 border-verde-cesped p-4 flex flex-col gap-1.5';
+    }
+    function moveItem(btn, dir) {
+      const li = btn.closest('li');
+      const ul = li.parentElement;
+      if (dir === -1 && li.previousElementSibling) {
+        ul.insertBefore(li, li.previousElementSibling);
+      } else if (dir === 1 && li.nextElementSibling) {
+        ul.insertBefore(li.nextElementSibling, li);
+      }
+    }
+    let dragged = null;
+    document.querySelectorAll('#session-drills li').forEach(li => {
+      li.addEventListener('dragstart', () => { dragged = li; li.classList.add('opacity-50'); });
+      li.addEventListener('dragend', () => { li.classList.remove('opacity-50'); dragged = null; });
+      li.addEventListener('dragover', (e) => { e.preventDefault(); });
+      li.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (dragged && dragged !== li) {
+          const ul = li.parentElement;
+          const items = Array.from(ul.children);
+          if (items.indexOf(dragged) < items.indexOf(li)) {
+            ul.insertBefore(dragged, li.nextSibling);
+          } else {
+            ul.insertBefore(dragged, li);
+          }
+        }
+      });
+    });
+  </script>
+
+
+</body></html>
