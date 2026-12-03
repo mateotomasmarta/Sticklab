@@ -1,5 +1,11 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Navigate,
+  Route,
+  RouterProvider,
+} from 'react-router'
 import { PlaceholderPage } from './components/PlaceholderPage'
 import { Toaster } from './components/Toaster'
 import { LoginPage } from './features/auth/pages/LoginPage'
@@ -19,46 +25,56 @@ const ComponentsPage = import.meta.env.DEV
     )
   : null
 
-/** Rutas en español porque el entrenador las ve en el navegador. */
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        {ComponentsPage && (
+/*
+ * Rutas en español porque el entrenador las ve en el navegador.
+ * Se usa el "data router" (createBrowserRouter) porque el editor necesita useBlocker
+ * para avisar de cambios sin guardar.
+ */
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
+      {ComponentsPage && (
+        <Route
+          path="/componentes"
+          element={
+            <Suspense>
+              <ComponentsPage />
+            </Suspense>
+          }
+        />
+      )}
+      <Route element={<GuestOnly />}>
+        <Route path="/ingresar" element={<LoginPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route path="/ejercicios/nuevo" element={<EditorPage />} />
+        <Route path="/ejercicios/:id" element={<EditorPage />} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Navigate to="/biblioteca" replace />} />
+          <Route path="/biblioteca" element={<LibraryPage />} />
+          <Route path="/sesiones" element={<SessionsPage />} />
           <Route
-            path="/componentes"
+            path="*"
             element={
-              <Suspense>
-                <ComponentsPage />
-              </Suspense>
+              <PlaceholderPage
+                title="Página no encontrada"
+                icon="search_off"
+                message="La dirección que buscás no existe."
+              />
             }
           />
-        )}
-        <Route element={<GuestOnly />}>
-          <Route path="/ingresar" element={<LoginPage />} />
         </Route>
-        <Route element={<RequireAuth />}>
-          <Route path="/ejercicios/nuevo" element={<EditorPage />} />
-          <Route path="/ejercicios/:id" element={<EditorPage />} />
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<Navigate to="/biblioteca" replace />} />
-            <Route path="/biblioteca" element={<LibraryPage />} />
-            <Route path="/sesiones" element={<SessionsPage />} />
-            <Route
-              path="*"
-              element={
-                <PlaceholderPage
-                  title="Página no encontrada"
-                  icon="search_off"
-                  message="La dirección que buscás no existe."
-                />
-              }
-            />
-          </Route>
-        </Route>
-      </Routes>
+      </Route>
+    </>,
+  ),
+)
+
+function App() {
+  return (
+    <>
+      <RouterProvider router={router} />
       <Toaster />
-    </BrowserRouter>
+    </>
   )
 }
 

@@ -7,7 +7,7 @@ import { SecondaryButton } from './SecondaryButton'
  * Ventana de confirmación (usa el <dialog> del navegador: bloquea el fondo y se cierra con Escape).
  * Props:
  * - `open`, `onCancel`, `onConfirm`.
- * - `title`, `children` (el texto), `confirmLabel` ("Eliminar"…).
+ * - `title`, `children` (el texto), `confirmLabel` ("Eliminar"…), `cancelLabel` ("Cancelar" por defecto).
  * - `danger`: el botón de confirmar va en rojo. `loading`: mientras se hace la acción.
  */
 export function ConfirmDialog({
@@ -15,6 +15,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  cancelLabel = 'Cancelar',
   danger = false,
   loading = false,
   onConfirm,
@@ -55,7 +56,7 @@ export function ConfirmDialog({
         </div>
         <div className="flex flex-col-reverse gap-gutter-sm pt-gutter-sm sm:flex-row sm:justify-end">
           <SecondaryButton onClick={onCancel} disabled={loading}>
-            Cancelar
+            {cancelLabel}
           </SecondaryButton>
           <ButtonBase
             onClick={onConfirm}

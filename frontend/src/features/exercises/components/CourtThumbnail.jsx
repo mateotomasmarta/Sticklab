@@ -2,11 +2,11 @@
  * Cancha vacía del deporte, para la tarjeta de un ejercicio que todavía no tiene miniatura.
  * Dibujos tomados de las tarjetas de Stitch, sin los jugadores.
  */
-export function CourtThumbnail({ sport }) {
+export function CourtThumbnail({ sport, className = 'h-36 w-full' }) {
   return (
     <svg
       viewBox="0 0 320 170"
-      className="h-36 w-full"
+      className={className}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"

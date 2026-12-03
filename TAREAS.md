@@ -24,7 +24,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **2.2** Backend: CRUD con control de dueño (ajeno = 404), listado resumido sin paginar, búsqueda por título sin mayúsculas ni tildes, filtros, últimos modificados primero, un solo PUT, borrado definitivo
 - [x] **2.3** Backend: duplicar ejercicio ("Título (copia)", "(copia 2)"…)
 - [x] **2.4** Frontend: vista biblioteca (desktop + celular), búsqueda, filtros en la URL, duplicar, eliminar con confirmación, avisos flotantes. Backend: campo `thumbnail` (PNG como data URL) para la miniatura que va a generar el editor
-- [ ] **2.5** Frontend: formulario de la ficha 🔸 dentro del editor o también al crear
+- [x] **2.5** Frontend: ficha técnica dentro de un editor provisorio (`/ejercicios/nuevo` y `/ejercicios/:id`): barra de arriba de Stitch con Césped/Patines y Guardar ("Guardado" un momento), panel lateral en PC y panel que sube desde abajo en celular. Se crea en la base al primer Guardar. Aviso al salir con cambios sin guardar. La pizarra es la cancha vacía hasta la Fase 3
 
 ## Fase 3 · Editor
 - [ ] **3.1** Modelo de datos de la animación (elementos, pasos, flechas, zonas, textos) 🔸 define el JSONB
@@ -36,7 +36,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [ ] **3.7** Pasos: agregar, reordenar, velocidad por paso, pausas con texto
 - [ ] **3.8** Trayectorias visibles 🔸 rectas o curvas
 - [ ] **3.9** Plantillas de formaciones 🔸 en código o en DB; sin diseño en Stitch
-- [ ] **3.10** Guardado 🔸 manual, automático o ambos. Al guardar, generar la miniatura PNG del primer paso (`thumbnail`, ver 2.4)
+- [ ] **3.10** Guardado 🔸 manual, automático o ambos (hoy: botón Guardar y aviso al salir, de la 2.5). Al guardar, generar la miniatura PNG del primer paso (`thumbnail`, ver 2.4)
 - [ ] **3.11** Vista del editor en celular
 
 ## Fase 4 · Reproductor

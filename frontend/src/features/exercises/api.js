@@ -53,3 +53,36 @@ export function useDeleteExercise() {
     },
   })
 }
+
+/** Un ejercicio completo (ficha, animación y miniatura). */
+export function useExercise(id) {
+  return useQuery({
+    queryKey: [...exercisesQueryKey, 'detail', id],
+    queryFn: ({ signal }) => apiFetch(`/api/exercises/${id}`, { signal }),
+    enabled: Boolean(id),
+  })
+}
+
+/**
+ * Guarda un ejercicio: lo crea si no tiene `id` (POST) o lo reemplaza (PUT).
+ * `mutate({ id, body })`. Al terminar deja el ejercicio guardado en la caché y actualiza el listado.
+ */
+export function useSaveExercise() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, body }) =>
+      id
+        ? apiFetch(`/api/exercises/${id}`, { method: 'PUT', body })
+        : apiFetch('/api/exercises', { method: 'POST', body }),
+    onSuccess: (exercise) => {
+      queryClient.setQueryData(
+        [...exercisesQueryKey, 'detail', exercise.id],
+        exercise,
+      )
+      queryClient.invalidateQueries({
+        queryKey: [...exercisesQueryKey, 'list'],
+      })
+    },
+  })
+}
