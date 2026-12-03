@@ -27,6 +27,7 @@ import {
   StepSpeedField,
 } from '../components/StepSettings'
 import { StepTimeline } from '../components/StepTimeline'
+import { TemplatesDialog } from '../components/TemplatesDialog'
 import { ToolPalette } from '../components/ToolPalette'
 import {
   selectCanRedo,
@@ -119,6 +120,11 @@ function ExerciseEditor({ exercise }) {
   const sheetOpen = searchParams.get('ficha') === '1'
   // Ajustes del paso en celular: igual, con ?paso=1.
   const stepSettingsOpen = searchParams.get('paso') === '1'
+  // Plantillas (PC y celular): con ?plantillas=1.
+  const templatesOpen = searchParams.get('plantillas') === '1'
+  const boardEmpty = useEditorStore(
+    (state) => state.animation.elements.length === 0,
+  )
 
   function openPanel(param) {
     if (searchParams.get(param) !== '1')
@@ -320,9 +326,18 @@ function ExerciseEditor({ exercise }) {
           {saveButton}
         </div>
         <div className="flex items-center justify-between gap-2">
-          <SecondaryButton size="sm" icon="assignment" onClick={openSheet}>
-            Ficha técnica
-          </SecondaryButton>
+          <div className="flex items-center gap-1.5">
+            <SecondaryButton size="sm" icon="assignment" onClick={openSheet}>
+              Ficha técnica
+            </SecondaryButton>
+            <SecondaryButton
+              size="sm"
+              icon="dashboard_customize"
+              onClick={() => openPanel('plantillas')}
+            >
+              Plantillas
+            </SecondaryButton>
+          </div>
           <div className="flex items-center gap-1.5">{undoButtons}</div>
         </div>
       </header>
@@ -333,6 +348,13 @@ function ExerciseEditor({ exercise }) {
           aria-label="Herramientas de pizarra"
           className="hidden w-64 shrink-0 flex-col gap-gutter-md overflow-y-auto border-r border-dark-outline-variant bg-dark-surface-container-low p-gutter-md lg:flex"
         >
+          <SecondaryButton
+            size="sm"
+            icon="dashboard_customize"
+            onClick={() => openPanel('plantillas')}
+          >
+            Plantillas
+          </SecondaryButton>
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-dark-on-surface-variant">
               Elementos
@@ -347,6 +369,16 @@ function ExerciseEditor({ exercise }) {
           <div className="relative min-h-0 w-full flex-1">
             <Board sport={sheet.sport} ref={boardRef} />
             <SelectionBar />
+            {boardEmpty && (
+              <button
+                type="button"
+                onClick={() => openPanel('plantillas')}
+                className="absolute bottom-3 left-1/2 flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container/90 px-4 font-label text-label-md whitespace-nowrap text-dark-on-surface shadow-lg hover:border-verde-cesped focus-visible:outline-2 focus-visible:outline-dark-primary"
+              >
+                <Icon name="dashboard_customize" className="text-[18px]" />
+                Empezar con una plantilla
+              </button>
+            )}
           </div>
           <StepTimeline
             compact={!isDesktop}
@@ -427,6 +459,13 @@ function ExerciseEditor({ exercise }) {
           </div>
         </BottomSheet>
       )}
+
+      <TemplatesDialog
+        open={templatesOpen}
+        onClose={closeSheet}
+        sport={sheet.sport}
+        compact={!isDesktop}
+      />
 
       <ConfirmDialog
         open={blocker.state === 'blocked'}

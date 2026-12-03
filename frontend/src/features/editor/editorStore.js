@@ -179,6 +179,39 @@ export const useEditorStore = create((set, get) => ({
    * Agrega el elemento de una herramienta en una posición (metros) y lo selecciona.
    * Los jugadores llevan el siguiente número libre de su equipo.
    */
+  /**
+   * Pone los elementos de una plantilla (de templates.js) en todos los pasos, en un solo paso de
+   * historial. `replace` quita antes los elementos que había (flechas y zonas quedan). Al agregar,
+   * un número de jugador que ya se usa pasa al siguiente libre.
+   */
+  applyTemplate(elements, { replace = false } = {}) {
+    get().change((animation) => {
+      let result = animation
+      if (replace)
+        for (const element of animation.elements)
+          result = removeElement(result, element.id)
+      for (const { x, y, ...element } of elements) {
+        const taken =
+          element.type === 'player' &&
+          result.elements.some(
+            (other) =>
+              other.type === 'player' &&
+              other.team === element.team &&
+              other.number === element.number,
+          )
+        result = addElement(
+          result,
+          taken
+            ? { ...element, number: nextNumber(result, element.team) }
+            : element,
+          { x, y },
+        )
+      }
+      return result
+    })
+    set({ selectedId: null, tool: 'move' })
+  },
+
   addFromTool(toolKey, position) {
     const spec = TOOLS[toolKey]?.element
     if (!spec) return
