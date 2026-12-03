@@ -1,5 +1,14 @@
 # Perfil de desarrollo local.
-# La conexión a la base de datos se define en la tarea 0.3.
+# Apunta al Postgres de Docker Compose expuesto en localhost:5432.
+# Dentro de Compose, el servicio backend lo sobreescribe con
+# SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/sticklab.
+# Credenciales solo para desarrollo local.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sticklab
+    username: sticklab
+    password: sticklab
+
 logging:
   level:
     com.sticklab: DEBUG

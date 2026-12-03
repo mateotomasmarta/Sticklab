@@ -1,0 +1,43 @@
+# Entorno de desarrollo local.
+# Levantar con recarga automática:  docker compose watch
+# Levantar sin recarga:             docker compose up --build
+name: sticklab
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      # Credenciales solo para desarrollo local.
+      POSTGRES_DB: sticklab
+      POSTGRES_USER: sticklab
+      POSTGRES_PASSWORD: sticklab
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sticklab -d sticklab"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/sticklab
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        # Cualquier cambio en el código o el pom reconstruye la imagen.
+        - path: ./backend/src
+          action: rebuild
+        - path: ./backend/pom.xml
+          action: rebuild
+
+volumes:
+  db-data:

@@ -6,7 +6,8 @@ Construcción por partes completas (backend + frontend de punta a punta).
 ## Fase 0 · Base del proyecto
 - [x] **0.1** Estructura del repo, `.gitignore`, README, `CLAUDE.md`, `TAREAS.md`
 - [x] **0.2** Esqueleto del backend: Spring Boot 4.2, Maven, Java 21, paquetes de `com.sticklab`, perfiles dev/prod (YAML), `.gitattributes`
-- [ ] **0.3** Base de datos local y migraciones 🔸 Postgres en Docker o Neon directo; Flyway, Liquibase o `ddl-auto`
+- [x] **0.3** Base de datos local: Postgres 17 en Docker Compose, tablas con Hibernate `ddl-auto=update` (revisar en Fase 7), Actuator health
+- [x] **0.3b** Docker Compose de desarrollo con `docker compose watch` (db + backend; frontend se suma en 0.4)
 - [ ] **0.4** Esqueleto del frontend: Vite + React + TS + Tailwind 🔸 Tailwind v3 o v4, librería de rutas, ESLint/Prettier
 - [ ] **0.5** Tokens del design system en Tailwind (colores, tipografías, radios, espaciados) y fuentes
 - [ ] **0.6** Layout general: sidebar de 240px en desktop y barra inferior en celular
@@ -56,5 +57,5 @@ Construcción por partes completas (backend + frontend de punta a punta).
 
 ## Fase 7 · Despliegue
 - [ ] **7.1** Servicios y variables de entorno 🔸 Vercel/Netlify, Render/Koyeb, Neon/Supabase
-- [ ] **7.2** Migraciones en producción y CORS final
+- [ ] **7.2** Revisar `ddl-auto=update` (¿sumar migraciones?) y CORS final
 - [ ] **7.3** Tests y CI 🔸 qué cubrir, GitHub Actions

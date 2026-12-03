@@ -8,6 +8,17 @@ spring:
     default: dev
   jpa:
     open-in-view: false
+    hibernate:
+      # Hibernate crea y actualiza las tablas a partir de las entidades.
+      # Decisión a revisar antes del deploy (Fase 7).
+      ddl-auto: update
 
 server:
   port: ${PORT:8080}
+
+# Solo se expone el chequeo de salud: GET /actuator/health
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

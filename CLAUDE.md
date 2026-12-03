@@ -46,6 +46,11 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 ### Base de datos
 - PostgreSQL
 - El contenido de la animación de cada ejercicio (elementos, keyframes) se guarda como JSONB
+- Postgres 17. Las tablas las crea y actualiza Hibernate (`ddl-auto=update`); se revisa antes del deploy (Fase 7)
+
+### Desarrollo local
+- Todo corre en Docker Compose (`compose.yaml` en la raíz) con `docker compose watch`: los cambios reconstruyen el backend y (desde la tarea 0.4) recargan el frontend
+- Backend: http://localhost:8080 (salud: `/actuator/health`); Postgres: `localhost:5432`
 
 ### Hosting (planes gratuitos)
 - Frontend: Vercel o Netlify

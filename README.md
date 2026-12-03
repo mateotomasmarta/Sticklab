@@ -11,7 +11,18 @@ frontend/   App en React + TypeScript + Vite — pendiente (tarea 0.4)
 
 ## Cómo levantarlo
 
-Se completa a medida que se crean el backend y el frontend.
+Requisito: Docker Desktop abierto.
+
+```
+docker compose watch
+```
+
+Levanta Postgres 17 y el backend, y reconstruye el backend con cada cambio en `backend/src` o `backend/pom.xml`.
+
+- Backend: http://localhost:8080 — salud en http://localhost:8080/actuator/health
+- Postgres: `localhost:5432` (base, usuario y contraseña `sticklab`, solo desarrollo)
+
+Para frenar: `Ctrl+C` y luego `docker compose down` (los datos quedan en el volumen `db-data`; `docker compose down -v` los borra).
 
 ## Documentación
 
