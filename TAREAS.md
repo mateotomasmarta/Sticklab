@@ -17,7 +17,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **1.2** Backend: `@RestControllerAdvice` con ProblemDetail (RFC 9457) y mensajes en español, 401/403 con el mismo formato, CORS por perfil
 - [x] **1.3** Frontend: cliente de API (`apiFetch` con fetch), TanStack Query, sesión en Zustand guardada en localStorage, rutas protegidas (`RequireAuth`/`GuestOnly`), proxy de Vite en desarrollo
 - [x] **1.4** Frontend: vista login/registro (desktop + celular) desde Stitch. Registro con nombre (en lugar de club), modo alternado en la misma pantalla, validación propia en español y aviso de sesión vencida
-- [ ] **1.5** Componentes base (botón, input, chip, card), extraídos a medida que aparecen. Ya están `Button` (primario) y `TextField` (de la 1.4)
+- [x] **1.5** Componentes base genéricos de todas las vistas (botones por estilo, selección, etiquetas, campos, Card, Menu, Callout) y catálogo `/componentes` solo en desarrollo. Las piezas propias del editor, reproductor y sesiones van en sus fases
 
 ## Fase 2 · Biblioteca y ficha del ejercicio
 - [x] **2.1** Backend: entidad `Exercise` (solo título y deporte obligatorios), enums `Sport`, `Objective` (9 valores), `Category` (7 edades), `Intensity`; animación en JSONB libre hasta la 3.1

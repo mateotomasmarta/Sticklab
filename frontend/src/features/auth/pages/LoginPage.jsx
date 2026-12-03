@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/Icon'
 import { LogoMark } from '../../../components/Logo'
+import { PrimaryButton } from '../../../components/PrimaryButton'
 import { TextField } from '../../../components/TextField'
 import { useLogin, useRegister } from '../api'
 import { useAuthStore } from '../authStore'
@@ -141,9 +141,13 @@ export function LoginPage() {
             </p>
           )}
 
-          <Button type="submit" loading={submitting} className="mt-2 w-full">
+          <PrimaryButton
+            type="submit"
+            loading={submitting}
+            className="mt-2 w-full"
+          >
             {isRegister ? 'Crear cuenta' : 'Ingresar'}
-          </Button>
+          </PrimaryButton>
         </form>
 
         <footer className="flex items-center justify-center gap-2 border-t border-dark-outline-variant pt-2">

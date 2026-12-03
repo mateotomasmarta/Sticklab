@@ -1,3 +1,10 @@
+/*
+ * Íconos Material Symbols, el mismo CSS de Google Fonts que usan los diseños de Stitch.
+ * Va en la capa "base" para que las clases de Tailwind (text-[20px]…) puedan cambiar el tamaño:
+ * cargado con un <link> fijaba todos los íconos en 24px.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block')
+layer(base);
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 

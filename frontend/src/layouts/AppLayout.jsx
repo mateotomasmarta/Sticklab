@@ -1,7 +1,8 @@
 import { NavLink, Outlet } from 'react-router'
+import { Avatar } from '../components/Avatar'
 import { Icon } from '../components/Icon'
 import { LogoMark } from '../components/Logo'
-import { initials, useCurrentUser } from '../features/auth/useCurrentUser'
+import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { navItems } from './navItems'
 import { ProfileMenu } from './ProfileMenu'
 
@@ -57,13 +58,11 @@ export function AppLayout() {
             ))}
             <ProfileMenu
               menuClassName="left-0 top-full mt-gutter-xs"
-              renderTrigger={({ open, toggle, menuId }) => (
+              renderTrigger={({ open, toggle, triggerProps }) => (
                 <button
                   type="button"
                   onClick={toggle}
-                  aria-haspopup="menu"
-                  aria-expanded={open}
-                  aria-controls={open ? menuId : undefined}
+                  {...triggerProps}
                   className={`${sideItemBase} ${open ? sideItemActive : sideItemIdle}`}
                 >
                   <Icon name="person" className="text-[22px]" />
@@ -75,9 +74,7 @@ export function AppLayout() {
         </div>
 
         <div className="flex items-center gap-3 rounded-lg border border-dark-outline-variant bg-dark-surface-container p-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-azul-pista font-label text-label-lg text-on-azul-pista">
-            {initials(user.name)}
-          </div>
+          <Avatar name={user.name} />
           <div className="min-w-0">
             <p className="truncate font-label text-label-md text-dark-on-surface">
               {user.name}
@@ -113,13 +110,11 @@ export function AppLayout() {
         ))}
         <ProfileMenu
           menuClassName="right-2 bottom-full mb-gutter-sm"
-          renderTrigger={({ open, toggle, menuId }) => (
+          renderTrigger={({ open, toggle, triggerProps }) => (
             <button
               type="button"
               onClick={toggle}
-              aria-haspopup="menu"
-              aria-expanded={open}
-              aria-controls={open ? menuId : undefined}
+              {...triggerProps}
               className={`${bottomItemBase} w-full ${open ? 'text-dark-primary' : 'text-dark-on-surface-variant'}`}
             >
               <Icon name="person" className="text-[22px]" />
