@@ -37,7 +37,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.7** Pasos: línea de tiempo de Stitch debajo de la pizarra (Reproducir deshabilitado hasta la Fase 4), agregar después del actual, duplicar, eliminar, reordenar arrastrando (dnd-kit) o con el menú, nombre, velocidad, pausa con segundos y consigna; hasta 30 pasos; mover un elemento sigue en los pasos siguientes que no cambiaban; ajustes en panel en celular
 - [x] **3.8** Trayectorias de jugadores, arqueros y bocha: rectas con curva opcional (manija en la mitad, se guarda `via` en la posición y la sigue la animación), selector Ocultas / Este paso (con fantasma) / Todo el recorrido
 - [x] **3.9** Plantillas: formaciones y armados de ejercicio fijos en el código (`templates.js`), con botón Plantillas, vista previa y Reemplazar/Agregar
-- [ ] **3.10** Guardado 🔸 manual, automático o ambos (hoy: botón Guardar y aviso al salir, de la 2.5). Al guardar, generar la miniatura PNG del primer paso (`thumbnail`, ver 2.4)
+- [x] **3.10** Guardado manual (botón y Ctrl+S) y automático 2 s después del último cambio en ejercicios ya creados; miniatura PNG 320×170 del paso 1 dibujada en una pizarra aparte en cada guardado
 - [ ] **3.11** Vista del editor en celular
 
 ## Fase 4 · Reproductor

@@ -19,6 +19,7 @@ import { useExercise, useSaveExercise } from '../../exercises/api'
 import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFields'
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
 import { Board } from '../board/Board'
+import { renderThumbnail } from '../board/thumbnail'
 import { SelectionBar } from '../components/SelectionBar'
 import {
   StepInstructionField,
@@ -70,6 +71,9 @@ export function EditorPage() {
   return <ExerciseEditor exercise={exercise.data} />
 }
 
+/** Espera después del último cambio antes de guardar solo. */
+const AUTOSAVE_DELAY = 2000
+
 /** El editor en sí. `exercise` es el ejercicio de la API, o `null` si es nuevo. */
 function ExerciseEditor({ exercise }) {
   const navigate = useNavigate()
@@ -106,13 +110,29 @@ function ExerciseEditor({ exercise }) {
   const [toolsOpen, setToolsOpen] = useState(true)
   const save = useSaveExercise()
 
-  // "Guardado" en el botón durante un momento, como en Stitch.
-  const [justSaved, setJustSaved] = useState(false)
+  const savedId = useEditorStore((state) => state.exerciseId)
+  const animation = useEditorStore((state) => state.animation)
+  const changing = useEditorStore((state) => state.pending !== null)
+  // Mientras se arma la miniatura y se manda (para no guardar dos veces a la vez).
+  const [saving, setSaving] = useState(false)
+  // Lo último que no se pudo guardar solo: no se reintenta hasta el próximo cambio.
+  const autoFailed = useRef(null)
+  const savingRef = useRef(false)
+  // El último handleSave, para el atajo Ctrl+S (que se registra una sola vez).
+  const saveRef = useRef(null)
+
+  // Guardado automático: 2 s después del último cambio, si el ejercicio ya existe
+  // (el primero se guarda a mano: pide título). No en pleno arrastre.
   useEffect(() => {
-    if (!justSaved) return
-    const timer = setTimeout(() => setJustSaved(false), 1500)
+    if (!dirty || !savedId || saving || changing) return
+    const failed = autoFailed.current
+    if (failed && failed.sheet === sheet && failed.animation === animation)
+      return
+    const timer = setTimeout(() => handleSave({ auto: true }), AUTOSAVE_DELAY)
     return () => clearTimeout(timer)
-  }, [justSaved])
+    // handleSave lee el store en el momento.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, savedId, saving, changing, sheet, animation])
 
   // Ficha: panel lateral en PC; en celular y tablet, panel que sube desde abajo.
   // El de abajo se abre con ?ficha=1 (entra al historial: "atrás" lo cierra).
@@ -162,6 +182,16 @@ function ExerciseEditor({ exercise }) {
   // Dentro de un campo de texto no: ahí el teclado es del campo.
   useEffect(() => {
     function onKeyDown(event) {
+      // Ctrl+S guarda (también desde un campo) en lugar de "Guardar página" del navegador.
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        event.key.toLowerCase() === 's'
+      ) {
+        event.preventDefault()
+        if (!event.target.closest('dialog')) saveRef.current()
+        return
+      }
       if (event.target.closest('input, textarea, select, [contenteditable]'))
         return
       if (event.target.closest('dialog')) return
@@ -200,32 +230,63 @@ function ExerciseEditor({ exercise }) {
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  function handleSave() {
+  /**
+   * Guarda ficha, animación y miniatura (POST la primera vez, después PUT).
+   * `auto`: guardado automático; si la ficha tiene errores no hace nada (se ven al guardar a mano)
+   * y un error del servidor avisa una sola vez hasta que se guarde bien.
+   */
+  async function handleSave({ auto = false } = {}) {
+    if (savingRef.current) return
     const state = useEditorStore.getState()
     const found = validateSheet(state.sheet)
-    setErrors(found)
     if (Object.keys(found).length > 0) {
+      if (auto) return
+      setErrors(found)
       openSheet()
       return
     }
+    if (!auto) setErrors({})
 
-    const sent = { sheet: state.sheet, animation: state.animation }
+    savingRef.current = true
+    setSaving(true)
+    let thumbnail = state.thumbnail
+    try {
+      thumbnail =
+        (await renderThumbnail(state.animation, state.sheet.sport)) ?? thumbnail
+    } catch {
+      // Sin miniatura nueva se guarda igual, con la anterior.
+    }
+
+    const sent = { sheet: state.sheet, animation: state.animation, thumbnail }
     const body = sheetToRequest(state.sheet, {
       animation: state.animation,
-      thumbnail: state.thumbnail,
+      thumbnail,
     })
     const isNew = state.exerciseId === null
 
     save.mutate(
       { id: state.exerciseId, body },
       {
+        onSettled: () => {
+          savingRef.current = false
+          setSaving(false)
+        },
         onSuccess: (result) => {
+          autoFailed.current = null
           markSaved(result.id, sent)
-          setJustSaved(true)
           // Recién creado: pasa a ser /ejercicios/:id (sin dejar /nuevo en el historial).
           if (isNew) navigate(`/ejercicios/${result.id}`, { replace: true })
         },
         onError: (error) => {
+          if (auto) {
+            const repeated = autoFailed.current !== null
+            autoFailed.current = sent
+            if (!repeated)
+              toast.error(
+                `No se pudo guardar automáticamente: ${error.message}`,
+              )
+            return
+          }
           // Los errores de la ficha van debajo de cada campo; los demás
           // (por ejemplo, la animación demasiado grande) van en un aviso.
           const fieldErrors = error.fieldErrors ?? {}
@@ -247,17 +308,24 @@ function ExerciseEditor({ exercise }) {
     )
   }
 
+  useEffect(() => {
+    saveRef.current = handleSave
+  })
+
   const title = sheet.title.trim() || 'Nuevo ejercicio'
+  // Guardado y sin cambios: el botón lo muestra (también después del guardado automático).
+  const upToDate = savedId !== null && !dirty && !saving
 
   const saveButton = (
     <PrimaryButton
       size="sm"
-      icon={justSaved ? 'check' : 'save'}
-      loading={save.isPending}
-      onClick={handleSave}
+      icon={upToDate ? 'check' : 'save'}
+      loading={saving}
+      title="Guardar (Ctrl+S). Con el ejercicio creado, también se guarda solo."
+      onClick={() => handleSave()}
       className="shrink-0"
     >
-      {justSaved ? 'Guardado' : 'Guardar'}
+      {upToDate ? 'Guardado' : 'Guardar'}
     </PrimaryButton>
   )
 

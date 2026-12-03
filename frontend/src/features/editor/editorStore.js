@@ -380,9 +380,16 @@ export const useEditorStore = create((set, get) => ({
     })
   },
 
-  /** Después de guardar: `sent` es lo que se mandó ({ sheet, animation }), `id` el del ejercicio. */
+  /**
+   * Después de guardar: `sent` es lo que se mandó ({ sheet, animation, thumbnail }),
+   * `id` el del ejercicio.
+   */
   markSaved(id, sent) {
-    set({ exerciseId: id, saved: snapshot(sent.sheet, sent.animation) })
+    set({
+      exerciseId: id,
+      saved: snapshot(sent.sheet, sent.animation),
+      thumbnail: sent.thumbnail,
+    })
   },
 }))
 
