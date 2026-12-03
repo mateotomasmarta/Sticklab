@@ -27,11 +27,11 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **2.5** Frontend: ficha técnica dentro de un editor provisorio (`/ejercicios/nuevo` y `/ejercicios/:id`): barra de arriba de Stitch con Césped/Patines y Guardar ("Guardado" un momento), panel lateral en PC y panel que sube desde abajo en celular. Se crea en la base al primer Guardar. Aviso al salir con cambios sin guardar. La pizarra es la cancha vacía hasta la Fase 3
 
 ## Fase 3 · Editor
-- [ ] **3.1** Modelo de datos de la animación (elementos, pasos, flechas, zonas, textos) 🔸 define el JSONB
+- [x] **3.1** Formato de la animación (ver CLAUDE.md) y `features/editor/animation.js`: crear y modificar, leer lo guardado, escalar al cambiar de deporte, duraciones. Backend: límite de 500.000 caracteres. Errores de la API que no son de la ficha se muestran en un aviso
 - [ ] **3.2** Store de Zustand con deshacer/rehacer 🔸 `zundo` o propio
 - [ ] **3.3** Canchas de patines y césped en metros, escaladas y responsive 🔸 orientación en celular
 - [ ] **3.4** Elementos (jugadores, arquero, bocha, conos, vallas, mini arcos) con drag mouse/touch
-- [ ] **3.5** Flechas: pase, conducción, desplazamiento, tiro 🔸 solo dibujo o también definen movimiento
+- [ ] **3.5** Flechas: pase, conducción, desplazamiento, tiro (solo dibujo, por paso; decidido en 3.1)
 - [ ] **3.6** Zonas sombreadas
 - [ ] **3.7** Pasos: agregar, reordenar, velocidad por paso, pausas con texto
 - [ ] **3.8** Trayectorias visibles 🔸 rectas o curvas

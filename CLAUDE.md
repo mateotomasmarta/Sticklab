@@ -46,6 +46,15 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 - react-konva para la pizarra (canvas 2D, drag & drop, mouse y touch)
 - Zustand para el estado del editor, con deshacer/rehacer
 - Animación por keyframes con interpolación propia (sin librerías pesadas)
+- **Formato de la animación** (`features/editor/animation.js`, tarea 3.1): constantes, funciones para crearla y modificarla sin mutar (para Zustand y deshacer), `parseAnimation` (lee lo guardado, incluido `{}`, descarta lo inválido y completa lo que falta), `scaleToSport` y duraciones
+  - `{ version: 1, teams: { A: { color }, B: { color } }, elements: [{ id, type, team?, number? }], zones: [{ id, x, y, width, height }], steps: [{ id, name, instruction, speed, pauseSeconds, positions: { [id]: { x, y, rotation } }, texts: { [id]: '…' }, arrows: [{ id, kind, from, to }] }] }`
+  - Coordenadas en **metros** con (0, 0) arriba a la izquierda de la cancha acostada (patines 40×20, césped 91,4×55); giro en grados
+  - **Cada paso es una foto completa**: guarda posición y giro de todos los elementos, y la animación interpola de un paso al siguiente. Un paso nuevo copia el anterior
+  - Los elementos están en todos los pasos: `player` (equipo y número), `goalkeeper` (equipo), `ball`, `cone`, `hurdle` (valla), `miniGoal` y `text`, cuyo contenido puede cambiar por paso (`texts`)
+  - Las **flechas son de cada paso y solo dibujo** (`pass`, `dribble`, `run`, `shot`): el movimiento sale de las posiciones. Las **zonas** son fijas, de todo el ejercicio
+  - Colores de equipo de una paleta (`TEAM_COLORS`, se guarda el id; por defecto A verde y B azul). El naranja queda para bocha, conos y tiro
+  - Duración: el movimiento de un paso dura 2 s a 1x dividido la velocidad (0.5x, 1x, 1.5x, 2x); el primer paso no tiene movimiento (es la posición inicial). Paso con pausa (`pauseSeconds`, por defecto 3): después de llegar se frena mostrando la consigna (`instruction`). `name` es el nombre corto de la línea de tiempo
+  - Al cambiar de deporte, todo se escala proporcionalmente a la cancha nueva
 - Video generado en el navegador: WebCodecs + Mediabunny (render frame por frame a MP4). Si el navegador no soporta WebCodecs, usar MediaRecorder como plan B
 - PDF generado en el navegador: Konva exporta cada paso a PNG y jsPDF arma el documento
 
@@ -70,7 +79,7 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
   - `GET /api/exercises?q=&sport=&objective=&category=`: listado resumido (sin animación), sin paginar, últimos modificados primero. `q` busca en el título sin distinguir mayúsculas ni tildes (columna `search_title`)
   - `GET /{id}`, `POST` (201), `PUT /{id}` (ficha + animación juntas), `DELETE /{id}` (204, definitivo), `POST /{id}/duplicate` (201, "Título (copia)")
   - Obligatorios: `title` y `sport`. Enums en inglés (`FIELD`/`ROLLER`, `PASSING`, `U16`, `LOW`…); las etiquetas en español las pone el frontend
-  - `animation` es un objeto JSON libre (JSONB) hasta definir su estructura en la tarea 3.1; si no viene, se guarda `{}`
+  - `animation` es un objeto JSON (JSONB) de hasta 500.000 caracteres; si no viene, se guarda `{}`. El backend no revisa su estructura: la define y la valida el frontend (ver "Formato de la animación")
   - `thumbnail`: miniatura PNG chica (~320×170) como data URL (`data:image/png;base64,...`, hasta 300.000 caracteres), columna `text`. Viaja en el PUT junto con la ficha y la animación, viene en el listado y se copia al duplicar. La genera el editor al guardar (Fase 3); sin miniatura es `null`
 - Sesiones (`/api/training-sessions`, del usuario logueado; una ajena responde 404):
   - `GET` (listado resumido: cantidad de ejercicios y minutos totales; orden por fecha desc, sin fecha al final), `GET /{id}` (con los ejercicios en orden), `POST` (201), `PUT /{id}`, `DELETE /{id}` (204)

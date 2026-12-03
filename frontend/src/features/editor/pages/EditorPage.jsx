@@ -158,12 +158,22 @@ function ExerciseEditor({ exercise }) {
           setJustSaved(true)
         },
         onError: (error) => {
-          if (Object.keys(error.fieldErrors ?? {}).length > 0) {
-            setErrors(error.fieldErrors)
+          // Los errores de la ficha van debajo de cada campo; los demás
+          // (por ejemplo, la animación demasiado grande) van en un aviso.
+          const fieldErrors = error.fieldErrors ?? {}
+          const sheetErrors = Object.fromEntries(
+            Object.entries(fieldErrors).filter(([field]) => field in draft),
+          )
+          const otherError = Object.entries(fieldErrors).find(
+            ([field]) => !(field in draft),
+          )
+          if (Object.keys(sheetErrors).length > 0) {
+            setErrors(sheetErrors)
             openSheet()
-          } else {
-            toast.error(error.message)
           }
+          if (otherError) toast.error(otherError[1])
+          else if (Object.keys(sheetErrors).length === 0)
+            toast.error(error.message)
         },
       },
     )

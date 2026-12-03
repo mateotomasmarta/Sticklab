@@ -34,6 +34,8 @@ public class Exercise {
     public static final int TITLE_MAX_LENGTH = 150;
     /** Largo máximo de la miniatura como data URL (unos 220 KB de PNG). */
     public static final int THUMBNAIL_MAX_LENGTH = 300_000;
+    /** Largo máximo de la animación como texto JSON (un ejercicio grande ocupa unos 30.000). */
+    public static final int ANIMATION_MAX_LENGTH = 500_000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

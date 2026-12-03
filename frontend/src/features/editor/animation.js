@@ -1,0 +1,424 @@
+// Formato de la animación de un ejercicio (lo que se guarda en `animation`, JSONB).
+// Está documentado en CLAUDE.md ("Formato de la animación"). Resumen:
+//
+// {
+//   version: 1,
+//   teams: { A: { color: 'green' }, B: { color: 'blue' } },
+//   elements: [{ id, type, team?, number? }],          // existen en todos los pasos
+//   zones: [{ id, x, y, width, height }],               // fijas: se ven en todos los pasos
+//   steps: [{
+//     id, name, instruction, speed, pauseSeconds,       // pauseSeconds null = sin pausa
+//     positions: { [elementId]: { x, y, rotation } },   // "foto" completa del paso
+//     texts: { [elementId]: 'texto' },                  // contenido de los textos en este paso
+//     arrows: [{ id, kind, from: { x, y }, to: { x, y } }],  // solo dibujo, de este paso
+//   }],
+// }
+//
+// Coordenadas en metros, con (0, 0) en la esquina de arriba a la izquierda de la cancha acostada:
+// x va de 0 al largo y y de 0 al ancho. Giro en grados.
+// Las funciones no modifican lo que reciben: devuelven una animación nueva (sirve para Zustand y deshacer).
+
+export const ANIMATION_VERSION = 1
+
+/** Medidas de cada cancha en metros (largo × ancho). */
+export const COURTS = {
+  ROLLER: { length: 40, width: 20 },
+  FIELD: { length: 91.4, width: 55 },
+}
+
+/** Cuánto dura el movimiento de un paso a velocidad 1x, en segundos. */
+export const STEP_BASE_SECONDS = 2
+
+export const SPEEDS = [0.5, 1, 1.5, 2]
+
+export const DEFAULT_PAUSE_SECONDS = 3
+export const MAX_PAUSE_SECONDS = 30
+
+export const MAX_TEXT_LENGTH = 60
+export const MAX_STEP_NAME_LENGTH = 40
+export const MAX_INSTRUCTION_LENGTH = 500
+
+/**
+ * Colores para los equipos (se guarda el id). `fill` es el círculo y `text` el número.
+ * Sin naranja: está reservado para la bocha, los conos y el tiro.
+ */
+export const TEAM_COLORS = {
+  green: { label: 'Verde', fill: '#1F9D55', text: '#FFFFFF' },
+  blue: { label: 'Azul', fill: '#2563EB', text: '#FFFFFF' },
+  red: { label: 'Rojo', fill: '#DC2626', text: '#FFFFFF' },
+  violet: { label: 'Violeta', fill: '#7C3AED', text: '#FFFFFF' },
+  yellow: { label: 'Amarillo', fill: '#FACC15', text: '#1C1A00' },
+  white: { label: 'Blanco', fill: '#F1F5F9', text: '#0F1510' },
+}
+
+export const TEAMS = ['A', 'B']
+
+const DEFAULT_TEAMS = { A: { color: 'green' }, B: { color: 'blue' } }
+
+/** Tipos de elemento. `team`: si pertenece a un equipo; `number`: si lleva número. */
+export const ELEMENT_TYPES = {
+  player: { team: true, number: true },
+  goalkeeper: { team: true, number: false },
+  ball: { team: false, number: false },
+  cone: { team: false, number: false },
+  hurdle: { team: false, number: false }, // valla
+  miniGoal: { team: false, number: false }, // mini arco
+  text: { team: false, number: false },
+}
+
+/** Tipos de flecha: pase, conducción, desplazamiento sin bocha y tiro. */
+export const ARROW_KINDS = ['pass', 'dribble', 'run', 'shot']
+
+/** Id corto al azar ("e_k3j9x2…"); el prefijo dice qué es: e elemento, s paso, a flecha, z zona. */
+export function newId(prefix) {
+  const bytes = crypto.getRandomValues(new Uint8Array(8))
+  const random = Array.from(bytes, (byte) => byte.toString(36).padStart(2, '0'))
+    .join('')
+    .slice(0, 10)
+  return `${prefix}_${random}`
+}
+
+/** Animación vacía: sin elementos y con un solo paso. */
+export function createAnimation() {
+  return {
+    version: ANIMATION_VERSION,
+    teams: structuredClone(DEFAULT_TEAMS),
+    elements: [],
+    zones: [],
+    steps: [createStep()],
+  }
+}
+
+/**
+ * Paso nuevo. Si recibe el anterior, arranca con sus posiciones y textos
+ * (así el entrenador solo mueve lo que cambia); las flechas no se copian.
+ */
+export function createStep(previous = null) {
+  return {
+    id: newId('s'),
+    name: '',
+    instruction: '',
+    speed: 1,
+    pauseSeconds: null,
+    positions: previous ? structuredClone(previous.positions) : {},
+    texts: previous ? { ...previous.texts } : {},
+    arrows: [],
+  }
+}
+
+/** Agrega un paso después de `afterIndex` (por defecto, al final), copiando ese paso. */
+export function addStep(animation, afterIndex = animation.steps.length - 1) {
+  const steps = [...animation.steps]
+  steps.splice(afterIndex + 1, 0, createStep(animation.steps[afterIndex]))
+  return { ...animation, steps }
+}
+
+/** Quita un paso (siempre queda al menos uno). */
+export function removeStep(animation, stepId) {
+  if (animation.steps.length <= 1) return animation
+  return {
+    ...animation,
+    steps: animation.steps.filter((step) => step.id !== stepId),
+  }
+}
+
+/** Cambia datos de un paso: `changes` con name, instruction, speed o pauseSeconds. */
+export function updateStep(animation, stepId, changes) {
+  return {
+    ...animation,
+    steps: animation.steps.map((step) =>
+      step.id === stepId ? { ...step, ...changes } : step,
+    ),
+  }
+}
+
+/**
+ * Agrega un elemento en todos los pasos, en la misma posición.
+ * `element`: { type, team?, number? }; `text` para los textos.
+ */
+export function addElement(
+  animation,
+  element,
+  { x, y, rotation = 0, text = '' },
+) {
+  const id = newId('e')
+  const kind = ELEMENT_TYPES[element.type]
+  const created = { id, type: element.type }
+  if (kind.team) created.team = element.team ?? 'A'
+  if (kind.number && element.number != null) created.number = element.number
+
+  return {
+    ...animation,
+    elements: [...animation.elements, created],
+    steps: animation.steps.map((step) => ({
+      ...step,
+      positions: { ...step.positions, [id]: { x, y, rotation } },
+      texts:
+        element.type === 'text' ? { ...step.texts, [id]: text } : step.texts,
+    })),
+  }
+}
+
+/** Quita un elemento de todo el ejercicio. */
+export function removeElement(animation, elementId) {
+  return {
+    ...animation,
+    elements: animation.elements.filter((element) => element.id !== elementId),
+    steps: animation.steps.map((step) => {
+      const { [elementId]: _position, ...positions } = step.positions
+      const { [elementId]: _text, ...texts } = step.texts
+      return { ...step, positions, texts }
+    }),
+  }
+}
+
+/** Mueve o gira un elemento solo en un paso: `changes` con x, y o rotation. */
+export function placeElement(animation, stepId, elementId, changes) {
+  return {
+    ...animation,
+    steps: animation.steps.map((step) =>
+      step.id === stepId
+        ? {
+            ...step,
+            positions: {
+              ...step.positions,
+              [elementId]: { ...step.positions[elementId], ...changes },
+            },
+          }
+        : step,
+    ),
+  }
+}
+
+/** Cambia el contenido de un texto en un paso. */
+export function setElementText(animation, stepId, elementId, text) {
+  return {
+    ...animation,
+    steps: animation.steps.map((step) =>
+      step.id === stepId
+        ? { ...step, texts: { ...step.texts, [elementId]: text } }
+        : step,
+    ),
+  }
+}
+
+/** Duración de un paso en segundos: el movimiento (salvo el primero, que es la posición inicial) más la pausa. */
+export function stepDuration(step, index) {
+  const move = index === 0 ? 0 : STEP_BASE_SECONDS / step.speed
+  return move + (step.pauseSeconds ?? 0)
+}
+
+/**
+ * Cuándo pasa cada paso, en segundos desde el inicio.
+ * Por paso: `start` (empieza a moverse), `arrive` (llega a su posición) y `end` (termina la pausa).
+ */
+export function stepTimings(animation) {
+  let time = 0
+  return animation.steps.map((step, index) => {
+    const start = time
+    const arrive = start + (index === 0 ? 0 : STEP_BASE_SECONDS / step.speed)
+    time = arrive + (step.pauseSeconds ?? 0)
+    return { stepId: step.id, start, arrive, end: time }
+  })
+}
+
+/** Duración total de la animación en segundos. */
+export function totalDuration(animation) {
+  return animation.steps.reduce(
+    (total, step, index) => total + stepDuration(step, index),
+    0,
+  )
+}
+
+/**
+ * Pasa todo a otra cancha escalando proporcionalmente: lo que estaba en el centro sigue en el centro.
+ * Escala posiciones, flechas y zonas.
+ */
+export function scaleToSport(animation, fromSport, toSport) {
+  const from = COURTS[fromSport]
+  const to = COURTS[toSport]
+  if (fromSport === toSport || !from || !to) return animation
+
+  const sx = to.length / from.length
+  const sy = to.width / from.width
+  const point = ({ x, y }) => ({ x: round(x * sx), y: round(y * sy) })
+
+  return {
+    ...animation,
+    zones: animation.zones.map((zone) => ({
+      ...zone,
+      ...point(zone),
+      width: round(zone.width * sx),
+      height: round(zone.height * sy),
+    })),
+    steps: animation.steps.map((step) => ({
+      ...step,
+      positions: Object.fromEntries(
+        Object.entries(step.positions).map(([id, position]) => [
+          id,
+          { ...position, ...point(position) },
+        ]),
+      ),
+      arrows: step.arrows.map((arrow) => ({
+        ...arrow,
+        from: point(arrow.from),
+        to: point(arrow.to),
+      })),
+    })),
+  }
+}
+
+/**
+ * Lee una animación guardada y la devuelve completa y válida para el editor.
+ * - `{}` o `null` (ejercicios sin animación todavía) → animación vacía.
+ * - Descarta lo que no se entiende (tipos desconocidos, números rotos) en vez de fallar.
+ * - Completa lo que falta: si un paso no tiene la posición de un elemento, usa la del paso anterior
+ *   (o el centro de la cancha), y lo mismo con los textos.
+ * - Deja todo dentro de la cancha de `sport`.
+ */
+export function parseAnimation(data, sport) {
+  const court = COURTS[sport] ?? COURTS.FIELD
+  if (!isObject(data) || !Array.isArray(data.steps)) return createAnimation()
+
+  const teams = structuredClone(DEFAULT_TEAMS)
+  for (const team of TEAMS) {
+    const color = data.teams?.[team]?.color
+    if (TEAM_COLORS[color]) teams[team].color = color
+  }
+
+  const seen = new Set()
+  const elements = (Array.isArray(data.elements) ? data.elements : [])
+    .filter(
+      (element) =>
+        isObject(element) &&
+        typeof element.id === 'string' &&
+        !seen.has(element.id) &&
+        ELEMENT_TYPES[element.type] &&
+        seen.add(element.id),
+    )
+    .map((element) => {
+      const kind = ELEMENT_TYPES[element.type]
+      const parsed = { id: element.id, type: element.type }
+      if (kind.team)
+        parsed.team = TEAMS.includes(element.team) ? element.team : 'A'
+      if (kind.number && Number.isInteger(element.number))
+        parsed.number = clamp(element.number, 0, 99)
+      return parsed
+    })
+
+  const zones = (Array.isArray(data.zones) ? data.zones : [])
+    .filter(
+      (zone) =>
+        isObject(zone) &&
+        typeof zone.id === 'string' &&
+        [zone.x, zone.y, zone.width, zone.height].every(Number.isFinite),
+    )
+    .map((zone) => {
+      const x = clamp(zone.x, 0, court.length)
+      const y = clamp(zone.y, 0, court.width)
+      return {
+        id: zone.id,
+        x,
+        y,
+        width: clamp(zone.width, 0.5, court.length - x),
+        height: clamp(zone.height, 0.5, court.width - y),
+      }
+    })
+
+  const center = { x: court.length / 2, y: court.width / 2, rotation: 0 }
+  let previous = null
+  const steps = data.steps.filter(isObject).map((raw) => {
+    const positions = {}
+    const texts = {}
+    for (const element of elements) {
+      const position = raw.positions?.[element.id]
+      positions[element.id] = isPoint(position)
+        ? {
+            x: clamp(position.x, 0, court.length),
+            y: clamp(position.y, 0, court.width),
+            rotation: Number.isFinite(position.rotation)
+              ? normalizeAngle(position.rotation)
+              : 0,
+          }
+        : (previous?.positions[element.id] ?? center)
+
+      if (element.type === 'text') {
+        const text = raw.texts?.[element.id]
+        texts[element.id] =
+          typeof text === 'string'
+            ? text.slice(0, MAX_TEXT_LENGTH)
+            : (previous?.texts[element.id] ?? '')
+      }
+    }
+
+    const step = {
+      id: typeof raw.id === 'string' ? raw.id : newId('s'),
+      name:
+        typeof raw.name === 'string'
+          ? raw.name.slice(0, MAX_STEP_NAME_LENGTH)
+          : '',
+      instruction:
+        typeof raw.instruction === 'string'
+          ? raw.instruction.slice(0, MAX_INSTRUCTION_LENGTH)
+          : '',
+      speed: SPEEDS.includes(raw.speed) ? raw.speed : 1,
+      pauseSeconds: Number.isFinite(raw.pauseSeconds)
+        ? clamp(raw.pauseSeconds, 0.5, MAX_PAUSE_SECONDS)
+        : null,
+      positions,
+      texts,
+      arrows: (Array.isArray(raw.arrows) ? raw.arrows : [])
+        .filter(
+          (arrow) =>
+            isObject(arrow) &&
+            ARROW_KINDS.includes(arrow.kind) &&
+            isPoint(arrow.from) &&
+            isPoint(arrow.to),
+        )
+        .map((arrow) => ({
+          id: typeof arrow.id === 'string' ? arrow.id : newId('a'),
+          kind: arrow.kind,
+          from: clampPoint(arrow.from, court),
+          to: clampPoint(arrow.to, court),
+        })),
+    }
+    previous = step
+    return step
+  })
+
+  return {
+    version: ANIMATION_VERSION,
+    teams,
+    elements,
+    zones,
+    steps: steps.length > 0 ? steps : [createStep()],
+  }
+}
+
+function isObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isPoint(value) {
+  return isObject(value) && Number.isFinite(value.x) && Number.isFinite(value.y)
+}
+
+function clampPoint(point, court) {
+  return {
+    x: clamp(point.x, 0, court.length),
+    y: clamp(point.y, 0, court.width),
+  }
+}
+
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max)
+}
+
+function normalizeAngle(degrees) {
+  return ((degrees % 360) + 360) % 360
+}
+
+/** Redondea a centímetros (para que el JSON no se llene de decimales). */
+function round(value) {
+  return Math.round(value * 100) / 100
+}

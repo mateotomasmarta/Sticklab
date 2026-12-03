@@ -57,6 +57,12 @@ public record ExerciseRequest(
         return animation == null || animation.isNull() || animation.isObject();
     }
 
+    /** La animación, como texto JSON, no puede pasar de {@link Exercise#ANIMATION_MAX_LENGTH} caracteres. */
+    @AssertTrue(message = "La animación es demasiado grande.")
+    public boolean isAnimationSizeValid() {
+        return animation == null || animation.toString().length() <= Exercise.ANIMATION_MAX_LENGTH;
+    }
+
     /** Recorta espacios del título y de los materiales; materiales vacíos quedan como null. */
     public ExerciseRequest {
         title = title != null ? title.trim() : null;
