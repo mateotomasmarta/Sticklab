@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../../../components/Icon'
-import { LogoMark } from '../../../components/Logo'
+import { LogoFull } from '../../../components/Logo'
 import { PrimaryButton } from '../../../components/PrimaryButton'
 import { TextField } from '../../../components/TextField'
 import { useLogin, useRegister } from '../api'
@@ -66,11 +66,10 @@ export function LoginPage() {
 
       <main className="relative z-10 flex w-full max-w-md flex-col gap-6 rounded-xl border border-dark-outline-variant bg-dark-surface-container p-6 sm:gap-gutter-lg sm:p-gutter-xl">
         <header className="flex flex-col items-center gap-2 text-center sm:gap-gutter-sm">
-          <LogoMark size="lg" />
+          <h1>
+            <LogoFull className="w-48 sm:w-60" />
+          </h1>
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-display-lg-mobile text-dark-on-surface sm:text-display-lg">
-              StickLab
-            </h1>
             <p className="font-body text-body-md text-pretty text-dark-on-surface-variant">
               Pizarra táctica 2D y planificación para hockey sobre patines y
               césped
