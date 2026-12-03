@@ -51,11 +51,6 @@ export function sheetToRequest(
   }
 }
 
-/** true si las dos fichas tienen los mismos datos (para saber si hay cambios sin guardar). */
-export function sameSheet(a, b) {
-  return JSON.stringify(sheetToRequest(a)) === JSON.stringify(sheetToRequest(b))
-}
-
 /**
  * Errores por campo con los mismos mensajes que el backend (ExerciseRequest);
  * un objeto vacío si está todo bien.

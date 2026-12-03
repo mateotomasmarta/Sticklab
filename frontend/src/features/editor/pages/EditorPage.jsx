@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   useBlocker,
   useLocation,
@@ -20,26 +20,26 @@ import { useExercise, useSaveExercise } from '../../exercises/api'
 import { CourtThumbnail } from '../../exercises/components/CourtThumbnail'
 import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFields'
 import { SPORTS, toOptions } from '../../exercises/labels'
+import { sheetToRequest, validateSheet } from '../../exercises/sheet'
 import {
-  emptySheet,
-  sameSheet,
-  sheetFromExercise,
-  sheetToRequest,
-  validateSheet,
-} from '../../exercises/sheet'
+  selectCanRedo,
+  selectCanUndo,
+  selectDirty,
+  useEditorStore,
+} from '../editorStore'
 
 const sportOptions = toOptions(SPORTS)
 
 /**
  * Editor de un ejercicio: `/ejercicios/nuevo` o `/ejercicios/:id`.
- * Por ahora (tarea 2.5) solo edita la ficha; la pizarra se arma en la Fase 3.
+ * Por ahora edita la ficha y el deporte (con deshacer/rehacer); la pizarra se arma en la Fase 3.
  * Ocupa toda la pantalla, sin la navegación general (como en el diseño de Stitch).
  */
 export function EditorPage() {
   const { id } = useParams()
   const exercise = useExercise(id)
 
-  if (!id) return <ExerciseEditor key="nuevo" exercise={null} />
+  if (!id) return <ExerciseEditor exercise={null} />
 
   if (exercise.isPending) {
     return (
@@ -61,28 +61,40 @@ export function EditorPage() {
     )
   }
 
-  // Un editor nuevo por ejercicio: al cambiar de id arranca con su ficha.
-  return <ExerciseEditor key={id} exercise={exercise.data} />
+  return <ExerciseEditor exercise={exercise.data} />
 }
 
-/** El editor en sí. `exercise` es el ejercicio guardado, o `null` si es nuevo. */
+/** El editor en sí. `exercise` es el ejercicio de la API, o `null` si es nuevo. */
 function ExerciseEditor({ exercise }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
-  const [saved, setSaved] = useState(() =>
-    exercise ? sheetFromExercise(exercise) : emptySheet(),
-  )
-  const [draft, setDraft] = useState(saved)
+  // Al abrir el editor, el store arranca con este ejercicio (y el historial vacío).
+  useState(() => useEditorStore.getState().load(exercise))
+  // Si se pasa a otro ejercicio sin salir del editor, se carga ese. Al crear uno nuevo no:
+  // el store ya tiene su id (markSaved) y se conserva el historial.
+  const exerciseId = exercise?.id ?? null
+  useEffect(() => {
+    if (useEditorStore.getState().exerciseId !== exerciseId)
+      useEditorStore.getState().load(exercise)
+    // Solo al cambiar de ejercicio, no cuando se actualizan sus datos.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [exerciseId])
+
+  const sheet = useEditorStore((state) => state.sheet)
+  const dirty = useEditorStore(selectDirty)
+  const canUndo = useEditorStore(selectCanUndo)
+  const canRedo = useEditorStore(selectCanRedo)
+  const { setField, setSport, undo, redo, markSaved } =
+    useEditorStore.getState()
+
   const [errors, setErrors] = useState({})
-  const dirty = !sameSheet(draft, saved)
   const save = useSaveExercise()
 
   // "Guardado" en el botón durante un momento, como en Stitch.
-  // Al crear, el editor se vuelve a montar en /ejercicios/:id y lo avisa con `justSaved`.
-  const [justSaved, setJustSaved] = useState(Boolean(location.state?.justSaved))
+  const [justSaved, setJustSaved] = useState(false)
   useEffect(() => {
     if (!justSaved) return
     const timer = setTimeout(() => setJustSaved(false), 1500)
@@ -106,11 +118,10 @@ function ExerciseEditor({ exercise }) {
   }
 
   // Avisar antes de salir con cambios sin guardar: dentro de la app…
-  const leavingAfterCreate = useRef(false)
+  // (se lee el store en el momento, así después de crear y pasar a /ejercicios/:id ya no hay cambios)
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty &&
-      !leavingAfterCreate.current &&
+      selectDirty(useEditorStore.getState()) &&
       currentLocation.pathname !== nextLocation.pathname,
   )
 
@@ -122,50 +133,65 @@ function ExerciseEditor({ exercise }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  function change(field, value) {
-    setDraft((current) => ({ ...current, [field]: value }))
+  // Atajos: Ctrl+Z deshace; Ctrl+Y o Ctrl+Shift+Z rehacen (Cmd en Mac).
+  // Dentro de un campo de texto no: ahí deshace el navegador lo que se tipeó.
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      if (event.target.closest('input, textarea, select, [contenteditable]'))
+        return
+      const key = event.key.toLowerCase()
+      if (key === 'z' && !event.shiftKey) {
+        event.preventDefault()
+        useEditorStore.getState().undo()
+      } else if (key === 'y' || (key === 'z' && event.shiftKey)) {
+        event.preventDefault()
+        useEditorStore.getState().redo()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  function changeField(field, value) {
+    setField(field, value)
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
   function handleSave() {
-    const found = validateSheet(draft)
+    const state = useEditorStore.getState()
+    const found = validateSheet(state.sheet)
     setErrors(found)
     if (Object.keys(found).length > 0) {
       openSheet()
       return
     }
 
-    // La animación y la miniatura todavía no se editan: se mandan como están.
-    const body = sheetToRequest(draft, {
-      animation: exercise?.animation ?? {},
-      thumbnail: exercise?.thumbnail ?? null,
+    const sent = { sheet: state.sheet, animation: state.animation }
+    const body = sheetToRequest(state.sheet, {
+      animation: state.animation,
+      thumbnail: state.thumbnail,
     })
+    const isNew = state.exerciseId === null
 
     save.mutate(
-      { id: exercise?.id, body },
+      { id: state.exerciseId, body },
       {
         onSuccess: (result) => {
-          if (!exercise) {
-            // Recién creado: pasa a ser /ejercicios/:id (sin dejar /nuevo en el historial).
-            leavingAfterCreate.current = true
-            navigate(`/ejercicios/${result.id}`, {
-              replace: true,
-              state: { justSaved: true },
-            })
-            return
-          }
-          setSaved(sheetFromExercise(result))
+          markSaved(result.id, sent)
           setJustSaved(true)
+          // Recién creado: pasa a ser /ejercicios/:id (sin dejar /nuevo en el historial).
+          if (isNew) navigate(`/ejercicios/${result.id}`, { replace: true })
         },
         onError: (error) => {
           // Los errores de la ficha van debajo de cada campo; los demás
           // (por ejemplo, la animación demasiado grande) van en un aviso.
           const fieldErrors = error.fieldErrors ?? {}
           const sheetErrors = Object.fromEntries(
-            Object.entries(fieldErrors).filter(([field]) => field in draft),
+            Object.entries(fieldErrors).filter(([field]) => field in sheet),
           )
           const otherError = Object.entries(fieldErrors).find(
-            ([field]) => !(field in draft),
+            ([field]) => !(field in sheet),
           )
           if (Object.keys(sheetErrors).length > 0) {
             setErrors(sheetErrors)
@@ -179,8 +205,8 @@ function ExerciseEditor({ exercise }) {
     )
   }
 
-  const title = draft.title.trim() || 'Nuevo ejercicio'
-  const sportName = `Hockey sobre ${SPORTS[draft.sport].toLowerCase()}`
+  const title = sheet.title.trim() || 'Nuevo ejercicio'
+  const sportName = `Hockey sobre ${SPORTS[sheet.sport].toLowerCase()}`
 
   const saveButton = (
     <PrimaryButton
@@ -199,13 +225,32 @@ function ExerciseEditor({ exercise }) {
       label="Tipo de cancha"
       size={size}
       options={sportOptions}
-      value={draft.sport}
-      onChange={(sport) => change('sport', sport)}
+      value={sheet.sport}
+      onChange={setSport}
     />
   )
 
+  const undoButtons = (
+    <>
+      <IconButton
+        icon="undo"
+        label="Deshacer"
+        title="Deshacer (Ctrl+Z)"
+        disabled={!canUndo}
+        onClick={undo}
+      />
+      <IconButton
+        icon="redo"
+        label="Rehacer"
+        title="Rehacer (Ctrl+Y)"
+        disabled={!canRedo}
+        onClick={redo}
+      />
+    </>
+  )
+
   const sheetFields = (
-    <ExerciseSheetFields sheet={draft} errors={errors} onChange={change} />
+    <ExerciseSheetFields sheet={sheet} errors={errors} onChange={changeField} />
   )
 
   return (
@@ -253,27 +298,43 @@ function ExerciseEditor({ exercise }) {
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-title text-title-md">{title}</h1>
             <span className="font-label text-label-sm text-dark-on-surface-variant">
-              {SPORTS[draft.sport]}
+              {SPORTS[sheet.sport]}
             </span>
           </div>
           {saveButton}
         </div>
         <div className="flex items-center justify-between gap-2">
           {sportControl('sm')}
-          <IconButton
-            icon="assignment"
-            label="Ficha técnica"
-            onClick={openSheet}
-          />
+          <div className="flex items-center gap-1.5">
+            {undoButtons}
+            <IconButton
+              icon="assignment"
+              label="Ficha técnica"
+              onClick={openSheet}
+            />
+          </div>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
+        {/* Herramientas en PC (por ahora solo deshacer y rehacer; el resto llega en la 3.4) */}
+        <aside
+          aria-label="Herramientas de pizarra"
+          className="hidden w-64 shrink-0 flex-col gap-gutter-md overflow-y-auto border-r border-dark-outline-variant bg-dark-surface-container-low p-gutter-md lg:flex"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-label text-label-md text-dark-on-surface-variant">
+              Elementos
+            </span>
+            <div className="flex items-center gap-1">{undoButtons}</div>
+          </div>
+        </aside>
+
         {/* Pizarra (provisoria: la cancha vacía) */}
         <main className="flex min-w-0 flex-1 items-center justify-center overflow-auto p-gutter-md">
           <div className="flex w-full max-w-4xl flex-col items-center gap-gutter-md">
             <CourtThumbnail
-              sport={draft.sport}
+              sport={sheet.sport}
               className="aspect-[320/170] h-auto w-full"
             />
             <p className="flex items-center gap-2 font-body text-body-md text-dark-on-surface-variant">

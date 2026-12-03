@@ -28,7 +28,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 
 ## Fase 3 · Editor
 - [x] **3.1** Formato de la animación (ver CLAUDE.md) y `features/editor/animation.js`: crear y modificar, leer lo guardado, escalar al cambiar de deporte, duraciones. Backend: límite de 500.000 caracteres. Errores de la API que no son de la ficha se muestran en un aviso
-- [ ] **3.2** Store de Zustand con deshacer/rehacer 🔸 `zundo` o propio
+- [x] **3.2** Store de Zustand del editor con deshacer/rehacer propio (100 cambios; pizarra y deporte), conectado al editor: guarda la animación, botones Deshacer/Rehacer y atajos de teclado
 - [ ] **3.3** Canchas de patines y césped en metros, escaladas y responsive 🔸 orientación en celular
 - [ ] **3.4** Elementos (jugadores, arquero, bocha, conos, vallas, mini arcos) con drag mouse/touch
 - [ ] **3.5** Flechas: pase, conducción, desplazamiento, tiro (solo dibujo, por paso; decidido en 3.1)

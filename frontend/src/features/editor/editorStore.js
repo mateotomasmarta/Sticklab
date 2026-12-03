@@ -1,0 +1,147 @@
+import { create } from 'zustand'
+import {
+  emptySheet,
+  sheetFromExercise,
+  sheetToRequest,
+} from '../exercises/sheet'
+import { parseAnimation, scaleToSport } from './animation'
+
+/** Cuántos cambios se pueden deshacer. */
+export const HISTORY_LIMIT = 100
+
+// Estado del editor de un ejercicio. Hay uno solo: `load` lo reinicia al abrir un ejercicio.
+//
+// Deshacer/rehacer guarda "fotos" de { sport, animation } (las funciones de animation.js no modifican
+// la animación anterior, así que guardarla es solo guardar una referencia). La ficha no entra en el
+// historial: en sus campos el navegador ya deshace con Ctrl+Z.
+//
+// Para que un arrastre sea un solo cambio: `beginChange()` al empezar, `changeLive(fn)` mientras se
+// mueve (sin historial) y `endChange()` al soltar.
+
+export const useEditorStore = create((set, get) => ({
+  /** Id del ejercicio guardado, o null si todavía no se guardó nunca. */
+  exerciseId: null,
+  sheet: emptySheet(),
+  animation: parseAnimation(null, 'FIELD'),
+  thumbnail: null,
+  /** Lo último guardado (texto JSON), para saber si hay cambios. */
+  saved: '',
+  past: [],
+  future: [],
+  /** Foto de antes de un cambio en curso (arrastre), o null. */
+  pending: null,
+
+  /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
+  load(exercise) {
+    const sheet = exercise ? sheetFromExercise(exercise) : emptySheet()
+    const animation = parseAnimation(exercise?.animation, sheet.sport)
+    set({
+      exerciseId: exercise?.id ?? null,
+      sheet,
+      animation,
+      thumbnail: exercise?.thumbnail ?? null,
+      saved: snapshot(sheet, animation),
+      past: [],
+      future: [],
+      pending: null,
+    })
+  },
+
+  /** Cambia un campo de la ficha (no el deporte). No entra en el historial. */
+  setField(field, value) {
+    set((state) => ({ sheet: { ...state.sheet, [field]: value } }))
+  },
+
+  /** Cambia el deporte y escala todo a la cancha nueva. Se puede deshacer. */
+  setSport(sport) {
+    const { sheet, animation } = get()
+    if (sport === sheet.sport) return
+    record(set, get, {
+      sheet: { ...sheet, sport },
+      animation: scaleToSport(animation, sheet.sport, sport),
+    })
+  },
+
+  /** Cambio de la pizarra en un solo paso de historial: `change((animation) => addElement(animation, …))`. */
+  change(update) {
+    const animation = update(get().animation)
+    if (animation !== get().animation) record(set, get, { animation })
+  },
+
+  /** Empieza un cambio largo (arrastre): guarda cómo estaba antes. */
+  beginChange() {
+    const { sheet, animation } = get()
+    set({ pending: { sport: sheet.sport, animation } })
+  },
+
+  /** Durante un cambio largo: actualiza la pizarra sin sumar al historial. */
+  changeLive(update) {
+    set((state) => ({ animation: update(state.animation) }))
+  },
+
+  /** Termina un cambio largo: si algo cambió, queda como un solo paso de historial. */
+  endChange() {
+    const { pending, animation, past } = get()
+    if (!pending) return
+    if (pending.animation === animation) {
+      set({ pending: null })
+      return
+    }
+    set({
+      pending: null,
+      past: [...past, pending].slice(-HISTORY_LIMIT),
+      future: [],
+    })
+  },
+
+  undo() {
+    const { past, future, sheet, animation } = get()
+    if (past.length === 0) return
+    const previous = past.at(-1)
+    set({
+      past: past.slice(0, -1),
+      future: [{ sport: sheet.sport, animation }, ...future],
+      sheet: { ...sheet, sport: previous.sport },
+      animation: previous.animation,
+    })
+  },
+
+  redo() {
+    const { past, future, sheet, animation } = get()
+    if (future.length === 0) return
+    const next = future[0]
+    set({
+      past: [...past, { sport: sheet.sport, animation }],
+      future: future.slice(1),
+      sheet: { ...sheet, sport: next.sport },
+      animation: next.animation,
+    })
+  },
+
+  /** Después de guardar: `sent` es lo que se mandó ({ sheet, animation }), `id` el del ejercicio. */
+  markSaved(id, sent) {
+    set({ exerciseId: id, saved: snapshot(sent.sheet, sent.animation) })
+  },
+}))
+
+/** true si hay cambios sin guardar (en la ficha o en la pizarra). */
+export function selectDirty(state) {
+  return snapshot(state.sheet, state.animation) !== state.saved
+}
+
+export const selectCanUndo = (state) => state.past.length > 0
+export const selectCanRedo = (state) => state.future.length > 0
+
+/** Suma la foto actual al historial y aplica el cambio. */
+function record(set, get, changes) {
+  const { sheet, animation, past } = get()
+  set({
+    ...changes,
+    past: [...past, { sport: sheet.sport, animation }].slice(-HISTORY_LIMIT),
+    future: [],
+  })
+}
+
+function snapshot(sheet, animation) {
+  return JSON.stringify([sheetToRequest(sheet), animation])
+}
