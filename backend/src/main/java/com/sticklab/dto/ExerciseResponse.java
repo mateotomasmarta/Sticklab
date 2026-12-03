@@ -22,6 +22,7 @@ public record ExerciseResponse(
         Intensity intensity,
         String materials,
         JsonNode animation,
+        String thumbnail,
         Instant createdAt,
         Instant updatedAt) {
 }

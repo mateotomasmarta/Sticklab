@@ -32,6 +32,8 @@ import jakarta.persistence.Table;
 public class Exercise {
 
     public static final int TITLE_MAX_LENGTH = 150;
+    /** Largo máximo de la miniatura como data URL (unos 220 KB de PNG). */
+    public static final int THUMBNAIL_MAX_LENGTH = 300_000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -80,6 +82,13 @@ public class Exercise {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     private String animation;
+
+    /**
+     * Miniatura del ejercicio para la biblioteca: PNG chico como data URL ("data:image/png;base64,...").
+     * La genera el editor al guardar (Fase 3); null mientras no exista.
+     */
+    @Column(columnDefinition = "text")
+    private String thumbnail;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -183,6 +192,14 @@ public class Exercise {
 
     public void setAnimation(String animation) {
         this.animation = animation;
+    }
+
+    public String getThumbnail() {
+        return thumbnail;
+    }
+
+    public void setThumbnail(String thumbnail) {
+        this.thumbnail = thumbnail;
     }
 
     public Instant getCreatedAt() {

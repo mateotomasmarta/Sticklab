@@ -23,7 +23,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **2.1** Backend: entidad `Exercise` (solo título y deporte obligatorios), enums `Sport`, `Objective` (9 valores), `Category` (7 edades), `Intensity`; animación en JSONB libre hasta la 3.1
 - [x] **2.2** Backend: CRUD con control de dueño (ajeno = 404), listado resumido sin paginar, búsqueda por título sin mayúsculas ni tildes, filtros, últimos modificados primero, un solo PUT, borrado definitivo
 - [x] **2.3** Backend: duplicar ejercicio ("Título (copia)", "(copia 2)"…)
-- [ ] **2.4** Frontend: vista biblioteca (desktop + celular), búsqueda, filtros, duplicar, eliminar
+- [x] **2.4** Frontend: vista biblioteca (desktop + celular), búsqueda, filtros en la URL, duplicar, eliminar con confirmación, avisos flotantes. Backend: campo `thumbnail` (PNG como data URL) para la miniatura que va a generar el editor
 - [ ] **2.5** Frontend: formulario de la ficha 🔸 dentro del editor o también al crear
 
 ## Fase 3 · Editor
@@ -36,7 +36,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [ ] **3.7** Pasos: agregar, reordenar, velocidad por paso, pausas con texto
 - [ ] **3.8** Trayectorias visibles 🔸 rectas o curvas
 - [ ] **3.9** Plantillas de formaciones 🔸 en código o en DB; sin diseño en Stitch
-- [ ] **3.10** Guardado 🔸 manual, automático o ambos
+- [ ] **3.10** Guardado 🔸 manual, automático o ambos. Al guardar, generar la miniatura PNG del primer paso (`thumbnail`, ver 2.4)
 - [ ] **3.11** Vista del editor en celular
 
 ## Fase 4 · Reproductor

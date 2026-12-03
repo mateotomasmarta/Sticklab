@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import tools.jackson.databind.JsonNode;
 
@@ -43,7 +44,12 @@ public record ExerciseRequest(
         @Size(max = 1000, message = "Los materiales pueden tener hasta 1000 caracteres.")
         String materials,
 
-        JsonNode animation) {
+        JsonNode animation,
+
+        @Size(max = Exercise.THUMBNAIL_MAX_LENGTH, message = "La miniatura es demasiado grande.")
+        @Pattern(regexp = "^data:image/png;base64,[A-Za-z0-9+/=]+$",
+                message = "La miniatura tiene que ser una imagen PNG.")
+        String thumbnail) {
 
     /** La animación, si viene, tiene que ser un objeto JSON. */
     @AssertTrue(message = "La animación tiene que ser un objeto JSON.")

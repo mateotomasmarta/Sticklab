@@ -78,20 +78,37 @@ export function Menu({
 
 /**
  * Opción del menú. Props: `icon`, `danger` (en rojo, para Eliminar), `to` (para que sea un link) u `onClick`.
+ * Con `disabled` se ve gris y no hace nada; `hint` es un texto chico a la derecha ("Próximamente").
  */
-export function MenuItem({ icon, danger = false, to, onClick, children }) {
+export function MenuItem({
+  icon,
+  danger = false,
+  disabled = false,
+  hint,
+  to,
+  onClick,
+  children,
+}) {
   const close = useContext(MenuContext)
-  const className = `flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-body text-body-md hover:bg-dark-surface-bright focus-visible:bg-dark-surface-bright focus-visible:outline-none ${
-    danger ? 'text-dark-error' : 'text-dark-on-surface'
-  }`
+  const color = disabled
+    ? 'cursor-not-allowed text-dark-on-surface-variant opacity-60'
+    : danger
+      ? 'text-dark-error hover:bg-dark-surface-bright'
+      : 'text-dark-on-surface hover:bg-dark-surface-bright'
+  const className = `flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-body text-body-md focus-visible:bg-dark-surface-bright focus-visible:outline-none ${color}`
   const content = (
     <>
       {icon && <Icon name={icon} className="text-[18px]" />}
-      {children}
+      <span className="flex-1">{children}</span>
+      {hint && (
+        <span className="font-label text-label-sm text-dark-on-surface-variant">
+          {hint}
+        </span>
+      )}
     </>
   )
 
-  if (to) {
+  if (to && !disabled) {
     return (
       <Link to={to} role="menuitem" onClick={close} className={className}>
         {content}
@@ -103,6 +120,8 @@ export function MenuItem({ icon, danger = false, to, onClick, children }) {
     <button
       type="button"
       role="menuitem"
+      disabled={disabled}
+      aria-disabled={disabled || undefined}
       onClick={() => {
         close()
         onClick?.()

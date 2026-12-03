@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { PlaceholderPage } from './components/PlaceholderPage'
+import { Toaster } from './components/Toaster'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { GuestOnly, RequireAuth } from './features/auth/RequireAuth'
 import { EditorPage } from './features/editor/pages/EditorPage'
@@ -38,6 +39,7 @@ function App() {
         </Route>
         <Route element={<RequireAuth />}>
           <Route path="/ejercicios/nuevo" element={<EditorPage />} />
+          <Route path="/ejercicios/:id" element={<EditorPage />} />
           <Route element={<AppLayout />}>
             <Route path="/" element={<Navigate to="/biblioteca" replace />} />
             <Route path="/biblioteca" element={<LibraryPage />} />
@@ -55,6 +57,7 @@ function App() {
           </Route>
         </Route>
       </Routes>
+      <Toaster />
     </BrowserRouter>
   )
 }

@@ -18,5 +18,6 @@ public record ExerciseSummaryResponse(
         Integer players,
         Integer durationMinutes,
         Intensity intensity,
+        String thumbnail,
         Instant updatedAt) {
 }

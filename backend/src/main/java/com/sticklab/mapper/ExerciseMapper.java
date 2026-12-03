@@ -32,6 +32,7 @@ public class ExerciseMapper {
         exercise.setIntensity(request.intensity());
         exercise.setMaterials(request.materials());
         exercise.setAnimation(toJson(request.animation()));
+        exercise.setThumbnail(request.thumbnail());
     }
 
     /** Copia todo de un ejercicio a otro (para duplicar), salvo el título. */
@@ -44,6 +45,7 @@ public class ExerciseMapper {
         target.setIntensity(source.getIntensity());
         target.setMaterials(source.getMaterials());
         target.setAnimation(source.getAnimation());
+        target.setThumbnail(source.getThumbnail());
     }
 
     public ExerciseResponse toResponse(Exercise exercise) {
@@ -58,6 +60,7 @@ public class ExerciseMapper {
                 exercise.getIntensity(),
                 exercise.getMaterials(),
                 objectMapper.readTree(exercise.getAnimation()),
+                exercise.getThumbnail(),
                 exercise.getCreatedAt(),
                 exercise.getUpdatedAt());
     }
@@ -72,6 +75,7 @@ public class ExerciseMapper {
                 exercise.getPlayers(),
                 exercise.getDurationMinutes(),
                 exercise.getIntensity(),
+                exercise.getThumbnail(),
                 exercise.getUpdatedAt());
     }
 
