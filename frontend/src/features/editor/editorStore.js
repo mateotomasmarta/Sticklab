@@ -5,14 +5,17 @@ import {
   sheetToRequest,
 } from '../exercises/sheet'
 import {
+  addArrow,
   addElement,
   newId,
   nextNumber,
   parseAnimation,
+  removeArrow,
   removeElement,
   scaleToSport,
   setElementText,
   setTeamColor,
+  updateArrow,
   updateElement,
 } from './animation'
 import { TOOLS } from './tools'
@@ -45,7 +48,7 @@ export const useEditorStore = create((set, get) => ({
   stepIndex: 0,
   /** Herramienta elegida (clave de TOOLS): 'move' para seleccionar y arrastrar. */
   tool: 'move',
-  /** Elemento seleccionado (id), o null. */
+  /** Elemento o flecha del paso actual seleccionado (id), o null. */
   selectedId: null,
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
@@ -100,11 +103,41 @@ export const useEditorStore = create((set, get) => ({
     set({ selectedId: id })
   },
 
-  /** Quita el elemento seleccionado. */
+  /** Agrega una flecha al paso actual ({ kind, from, to, team? }) y la selecciona. */
+  addArrow(arrow) {
+    const id = newId('a')
+    const stepId = selectStep(get()).id
+    get().change((animation) => addArrow(animation, stepId, { ...arrow, id }))
+    set({ selectedId: id })
+  },
+
+  /** Cambia una flecha del paso actual (un paso de historial). */
+  updateArrow(arrowId, changes) {
+    const stepId = selectStep(get()).id
+    get().change((animation) =>
+      updateArrow(animation, stepId, arrowId, changes),
+    )
+  },
+
+  /** Cambia una flecha sin historial (usar entre beginChange y endChange, al arrastrar sus manijas). */
+  updateArrowLive(arrowId, changes) {
+    const stepId = selectStep(get()).id
+    get().changeLive((animation) =>
+      updateArrow(animation, stepId, arrowId, changes),
+    )
+  },
+
+  /** Quita el elemento o la flecha seleccionada. */
   removeSelected() {
-    const { selectedId } = get()
+    const state = get()
+    const { selectedId } = state
     if (!selectedId) return
-    get().change((animation) => removeElement(animation, selectedId))
+    if (selectSelectedArrow(state)) {
+      const stepId = selectStep(state).id
+      get().change((animation) => removeArrow(animation, stepId, selectedId))
+    } else {
+      get().change((animation) => removeElement(animation, selectedId))
+    }
     set({ selectedId: null })
   },
 
@@ -220,6 +253,14 @@ export function selectSelected(state) {
     state.animation.elements.find(
       (element) => element.id === state.selectedId,
     ) ?? null
+  )
+}
+
+/** La flecha seleccionada (del paso actual), o null. */
+export function selectSelectedArrow(state) {
+  return (
+    selectStep(state).arrows.find((arrow) => arrow.id === state.selectedId) ??
+    null
   )
 }
 

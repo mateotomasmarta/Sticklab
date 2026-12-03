@@ -1,7 +1,13 @@
 import { GhostIconButton } from '../../../components/GhostIconButton'
 import { SegmentedControl } from '../../../components/SegmentedControl'
 import { MAX_TEXT_LENGTH, updateElement } from '../animation'
-import { selectSelected, selectStep, useEditorStore } from '../editorStore'
+import {
+  selectSelected,
+  selectSelectedArrow,
+  selectStep,
+  useEditorStore,
+} from '../editorStore'
+import { ARROW_TOOLS } from '../tools'
 
 const TYPE_LABELS = {
   player: 'Jugador',
@@ -18,6 +24,15 @@ const TEAM_OPTIONS = [
   { value: 'B', label: 'B' },
 ]
 
+const ARROW_TEAM_OPTIONS = [
+  { value: '', label: 'Libre' },
+  { value: 'A', label: 'A' },
+  { value: 'B', label: 'B' },
+]
+
+const barClass =
+  'absolute top-2 left-1/2 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-lg border border-dark-outline-variant bg-dark-surface-container-highest py-1.5 pr-1.5 pl-3 shadow-lg'
+
 const inputClass =
   'min-h-9 rounded-md border border-dark-outline-variant bg-dark-surface-container px-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-0'
 
@@ -28,7 +43,9 @@ const inputClass =
  */
 export function SelectionBar() {
   const element = useEditorStore(selectSelected)
+  const arrow = useEditorStore(selectSelectedArrow)
   const step = useEditorStore(selectStep)
+  if (arrow) return <ArrowBar arrow={arrow} />
   if (!element) return null
 
   const store = useEditorStore.getState
@@ -43,7 +60,7 @@ export function SelectionBar() {
     <div
       role="toolbar"
       aria-label={`${TYPE_LABELS[element.type]} seleccionado`}
-      className="absolute top-2 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-lg border border-dark-outline-variant bg-dark-surface-container-highest py-1.5 pr-1.5 pl-3 shadow-lg"
+      className={barClass}
     >
       <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
         {TYPE_LABELS[element.type]}
@@ -98,6 +115,65 @@ export function SelectionBar() {
       )}
 
       <div className="flex shrink-0 items-center">
+        <GhostIconButton
+          icon="delete"
+          label="Eliminar"
+          title="Eliminar (Supr)"
+          onClick={() => store().removeSelected()}
+          className="text-dark-error"
+        />
+        <GhostIconButton
+          icon="close"
+          label="Quitar selección"
+          title="Quitar selección (Esc)"
+          onClick={() => store().select(null)}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** Barra de una flecha seleccionada: tipo, equipo (salvo el tiro), enderezar, eliminar y cerrar. */
+function ArrowBar({ arrow }) {
+  const store = useEditorStore.getState
+  return (
+    <div role="toolbar" aria-label="Flecha seleccionada" className={barClass}>
+      <select
+        aria-label="Tipo de flecha"
+        value={arrow.kind}
+        onChange={(event) =>
+          store().updateArrow(arrow.id, { kind: event.target.value })
+        }
+        className={`${inputClass} w-auto py-1 pr-8`}
+      >
+        {Object.entries(ARROW_TOOLS).map(([kind, item]) => (
+          <option key={kind} value={kind}>
+            {item.full ?? item.label}
+          </option>
+        ))}
+      </select>
+
+      {arrow.kind !== 'shot' && (
+        <SegmentedControl
+          label="Equipo"
+          size="sm"
+          options={ARROW_TEAM_OPTIONS}
+          value={arrow.team ?? ''}
+          onChange={(team) =>
+            store().updateArrow(arrow.id, { team: team || null })
+          }
+        />
+      )}
+
+      <div className="flex shrink-0 items-center">
+        {arrow.via && (
+          <GhostIconButton
+            icon="horizontal_rule"
+            label="Enderezar"
+            title="Enderezar"
+            onClick={() => store().updateArrow(arrow.id, { via: null })}
+          />
+        )}
         <GhostIconButton
           icon="delete"
           label="Eliminar"

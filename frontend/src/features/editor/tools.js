@@ -24,3 +24,22 @@ export const TOOLS = {
 
 /** Elementos que se pueden girar (con la manija). */
 export const ROTATABLE = new Set(['hurdle', 'miniGoal', 'text'])
+
+/**
+ * Herramientas de flecha: con una elegida, se dibuja arrastrando sobre la cancha.
+ * `short` es el nombre en el cajón del celular (botones angostos) y `full`, el nombre completo si hace falta.
+ */
+export const ARROW_TOOLS = {
+  pass: { label: 'Pase', short: 'Pase' },
+  dribble: { label: 'Conducción', short: 'Conducción' },
+  run: {
+    label: 'Desplazamiento',
+    full: 'Desplazamiento sin bocha',
+    short: 'Desplaz.',
+  },
+  shot: { label: 'Tiro', short: 'Tiro' },
+}
+
+export function isArrowTool(tool) {
+  return tool in ARROW_TOOLS
+}

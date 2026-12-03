@@ -10,7 +10,7 @@
 //     id, name, instruction, speed, pauseSeconds,       // pauseSeconds null = sin pausa
 //     positions: { [elementId]: { x, y, rotation } },   // "foto" completa del paso
 //     texts: { [elementId]: 'texto' },                  // contenido de los textos en este paso
-//     arrows: [{ id, kind, from: { x, y }, to: { x, y } }],  // solo dibujo, de este paso
+//     arrows: [{ id, kind, team?, from: { x, y }, to: { x, y }, via? }],  // solo dibujo, de este paso
 //   }],
 // }
 //
@@ -71,6 +71,10 @@ export const ELEMENT_TYPES = {
 
 /** Tipos de flecha: pase, conducción, desplazamiento sin bocha y tiro. */
 export const ARROW_KINDS = ['pass', 'dribble', 'run', 'shot']
+
+// Flechas: `team` (opcional) es el equipo de quien la hace, para su color (el tiro siempre es naranja);
+// sin equipo es una flecha libre. `via` (opcional) es el punto por donde pasa si es curva
+// (la mitad de la curva); sin `via` es recta.
 
 /** Id corto al azar ("e_k3j9x2…"); el prefijo dice qué es: e elemento, s paso, a flecha, z zona. */
 export function newId(prefix) {
@@ -215,6 +219,69 @@ export function removeElement(animation, elementId) {
   }
 }
 
+/**
+ * Agrega una flecha a un paso. `arrow`: { kind, from, to, team?, via?, id? } (sin id se genera uno).
+ */
+export function addArrow(animation, stepId, arrow) {
+  const created = cleanArrow({ ...arrow, id: arrow.id ?? newId('a') })
+  if (!created) return animation
+  return mapStep(animation, stepId, (step) => ({
+    ...step,
+    arrows: [...step.arrows, created],
+  }))
+}
+
+/**
+ * Cambia una flecha de un paso: `changes` con kind, team, from, to o via.
+ * `team: null` la deja libre y `via: null` la vuelve recta.
+ */
+export function updateArrow(animation, stepId, arrowId, changes) {
+  return mapStep(animation, stepId, (step) => ({
+    ...step,
+    arrows: step.arrows.map((arrow) =>
+      arrow.id === arrowId
+        ? (cleanArrow({ ...arrow, ...changes }) ?? arrow)
+        : arrow,
+    ),
+  }))
+}
+
+/** Quita una flecha de un paso. */
+export function removeArrow(animation, stepId, arrowId) {
+  return mapStep(animation, stepId, (step) => ({
+    ...step,
+    arrows: step.arrows.filter((arrow) => arrow.id !== arrowId),
+  }))
+}
+
+/** Flecha con solo los campos válidos (o null si no tiene tipo, inicio y fin). */
+function cleanArrow(arrow) {
+  if (
+    !ARROW_KINDS.includes(arrow.kind) ||
+    !isPoint(arrow.from) ||
+    !isPoint(arrow.to)
+  )
+    return null
+  const cleaned = {
+    id: arrow.id,
+    kind: arrow.kind,
+    from: { x: arrow.from.x, y: arrow.from.y },
+    to: { x: arrow.to.x, y: arrow.to.y },
+  }
+  if (TEAMS.includes(arrow.team)) cleaned.team = arrow.team
+  if (isPoint(arrow.via)) cleaned.via = { x: arrow.via.x, y: arrow.via.y }
+  return cleaned
+}
+
+function mapStep(animation, stepId, fn) {
+  return {
+    ...animation,
+    steps: animation.steps.map((step) =>
+      step.id === stepId ? fn(step) : step,
+    ),
+  }
+}
+
 /** Mueve o gira un elemento solo en un paso: `changes` con x, y o rotation. */
 export function placeElement(animation, stepId, elementId, changes) {
   return {
@@ -306,6 +373,7 @@ export function scaleToSport(animation, fromSport, toSport) {
         ...arrow,
         from: point(arrow.from),
         to: point(arrow.to),
+        ...(arrow.via && { via: point(arrow.via) }),
       })),
     })),
   }
@@ -411,19 +479,17 @@ export function parseAnimation(data, sport) {
       positions,
       texts,
       arrows: (Array.isArray(raw.arrows) ? raw.arrows : [])
-        .filter(
-          (arrow) =>
-            isObject(arrow) &&
-            ARROW_KINDS.includes(arrow.kind) &&
-            isPoint(arrow.from) &&
-            isPoint(arrow.to),
+        .filter(isObject)
+        .map((arrow) =>
+          cleanArrow({
+            ...arrow,
+            id: typeof arrow.id === 'string' ? arrow.id : newId('a'),
+            from: isPoint(arrow.from) && clampPoint(arrow.from, court),
+            to: isPoint(arrow.to) && clampPoint(arrow.to, court),
+            via: isPoint(arrow.via) && clampPoint(arrow.via, court),
+          }),
         )
-        .map((arrow) => ({
-          id: typeof arrow.id === 'string' ? arrow.id : newId('a'),
-          kind: arrow.kind,
-          from: clampPoint(arrow.from, court),
-          to: clampPoint(arrow.to, court),
-        })),
+        .filter(Boolean),
     }
     previous = step
     return step

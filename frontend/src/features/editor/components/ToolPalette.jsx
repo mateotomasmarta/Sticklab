@@ -3,7 +3,7 @@ import { Icon } from '../../../components/Icon'
 import { Menu, MenuItem } from '../../../components/Menu'
 import { TEAM_COLORS, TEAMS } from '../animation'
 import { useEditorStore } from '../editorStore'
-import { TOOLS } from '../tools'
+import { ARROW_TOOLS, TOOLS } from '../tools'
 
 const DRAG_DISTANCE = 6
 
@@ -12,6 +12,7 @@ const DRAG_DISTANCE = 6
  * - Tocar una herramienta la deja elegida: cada toque en la cancha agrega ese elemento
  *   (hasta elegir otra o "Mover").
  * - Arrastrar una herramienta hasta la cancha agrega el elemento donde se suelta.
+ * - Las flechas (pase, conducción, desplazamiento, tiro) se eligen y se dibujan arrastrando en la cancha.
  * `boardRef`: la pizarra (para pasar el punto donde se suelta a metros).
  * `compact`: versión del cajón de celular (4 columnas, botones más bajos).
  */
@@ -99,6 +100,41 @@ export function ToolPalette({ boardRef, compact = false }) {
         ))}
       </div>
 
+      <div className="flex flex-col gap-gutter-sm">
+        {!compact && (
+          <span className="font-label text-label-md text-dark-on-surface-variant">
+            Flechas
+          </span>
+        )}
+        <div
+          className={`grid gap-gutter-sm ${compact ? 'grid-cols-4' : 'grid-cols-1'}`}
+        >
+          {Object.entries(ARROW_TOOLS).map(([kind, item]) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={tool === kind}
+              aria-label={item.full ?? item.label}
+              title={item.full ?? item.label}
+              onClick={() => useEditorStore.getState().setTool(kind)}
+              className={`flex items-center rounded-md border font-label text-dark-on-surface transition-colors duration-state-change select-none focus-visible:outline-2 focus-visible:outline-dark-primary ${
+                compact
+                  ? 'min-h-11 flex-col justify-center gap-1 px-1 py-1.5 text-label-sm'
+                  : 'min-h-11 justify-between gap-2 px-3 py-2 text-label-md'
+              } ${
+                tool === kind
+                  ? 'border-verde-cesped bg-dark-surface-container-high'
+                  : 'border-dark-outline-variant hover:bg-dark-surface-container-high'
+              }`}
+            >
+              {!compact && <span className="truncate">{item.label}</span>}
+              <ArrowIcon kind={kind} />
+              {compact && <span className="truncate">{item.short}</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex items-center gap-2">
         <span className="font-label text-label-sm text-dark-on-surface-variant">
           Colores
@@ -151,6 +187,64 @@ function ToolIcon({ toolKey, teams, large = false }) {
       name={TOOLS[toolKey].icon}
       className={`${large ? 'text-[32px]' : 'text-[20px]'} shrink-0 ${element ? 'text-dark-on-surface-variant' : ''}`}
     />
+  )
+}
+
+/** Dibujito del trazo de cada flecha (como en Stitch). */
+function ArrowIcon({ kind }) {
+  const head = (color, width = 2) => (
+    <path
+      d="M38 2 L44 6 L38 10"
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  )
+  return (
+    <svg
+      viewBox="0 0 48 12"
+      className="h-3 w-12 shrink-0"
+      fill="none"
+      aria-hidden="true"
+    >
+      {kind === 'pass' && (
+        <>
+          <line x1="2" y1="6" x2="42" y2="6" stroke="#DEE4DB" strokeWidth="2" />
+          {head('#DEE4DB')}
+        </>
+      )}
+      {kind === 'dribble' && (
+        <>
+          <path
+            d="M2 6 Q8 1 14 6 T26 6 T38 6 L43 6"
+            stroke="#6ADD8D"
+            strokeWidth="2"
+          />
+          {head('#6ADD8D')}
+        </>
+      )}
+      {kind === 'run' && (
+        <>
+          <line
+            x1="2"
+            y1="6"
+            x2="42"
+            y2="6"
+            stroke="#BDCABC"
+            strokeWidth="2"
+            strokeDasharray="4 3"
+          />
+          {head('#BDCABC')}
+        </>
+      )}
+      {kind === 'shot' && (
+        <>
+          <line x1="2" y1="6" x2="42" y2="6" stroke="#F97316" strokeWidth="3" />
+          {head('#F97316', 2.5)}
+        </>
+      )}
+    </svg>
   )
 }
 
