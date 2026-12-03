@@ -47,7 +47,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [ ] **4.5** Modo presentación a pantalla completa (desktop + celular) 🔸 Wake Lock
 
 ## Fase 5 · Sesiones de entrenamiento
-- [ ] **5.1** Backend: entidad `TrainingSession` con ejercicios ordenados, CRUD 🔸 ¿un ejercicio puede repetirse?
+- [x] **5.1** Backend: entidad `TrainingSession` (título, fecha, deporte y categoría opcionales) con ejercicios ordenados, repetibles y de cualquier deporte; duración total calculada; CRUD con PUT de la lista completa
 - [ ] **5.2** Frontend: vistas desktop + celular, agregar desde biblioteca, reordenar 🔸 librería de drag & drop
 
 ## Fase 6 · Exportaciones

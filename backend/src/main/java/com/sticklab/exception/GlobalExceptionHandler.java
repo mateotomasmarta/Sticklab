@@ -18,6 +18,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -81,6 +82,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "El valor del parámetro" + parameter + " no es válido.");
         problem.setTitle("Solicitud inválida");
         return ResponseEntity.badRequest().body(problem);
+    }
+
+    /** Ruta inexistente. */
+    @Override
+    protected ResponseEntity<Object> handleNoResourceFoundException(NoResourceFoundException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "La ruta pedida no existe.");
+        problem.setTitle("No encontrado");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
 
     /** JSON mal formado o con tipos incorrectos. */

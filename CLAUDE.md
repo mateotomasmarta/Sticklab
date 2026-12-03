@@ -56,6 +56,11 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
   - `GET /{id}`, `POST` (201), `PUT /{id}` (ficha + animación juntas), `DELETE /{id}` (204, definitivo), `POST /{id}/duplicate` (201, "Título (copia)")
   - Obligatorios: `title` y `sport`. Enums en inglés (`FIELD`/`ROLLER`, `PASSING`, `U16`, `LOW`…); las etiquetas en español las pone el frontend
   - `animation` es un objeto JSON libre (JSONB) hasta definir su estructura en la tarea 3.1; si no viene, se guarda `{}`
+- Sesiones (`/api/training-sessions`, del usuario logueado; una ajena responde 404):
+  - `GET` (listado resumido: cantidad de ejercicios y minutos totales; orden por fecha desc, sin fecha al final), `GET /{id}` (con los ejercicios en orden), `POST` (201), `PUT /{id}`, `DELETE /{id}` (204)
+  - `exerciseIds` es la lista completa y ordenada: agregar, quitar y reordenar se hace con el PUT. Un ejercicio puede repetirse y puede ser de otro deporte; solo se aceptan ejercicios propios
+  - Obligatorio solo `title`. `totalMinutes` es la suma de las duraciones cargadas
+  - Al borrar un ejercicio, la base lo quita de las sesiones (`ON DELETE CASCADE`)
 - CORS: orígenes en `sticklab.cors.allowed-origins` (`CORS_ALLOWED_ORIGINS` en prod)
 
 ### Base de datos

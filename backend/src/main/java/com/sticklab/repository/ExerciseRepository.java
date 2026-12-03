@@ -1,5 +1,7 @@
 package com.sticklab.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,4 +16,7 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSp
     Optional<Exercise> findByIdAndOwnerId(UUID id, UUID ownerId);
 
     boolean existsByOwnerIdAndTitle(UUID ownerId, String title);
+
+    /** Ejercicios del usuario entre los ids indicados (los ajenos o inexistentes no aparecen). */
+    List<Exercise> findByOwnerIdAndIdIn(UUID ownerId, Collection<UUID> ids);
 }
