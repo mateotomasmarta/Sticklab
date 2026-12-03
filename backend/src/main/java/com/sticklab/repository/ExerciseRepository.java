@@ -12,4 +12,6 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSp
 
     /** Busca un ejercicio solo si pertenece al usuario indicado. */
     Optional<Exercise> findByIdAndOwnerId(UUID id, UUID ownerId);
+
+    boolean existsByOwnerIdAndTitle(UUID ownerId, String title);
 }

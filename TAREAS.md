@@ -20,9 +20,9 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [ ] **1.5** Componentes base (botón, input, chip, card), extraídos a medida que aparecen
 
 ## Fase 2 · Biblioteca y ficha del ejercicio
-- [ ] **2.1** Backend: entidad `Exercise` con datos de la ficha y JSONB de la animación 🔸 enums o tablas para deporte/objetivo/categoría
-- [ ] **2.2** Backend: CRUD con control de dueño, búsqueda, filtros y paginación 🔸 paginación
-- [ ] **2.3** Backend: duplicar ejercicio
+- [x] **2.1** Backend: entidad `Exercise` (solo título y deporte obligatorios), enums `Sport`, `Objective` (9 valores), `Category` (7 edades), `Intensity`; animación en JSONB libre hasta la 3.1
+- [x] **2.2** Backend: CRUD con control de dueño (ajeno = 404), listado resumido sin paginar, búsqueda por título sin mayúsculas ni tildes, filtros, últimos modificados primero, un solo PUT, borrado definitivo
+- [x] **2.3** Backend: duplicar ejercicio ("Título (copia)", "(copia 2)"…)
 - [ ] **2.4** Frontend: vista biblioteca (desktop + celular), búsqueda, filtros, duplicar, eliminar
 - [ ] **2.5** Frontend: formulario de la ficha 🔸 dentro del editor o también al crear
 

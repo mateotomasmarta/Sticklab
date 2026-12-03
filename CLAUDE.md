@@ -51,6 +51,11 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 - Errores con **ProblemDetail (RFC 9457)**: `title` y `detail` en español; los errores de validación agregan `errors` (campo → mensaje). Excepciones de negocio heredan de `BusinessException`
 - Auth: registro abierto (nombre, email, contraseña de 8 a 72 caracteres con BCrypt), el registro devuelve token igual que el login. JWT HS256 firmado con `sticklab.jwt.secret` (`JWT_SECRET` en prod), dura 7 días, sin refresh token, viaja en `Authorization: Bearer`. Validación con Spring OAuth2 Resource Server; el `sub` del token es el id del usuario
 - API bajo `/api`: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`
+- Ejercicios (`/api/exercises`, siempre del usuario logueado; uno ajeno responde 404):
+  - `GET /api/exercises?q=&sport=&objective=&category=`: listado resumido (sin animación), sin paginar, últimos modificados primero. `q` busca en el título sin distinguir mayúsculas ni tildes (columna `search_title`)
+  - `GET /{id}`, `POST` (201), `PUT /{id}` (ficha + animación juntas), `DELETE /{id}` (204, definitivo), `POST /{id}/duplicate` (201, "Título (copia)")
+  - Obligatorios: `title` y `sport`. Enums en inglés (`FIELD`/`ROLLER`, `PASSING`, `U16`, `LOW`…); las etiquetas en español las pone el frontend
+  - `animation` es un objeto JSON libre (JSONB) hasta definir su estructura en la tarea 3.1; si no viene, se guarda `{}`
 - CORS: orígenes en `sticklab.cors.allowed-origins` (`CORS_ALLOWED_ORIGINS` en prod)
 
 ### Base de datos

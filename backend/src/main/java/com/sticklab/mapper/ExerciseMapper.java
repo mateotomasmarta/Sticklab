@@ -34,6 +34,18 @@ public class ExerciseMapper {
         exercise.setAnimation(toJson(request.animation()));
     }
 
+    /** Copia todo de un ejercicio a otro (para duplicar), salvo el título. */
+    public void copyContent(Exercise source, Exercise target) {
+        target.setSport(source.getSport());
+        target.setObjective(source.getObjective());
+        target.setCategory(source.getCategory());
+        target.setPlayers(source.getPlayers());
+        target.setDurationMinutes(source.getDurationMinutes());
+        target.setIntensity(source.getIntensity());
+        target.setMaterials(source.getMaterials());
+        target.setAnimation(source.getAnimation());
+    }
+
     public ExerciseResponse toResponse(Exercise exercise) {
         return new ExerciseResponse(
                 exercise.getId(),

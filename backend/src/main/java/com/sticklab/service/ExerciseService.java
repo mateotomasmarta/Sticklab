@@ -29,6 +29,7 @@ import com.sticklab.repository.UserRepository;
 public class ExerciseService {
 
     private static final String NOT_FOUND = "El ejercicio no existe.";
+    private static final String COPY_SUFFIX = " (copia)";
 
     private final ExerciseRepository exerciseRepository;
     private final UserRepository userRepository;
@@ -81,8 +82,33 @@ public class ExerciseService {
         exerciseRepository.delete(findOwned(ownerId, exerciseId));
     }
 
+    /** Copia ficha y animación con el título "Título (copia)", "Título (copia 2)", etc. */
+    @Transactional
+    public ExerciseResponse duplicate(UUID ownerId, UUID exerciseId) {
+        Exercise source = findOwned(ownerId, exerciseId);
+        Exercise copy = new Exercise(source.getOwner());
+        copy.setTitle(copyTitle(ownerId, source.getTitle()));
+        exerciseMapper.copyContent(source, copy);
+        return exerciseMapper.toResponse(exerciseRepository.saveAndFlush(copy));
+    }
+
     private Exercise findOwned(UUID ownerId, UUID exerciseId) {
         return exerciseRepository.findByIdAndOwnerId(exerciseId, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND));
+    }
+
+    private String copyTitle(UUID ownerId, String originalTitle) {
+        for (int n = 1; ; n++) {
+            String suffix = n == 1 ? COPY_SUFFIX : " (copia " + n + ")";
+            String base = originalTitle;
+            int maxBase = Exercise.TITLE_MAX_LENGTH - suffix.length();
+            if (base.length() > maxBase) {
+                base = base.substring(0, maxBase).trim();
+            }
+            String candidate = base + suffix;
+            if (!exerciseRepository.existsByOwnerIdAndTitle(ownerId, candidate)) {
+                return candidate;
+            }
+        }
     }
 }

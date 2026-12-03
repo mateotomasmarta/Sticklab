@@ -71,6 +71,12 @@ public class ExerciseController {
         exerciseService.delete(userId(jwt), id);
     }
 
+    @PostMapping("/{id}/duplicate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ExerciseResponse duplicate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return exerciseService.duplicate(userId(jwt), id);
+    }
+
     private static UUID userId(Jwt jwt) {
         return UUID.fromString(jwt.getSubject());
     }
