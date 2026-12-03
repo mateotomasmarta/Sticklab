@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.sticklab.model.Category;
-import com.sticklab.model.Intensity;
 import com.sticklab.model.Objective;
 import com.sticklab.model.Sport;
 
@@ -17,10 +16,8 @@ public record ExerciseResponse(
         Sport sport,
         Objective objective,
         Category category,
-        Integer players,
         Integer durationMinutes,
-        Intensity intensity,
-        String materials,
+        String description,
         JsonNode animation,
         String thumbnail,
         Instant createdAt,

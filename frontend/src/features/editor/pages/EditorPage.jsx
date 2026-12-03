@@ -13,12 +13,10 @@ import { Icon } from '../../../components/Icon'
 import { IconButton } from '../../../components/IconButton'
 import { PrimaryButton } from '../../../components/PrimaryButton'
 import { SecondaryButton } from '../../../components/SecondaryButton'
-import { SegmentedControl } from '../../../components/SegmentedControl'
 import { toast } from '../../../lib/toast'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { useExercise, useSaveExercise } from '../../exercises/api'
 import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFields'
-import { SPORTS, toOptions } from '../../exercises/labels'
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
 import { Board } from '../board/Board'
 import { SelectionBar } from '../components/SelectionBar'
@@ -29,8 +27,6 @@ import {
   selectDirty,
   useEditorStore,
 } from '../editorStore'
-
-const sportOptions = toOptions(SPORTS)
 
 /**
  * Editor de un ejercicio: `/ejercicios/nuevo` o `/ejercicios/:id`.
@@ -179,7 +175,9 @@ function ExerciseEditor({ exercise }) {
   }, [])
 
   function changeField(field, value) {
-    setField(field, value)
+    // El deporte escala la pizarra y se puede deshacer.
+    if (field === 'sport') setSport(value)
+    else setField(field, value)
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
@@ -231,7 +229,6 @@ function ExerciseEditor({ exercise }) {
   }
 
   const title = sheet.title.trim() || 'Nuevo ejercicio'
-  const sportName = `Hockey sobre ${SPORTS[sheet.sport].toLowerCase()}`
 
   const saveButton = (
     <PrimaryButton
@@ -243,16 +240,6 @@ function ExerciseEditor({ exercise }) {
     >
       {justSaved ? 'Guardado' : 'Guardar'}
     </PrimaryButton>
-  )
-
-  const sportControl = (size) => (
-    <SegmentedControl
-      label="Tipo de cancha"
-      size={size}
-      options={sportOptions}
-      value={sheet.sport}
-      onChange={setSport}
-    />
   )
 
   const undoButtons = (
@@ -289,13 +276,7 @@ function ExerciseEditor({ exercise }) {
             label="Volver a la biblioteca"
             size="lg"
           />
-          <div className="flex min-w-0 flex-col">
-            <h1 className="truncate font-title text-title-md">{title}</h1>
-            <span className="font-label text-label-sm text-dark-on-surface-variant">
-              {sportName}
-            </span>
-          </div>
-          <div className="ml-2">{sportControl('md')}</div>
+          <h1 className="truncate font-title text-title-md">{title}</h1>
         </div>
         <div className="flex items-center gap-gutter-sm">
           <SecondaryButton
@@ -320,24 +301,16 @@ function ExerciseEditor({ exercise }) {
             size="lg"
             className="shrink-0"
           />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate font-title text-title-md">{title}</h1>
-            <span className="font-label text-label-sm text-dark-on-surface-variant">
-              {SPORTS[sheet.sport]}
-            </span>
-          </div>
+          <h1 className="min-w-0 flex-1 truncate font-title text-title-md">
+            {title}
+          </h1>
           {saveButton}
         </div>
         <div className="flex items-center justify-between gap-2">
-          {sportControl('sm')}
-          <div className="flex items-center gap-1.5">
-            {undoButtons}
-            <IconButton
-              icon="assignment"
-              label="Ficha técnica"
-              onClick={openSheet}
-            />
-          </div>
+          <SecondaryButton size="sm" icon="assignment" onClick={openSheet}>
+            Ficha técnica
+          </SecondaryButton>
+          <div className="flex items-center gap-1.5">{undoButtons}</div>
         </div>
       </header>
 

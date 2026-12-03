@@ -1,6 +1,8 @@
 // Ficha del ejercicio: cómo se arma desde la API, cómo se valida y cómo se manda.
 // En el formulario los números se guardan como texto (lo que tipea el usuario) y se convierten al enviar.
 
+export const DESCRIPTION_MAX_LENGTH = 2000
+
 /** Ficha vacía de un ejercicio nuevo. */
 export function emptySheet(sport = 'FIELD') {
   return {
@@ -8,10 +10,8 @@ export function emptySheet(sport = 'FIELD') {
     sport,
     objective: '',
     category: '',
-    players: '',
     durationMinutes: '',
-    intensity: '',
-    materials: '',
+    description: '',
   }
 }
 
@@ -22,10 +22,8 @@ export function sheetFromExercise(exercise) {
     sport: exercise.sport,
     objective: exercise.objective ?? '',
     category: exercise.category ?? '',
-    players: exercise.players?.toString() ?? '',
     durationMinutes: exercise.durationMinutes?.toString() ?? '',
-    intensity: exercise.intensity ?? '',
-    materials: exercise.materials ?? '',
+    description: exercise.description ?? '',
   }
 }
 
@@ -42,10 +40,8 @@ export function sheetToRequest(
     sport: sheet.sport,
     objective: sheet.objective || null,
     category: sheet.category || null,
-    players: toNumber(sheet.players),
     durationMinutes: toNumber(sheet.durationMinutes),
-    intensity: sheet.intensity || null,
-    materials: sheet.materials.trim() || null,
+    description: sheet.description.trim() || null,
     animation,
     thumbnail,
   }
@@ -63,14 +59,6 @@ export function validateSheet(sheet) {
   else if (title.length > 150)
     errors.title = 'El título puede tener hasta 150 caracteres.'
 
-  const players = toNumber(sheet.players)
-  if (sheet.players.trim() && !Number.isInteger(players))
-    errors.players = 'Ingresá un número entero.'
-  else if (players !== null && players < 1)
-    errors.players = 'La cantidad de jugadores tiene que ser al menos 1.'
-  else if (players !== null && players > 50)
-    errors.players = 'La cantidad de jugadores puede ser hasta 50.'
-
   const duration = toNumber(sheet.durationMinutes)
   if (sheet.durationMinutes.trim() && !Number.isInteger(duration))
     errors.durationMinutes = 'Ingresá un número entero.'
@@ -79,8 +67,8 @@ export function validateSheet(sheet) {
   else if (duration !== null && duration > 240)
     errors.durationMinutes = 'La duración puede ser de hasta 240 minutos.'
 
-  if (sheet.materials.trim().length > 1000)
-    errors.materials = 'Los materiales pueden tener hasta 1000 caracteres.'
+  if (sheet.description.trim().length > DESCRIPTION_MAX_LENGTH)
+    errors.description = 'La descripción puede tener hasta 2000 caracteres.'
 
   return errors
 }

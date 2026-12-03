@@ -27,10 +27,8 @@ public class ExerciseMapper {
         exercise.setSport(request.sport());
         exercise.setObjective(request.objective());
         exercise.setCategory(request.category());
-        exercise.setPlayers(request.players());
         exercise.setDurationMinutes(request.durationMinutes());
-        exercise.setIntensity(request.intensity());
-        exercise.setMaterials(request.materials());
+        exercise.setDescription(request.description());
         exercise.setAnimation(toJson(request.animation()));
         exercise.setThumbnail(request.thumbnail());
     }
@@ -40,10 +38,8 @@ public class ExerciseMapper {
         target.setSport(source.getSport());
         target.setObjective(source.getObjective());
         target.setCategory(source.getCategory());
-        target.setPlayers(source.getPlayers());
         target.setDurationMinutes(source.getDurationMinutes());
-        target.setIntensity(source.getIntensity());
-        target.setMaterials(source.getMaterials());
+        target.setDescription(source.getDescription());
         target.setAnimation(source.getAnimation());
         target.setThumbnail(source.getThumbnail());
     }
@@ -55,10 +51,8 @@ public class ExerciseMapper {
                 exercise.getSport(),
                 exercise.getObjective(),
                 exercise.getCategory(),
-                exercise.getPlayers(),
                 exercise.getDurationMinutes(),
-                exercise.getIntensity(),
-                exercise.getMaterials(),
+                exercise.getDescription(),
                 objectMapper.readTree(exercise.getAnimation()),
                 exercise.getThumbnail(),
                 exercise.getCreatedAt(),
@@ -72,9 +66,7 @@ public class ExerciseMapper {
                 exercise.getSport(),
                 exercise.getObjective(),
                 exercise.getCategory(),
-                exercise.getPlayers(),
                 exercise.getDurationMinutes(),
-                exercise.getIntensity(),
                 exercise.getThumbnail(),
                 exercise.getUpdatedAt());
     }

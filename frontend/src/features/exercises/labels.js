@@ -27,12 +27,6 @@ export const CATEGORIES = {
   VETERANS: 'Veteranos',
 }
 
-export const INTENSITIES = {
-  LOW: 'Baja',
-  MEDIUM: 'Media',
-  HIGH: 'Alta',
-}
-
 /** Convierte un objeto de etiquetas en opciones para SelectField: [{ value, label }]. */
 export function toOptions(labels) {
   return Object.entries(labels).map(([value, label]) => ({ value, label }))

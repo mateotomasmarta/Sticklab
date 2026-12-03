@@ -32,6 +32,7 @@ import jakarta.persistence.Table;
 public class Exercise {
 
     public static final int TITLE_MAX_LENGTH = 150;
+    public static final int DESCRIPTION_MAX_LENGTH = 2000;
     /** Largo máximo de la miniatura como data URL (unos 220 KB de PNG). */
     public static final int THUMBNAIL_MAX_LENGTH = 300_000;
     /** Largo máximo de la animación como texto JSON (un ejercicio grande ocupa unos 30.000). */
@@ -64,18 +65,12 @@ public class Exercise {
     @Column(length = 20)
     private Category category;
 
-    /** Cantidad de jugadores. */
-    private Integer players;
-
     @Column(name = "duration_minutes")
     private Integer durationMinutes;
 
-    @Enumerated(EnumType.STRING)
-    @Column(length = 10)
-    private Intensity intensity;
-
-    @Column(length = 1000)
-    private String materials;
+    /** Explicación del ejercicio: reglas, variantes, materiales. */
+    @Column(length = DESCRIPTION_MAX_LENGTH)
+    private String description;
 
     /**
      * Animación de la pizarra (elementos, pasos, flechas, zonas) como JSON.
@@ -156,14 +151,6 @@ public class Exercise {
         this.category = category;
     }
 
-    public Integer getPlayers() {
-        return players;
-    }
-
-    public void setPlayers(Integer players) {
-        this.players = players;
-    }
-
     public Integer getDurationMinutes() {
         return durationMinutes;
     }
@@ -172,20 +159,12 @@ public class Exercise {
         this.durationMinutes = durationMinutes;
     }
 
-    public Intensity getIntensity() {
-        return intensity;
+    public String getDescription() {
+        return description;
     }
 
-    public void setIntensity(Intensity intensity) {
-        this.intensity = intensity;
-    }
-
-    public String getMaterials() {
-        return materials;
-    }
-
-    public void setMaterials(String materials) {
-        this.materials = materials;
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public String getAnimation() {

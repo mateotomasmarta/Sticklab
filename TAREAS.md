@@ -32,7 +32,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.3** Canchas de patines y césped con Konva, en metros y medidas reglamentarias, escaladas al espacio disponible; parada cuando el espacio es más alto que ancho; margen alrededor para elementos fuera de la cancha
 - [x] **3.4** Elementos (jugadores, arquero, bocha, conos, vallas, mini arcos y textos): agregar tocando o arrastrando la herramienta, mover, girar, barra flotante para editar, colores de equipo, cajón de herramientas en celular. Además: marcas del córner corto y líneas de 23 m lisas en césped
 - [x] **3.5** Flechas (pase, conducción, desplazamiento, tiro), por paso y solo dibujo: se dibujan arrastrando, imán a los elementos, color del equipo de quien la hace (o libre; el tiro siempre naranja), curvas con la manija del medio, barra flotante para editarlas
-- [ ] **3.5b** Ficha técnica: solo título, deporte, categoría, duración, objetivo y descripción. Backend: campo nuevo `description` y se borran jugadores, intensidad y materiales (de la API, la entidad y el frontend). El deporte pasa a la ficha y sale de la barra de arriba del editor (pedido el 3/12)
+- [x] **3.5b** Ficha técnica: solo título, deporte, categoría, duración, objetivo y descripción. Backend: campo nuevo `description` (hasta 2000) y se borran jugadores, intensidad (enum `Intensity`) y materiales de la API, la entidad y el frontend; columnas viejas borradas a mano de la base local. El deporte pasa a la ficha y la barra de arriba del editor queda solo con el título (pedido el 3/12)
 - [ ] **3.6** Zonas sombreadas
 - [ ] **3.7** Pasos: agregar, reordenar, velocidad por paso, pausas con texto
 - [ ] **3.8** Trayectorias visibles 🔸 rectas o curvas
