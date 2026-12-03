@@ -7,18 +7,23 @@ import {
 import {
   addArrow,
   addElement,
+  addStep,
+  duplicateStep,
+  moveStep,
   addZone,
   newId,
   nextNumber,
   parseAnimation,
   removeArrow,
   removeElement,
+  removeStep,
   removeZone,
   scaleToSport,
   setElementText,
   setTeamColor,
   updateArrow,
   updateElement,
+  updateStep,
   updateZone,
 } from './animation'
 import { TOOLS } from './tools'
@@ -71,6 +76,70 @@ export const useEditorStore = create((set, get) => ({
       tool: 'move',
       selectedId: null,
     })
+  },
+
+  /** Pasa a editar otro paso (índice). Las flechas seleccionadas son de cada paso: se deseleccionan. */
+  setStepIndex(index) {
+    const { animation, selectedId } = get()
+    const clamped = Math.min(Math.max(index, 0), animation.steps.length - 1)
+    const keep = animation.steps[clamped].arrows.some(
+      (arrow) => arrow.id === selectedId,
+    )
+    const isArrow = animation.steps.some((step) =>
+      step.arrows.some((arrow) => arrow.id === selectedId),
+    )
+    set({
+      stepIndex: clamped,
+      selectedId: isArrow && !keep ? null : selectedId,
+    })
+  },
+
+  /** Agrega un paso después del actual (copia sus posiciones y textos) y lo deja como actual. */
+  addStep() {
+    const { stepIndex, animation } = get()
+    const before = animation
+    get().change((current) => addStep(current, stepIndex))
+    if (get().animation !== before) get().setStepIndex(stepIndex + 1)
+  },
+
+  /** Duplica el paso actual (con sus flechas) y pasa a la copia. */
+  duplicateStep() {
+    const { stepIndex, animation } = get()
+    const before = animation
+    get().change((current) => duplicateStep(current, stepIndex))
+    if (get().animation !== before) get().setStepIndex(stepIndex + 1)
+  },
+
+  /** Elimina el paso actual (siempre queda uno) y queda en el anterior. */
+  removeStep() {
+    const { stepIndex, animation } = get()
+    if (animation.steps.length <= 1) return
+    const stepId = animation.steps[stepIndex].id
+    get().change((current) => removeStep(current, stepId))
+    get().setStepIndex(Math.max(stepIndex - 1, 0))
+  },
+
+  /** Mueve un paso de lugar; el paso actual sigue siendo el mismo paso. */
+  moveStep(from, to) {
+    const { stepIndex, animation } = get()
+    const currentId = animation.steps[stepIndex].id
+    get().change((current) => moveStep(current, from, to))
+    const index = get().animation.steps.findIndex(
+      (step) => step.id === currentId,
+    )
+    set({ stepIndex: index })
+  },
+
+  /** Cambia datos del paso actual (velocidad, pausa…) en un paso de historial. */
+  updateStep(changes) {
+    const stepId = selectStep(get()).id
+    get().change((animation) => updateStep(animation, stepId, changes))
+  },
+
+  /** Cambia datos del paso actual sin historial (al escribir nombre o consigna, entre beginChange y endChange). */
+  updateStepLive(changes) {
+    const stepId = selectStep(get()).id
+    get().changeLive((animation) => updateStep(animation, stepId, changes))
   },
 
   /** Elige herramienta. No entra en el historial. */
@@ -238,6 +307,7 @@ export const useEditorStore = create((set, get) => ({
       future: [{ sport: sheet.sport, animation }, ...future],
       sheet: { ...sheet, sport: previous.sport },
       animation: previous.animation,
+      stepIndex: followStep(get(), previous.animation),
     })
   },
 
@@ -250,6 +320,7 @@ export const useEditorStore = create((set, get) => ({
       future: future.slice(1),
       sheet: { ...sheet, sport: next.sport },
       animation: next.animation,
+      stepIndex: followStep(get(), next.animation),
     })
   },
 
@@ -295,6 +366,14 @@ export function selectSelectedZone(state) {
 
 export const selectCanUndo = (state) => state.past.length > 0
 export const selectCanRedo = (state) => state.future.length > 0
+
+/** Al deshacer o rehacer: el índice del mismo paso en la otra animación (o el más cercano). */
+function followStep(state, animation) {
+  const currentId = selectStep(state).id
+  const index = animation.steps.findIndex((step) => step.id === currentId)
+  if (index >= 0) return index
+  return Math.min(state.stepIndex, animation.steps.length - 1)
+}
 
 /** Suma la foto actual al historial y aplica el cambio. */
 function record(set, get, changes) {

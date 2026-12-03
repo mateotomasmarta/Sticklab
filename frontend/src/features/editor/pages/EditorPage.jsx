@@ -20,6 +20,13 @@ import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFie
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
 import { Board } from '../board/Board'
 import { SelectionBar } from '../components/SelectionBar'
+import {
+  StepInstructionField,
+  StepNameField,
+  StepPauseField,
+  StepSpeedField,
+} from '../components/StepSettings'
+import { StepTimeline } from '../components/StepTimeline'
 import { ToolPalette } from '../components/ToolPalette'
 import {
   selectCanRedo,
@@ -110,11 +117,17 @@ function ExerciseEditor({ exercise }) {
   // El de abajo se abre con ?ficha=1 (entra al historial: "atrás" lo cierra).
   const [panelOpen, setPanelOpen] = useState(true)
   const sheetOpen = searchParams.get('ficha') === '1'
+  // Ajustes del paso en celular: igual, con ?paso=1.
+  const stepSettingsOpen = searchParams.get('paso') === '1'
+
+  function openPanel(param) {
+    if (searchParams.get(param) !== '1')
+      setSearchParams({ [param]: '1' }, { state: { sheetPushed: true } })
+  }
 
   function openSheet() {
     if (isDesktop) setPanelOpen(true)
-    else if (!sheetOpen)
-      setSearchParams({ ficha: '1' }, { state: { sheetPushed: true } })
+    else openPanel('ficha')
   }
 
   function closeSheet() {
@@ -330,11 +343,15 @@ function ExerciseEditor({ exercise }) {
         </aside>
 
         {/* Pizarra */}
-        <main className="relative min-w-0 flex-1 p-gutter-sm sm:p-gutter-md">
-          <div className="relative h-full w-full">
+        <main className="flex min-w-0 flex-1 flex-col gap-gutter-sm p-gutter-sm sm:p-gutter-md">
+          <div className="relative min-h-0 w-full flex-1">
             <Board sport={sheet.sport} ref={boardRef} />
             <SelectionBar />
           </div>
+          <StepTimeline
+            compact={!isDesktop}
+            onOpenSettings={() => openPanel('paso')}
+          />
         </main>
 
         {isDesktop && panelOpen && (
@@ -391,6 +408,23 @@ function ExerciseEditor({ exercise }) {
           title="Ficha técnica"
         >
           {sheetFields}
+        </BottomSheet>
+      )}
+
+      {!isDesktop && (
+        <BottomSheet
+          open={stepSettingsOpen}
+          onClose={closeSheet}
+          title="Ajustes del paso"
+        >
+          <div className="flex flex-col gap-gutter-md">
+            <StepNameField />
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <StepSpeedField />
+              <StepPauseField />
+            </div>
+            <StepInstructionField multiline />
+          </div>
         </BottomSheet>
       )}
 

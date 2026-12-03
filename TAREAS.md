@@ -34,7 +34,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.5** Flechas (pase, conducción, desplazamiento, tiro), por paso y solo dibujo: se dibujan arrastrando, imán a los elementos, color del equipo de quien la hace (o libre; el tiro siempre naranja), curvas con la manija del medio, barra flotante para editarlas
 - [x] **3.5b** Ficha técnica: solo título, deporte, categoría, duración, objetivo y descripción. Backend: campo nuevo `description` (hasta 2000) y se borran jugadores, intensidad (enum `Intensity`) y materiales de la API, la entidad y el frontend; columnas viejas borradas a mano de la base local. El deporte pasa a la ficha y la barra de arriba del editor queda solo con el título (pedido el 3/12)
 - [x] **3.6** Zonas sombreadas: rectángulos y elipses con paleta de colores, se dibujan arrastrando, se mueven y cambian de tamaño con manijas, barra flotante para forma, color y eliminar
-- [ ] **3.7** Pasos: agregar, reordenar, velocidad por paso, pausas con texto
+- [x] **3.7** Pasos: línea de tiempo de Stitch debajo de la pizarra (Reproducir deshabilitado hasta la Fase 4), agregar después del actual, duplicar, eliminar, reordenar arrastrando (dnd-kit) o con el menú, nombre, velocidad, pausa con segundos y consigna; hasta 30 pasos; mover un elemento sigue en los pasos siguientes que no cambiaban; ajustes en panel en celular
 - [ ] **3.8** Trayectorias visibles 🔸 rectas o curvas
 - [ ] **3.9** Plantillas de formaciones 🔸 en código o en DB; sin diseño en Stitch
 - [ ] **3.10** Guardado 🔸 manual, automático o ambos (hoy: botón Guardar y aviso al salir, de la 2.5). Al guardar, generar la miniatura PNG del primer paso (`thumbnail`, ver 2.4)

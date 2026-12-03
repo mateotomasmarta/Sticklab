@@ -37,6 +37,9 @@ export const SPEEDS = [0.5, 1, 1.5, 2]
 export const DEFAULT_PAUSE_SECONDS = 3
 export const MAX_PAUSE_SECONDS = 30
 
+/** Cantidad máxima de pasos de un ejercicio. */
+export const MAX_STEPS = 30
+
 export const MAX_TEXT_LENGTH = 60
 export const MAX_STEP_NAME_LENGTH = 40
 export const MAX_INSTRUCTION_LENGTH = 500
@@ -130,8 +133,37 @@ export function createStep(previous = null) {
 
 /** Agrega un paso después de `afterIndex` (por defecto, al final), copiando ese paso. */
 export function addStep(animation, afterIndex = animation.steps.length - 1) {
+  if (animation.steps.length >= MAX_STEPS) return animation
   const steps = [...animation.steps]
   steps.splice(afterIndex + 1, 0, createStep(animation.steps[afterIndex]))
+  return { ...animation, steps }
+}
+
+/** Duplica un paso completo (con sus flechas y datos) y lo pone justo después. */
+export function duplicateStep(animation, index) {
+  const original = animation.steps[index]
+  if (!original || animation.steps.length >= MAX_STEPS) return animation
+  const copy = {
+    ...structuredClone(original),
+    id: newId('s'),
+    arrows: original.arrows.map((arrow) => ({
+      ...structuredClone(arrow),
+      id: newId('a'),
+    })),
+  }
+  const steps = [...animation.steps]
+  steps.splice(index + 1, 0, copy)
+  return { ...animation, steps }
+}
+
+/** Mueve el paso de la posición `from` a la posición `to`. */
+export function moveStep(animation, from, to) {
+  const count = animation.steps.length
+  if (from === to || from < 0 || to < 0 || from >= count || to >= count)
+    return animation
+  const steps = [...animation.steps]
+  const [moved] = steps.splice(from, 1)
+  steps.splice(to, 0, moved)
   return { ...animation, steps }
 }
 
@@ -340,34 +372,66 @@ function cleanZone(zone) {
   }
 }
 
-/** Mueve o gira un elemento solo en un paso: `changes` con x, y o rotation. */
+/**
+ * Mueve o gira un elemento en un paso: `changes` con x, y o rotation.
+ * El cambio sigue en los pasos siguientes donde el elemento estaba igual (hasta el primero donde
+ * ya era distinto), así corregir una posición no lo deja "saltando" en los pasos de después.
+ */
 export function placeElement(animation, stepId, elementId, changes) {
+  return forward(
+    animation,
+    stepId,
+    (step) => step.positions[elementId],
+    samePosition,
+    (step) => ({
+      ...step,
+      positions: {
+        ...step.positions,
+        [elementId]: { ...step.positions[elementId], ...changes },
+      },
+    }),
+  )
+}
+
+/** Cambia el contenido de un texto en un paso (y en los siguientes donde decía lo mismo). */
+export function setElementText(animation, stepId, elementId, text) {
+  return forward(
+    animation,
+    stepId,
+    (step) => step.texts[elementId],
+    (a, b) => a === b,
+    (step) => ({ ...step, texts: { ...step.texts, [elementId]: text } }),
+  )
+}
+
+/**
+ * Aplica `change` al paso `stepId` y a los siguientes mientras `read(paso)` siga igual que
+ * en ese paso antes del cambio.
+ */
+function forward(animation, stepId, read, same, change) {
+  const index = animation.steps.findIndex((step) => step.id === stepId)
+  if (index < 0) return animation
+  const before = read(animation.steps[index])
+  let following = true
   return {
     ...animation,
-    steps: animation.steps.map((step) =>
-      step.id === stepId
-        ? {
-            ...step,
-            positions: {
-              ...step.positions,
-              [elementId]: { ...step.positions[elementId], ...changes },
-            },
-          }
-        : step,
-    ),
+    steps: animation.steps.map((step, stepIndex) => {
+      if (stepIndex < index) return step
+      if (stepIndex === index) return change(step)
+      following = following && same(read(step), before)
+      return following ? change(step) : step
+    }),
   }
 }
 
-/** Cambia el contenido de un texto en un paso. */
-export function setElementText(animation, stepId, elementId, text) {
-  return {
-    ...animation,
-    steps: animation.steps.map((step) =>
-      step.id === stepId
-        ? { ...step, texts: { ...step.texts, [elementId]: text } }
-        : step,
-    ),
-  }
+function samePosition(a, b) {
+  return (
+    a != null &&
+    b != null &&
+    a.x === b.x &&
+    a.y === b.y &&
+    (a.rotation ?? 0) === (b.rotation ?? 0)
+  )
 }
 
 /** Duración de un paso en segundos: el movimiento (salvo el primero, que es la posición inicial) más la pausa. */

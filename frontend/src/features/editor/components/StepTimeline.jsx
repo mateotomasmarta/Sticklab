@@ -1,0 +1,317 @@
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import {
+  horizontalListSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useEffect, useRef } from 'react'
+import { GhostIconButton } from '../../../components/GhostIconButton'
+import { IconButton } from '../../../components/IconButton'
+import { Menu, MenuDivider, MenuItem } from '../../../components/Menu'
+import { PlayButton } from '../../../components/PlayButton'
+import { SecondaryButton } from '../../../components/SecondaryButton'
+import { MAX_STEPS } from '../animation'
+import { useEditorStore } from '../editorStore'
+import {
+  StepInstructionField,
+  StepNameField,
+  StepPauseField,
+  StepSpeedField,
+} from './StepSettings'
+
+// Textos de dnd-kit para lectores de pantalla.
+const stepName = (steps, id) => {
+  const index = steps.findIndex((step) => step.id === id)
+  return `paso ${index + 1}`
+}
+
+/**
+ * Línea de tiempo del editor (Stitch): controles (anterior, reproducir, siguiente, "Paso 1 / 4"),
+ * la fila de pasos (tocar uno lo edita; se reordenan arrastrando) y los ajustes del paso actual.
+ * Reproducir se habilita en la Fase 4.
+ * `compact` (celular): sin ajustes a la vista; el menú ⋮ abre `onOpenSettings`.
+ */
+export function StepTimeline({ compact = false, onOpenSettings }) {
+  const steps = useEditorStore((state) => state.animation.steps)
+  const stepIndex = useEditorStore((state) => state.stepIndex)
+  const store = useEditorStore.getState
+  const count = steps.length
+  const full = count >= MAX_STEPS
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    // En pantallas táctiles hay que mantener apretado: así la fila se sigue pudiendo deslizar.
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: {
+        start: ['Space'],
+        cancel: ['Escape'],
+        end: ['Space', 'Enter'],
+      },
+    }),
+  )
+
+  const accessibility = {
+    screenReaderInstructions: {
+      draggable:
+        'Para mover el paso, apretá espacio, usá las flechas y apretá espacio de nuevo para soltarlo. Escape cancela.',
+    },
+    announcements: {
+      onDragStart: ({ active }) => `Moviendo el ${stepName(steps, active.id)}.`,
+      onDragOver: ({ active, over }) =>
+        over
+          ? `El ${stepName(steps, active.id)} está sobre el ${stepName(steps, over.id)}.`
+          : undefined,
+      onDragEnd: ({ over }) =>
+        over
+          ? `El paso quedó en el lugar del ${stepName(steps, over.id)}.`
+          : 'El paso volvió a su lugar.',
+      onDragCancel: () => 'Se canceló el movimiento.',
+    },
+  }
+
+  function handleDragEnd({ active, over }) {
+    if (!over || active.id === over.id) return
+    const from = steps.findIndex((step) => step.id === active.id)
+    const to = steps.findIndex((step) => step.id === over.id)
+    store().moveStep(from, to)
+  }
+
+  // El paso actual siempre a la vista en la fila.
+  const rowRef = useRef(null)
+  useEffect(() => {
+    rowRef.current
+      ?.querySelector('[aria-current="step"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [stepIndex, count])
+
+  const stepMenu = (
+    <Menu
+      menuClassName="right-0 bottom-full mb-1 w-56"
+      renderTrigger={({ toggle, triggerProps }) => (
+        <GhostIconButton
+          icon="more_vert"
+          label="Opciones del paso"
+          onClick={toggle}
+          {...triggerProps}
+        />
+      )}
+    >
+      {compact && (
+        <>
+          <MenuItem icon="tune" onClick={onOpenSettings}>
+            Ajustes del paso
+          </MenuItem>
+          <MenuDivider />
+        </>
+      )}
+      <MenuItem
+        icon="arrow_back"
+        disabled={stepIndex === 0}
+        onClick={() => store().moveStep(stepIndex, stepIndex - 1)}
+      >
+        Mover antes
+      </MenuItem>
+      <MenuItem
+        icon="arrow_forward"
+        disabled={stepIndex === count - 1}
+        onClick={() => store().moveStep(stepIndex, stepIndex + 1)}
+      >
+        Mover después
+      </MenuItem>
+      <MenuItem
+        icon="content_copy"
+        disabled={full}
+        onClick={() => store().duplicateStep()}
+      >
+        Duplicar
+      </MenuItem>
+      <MenuDivider />
+      <MenuItem
+        icon="delete"
+        danger
+        disabled={count <= 1}
+        onClick={() => store().removeStep()}
+      >
+        Eliminar paso
+      </MenuItem>
+    </Menu>
+  )
+
+  return (
+    <section
+      aria-label="Pasos del ejercicio"
+      className={`flex flex-col border border-dark-outline-variant bg-dark-surface-container ${
+        compact ? 'gap-2 rounded-md p-2' : 'gap-3 rounded-lg p-3'
+      }`}
+    >
+      <div
+        className={`flex items-center justify-between gap-gutter-sm ${compact ? '' : 'flex-wrap'}`}
+      >
+        <div className={`flex items-center ${compact ? 'gap-1' : 'gap-2'}`}>
+          <IconButton
+            icon="skip_previous"
+            label="Paso anterior"
+            size={compact ? 'sm' : 'md'}
+            disabled={stepIndex === 0}
+            onClick={() => store().setStepIndex(stepIndex - 1)}
+          />
+          <PlayButton
+            size={compact ? 'sm' : 'md'}
+            disabled
+            title="Reproducir (próximamente)"
+          />
+          <IconButton
+            icon="skip_next"
+            label="Paso siguiente"
+            size={compact ? 'sm' : 'md'}
+            disabled={stepIndex === count - 1}
+            onClick={() => store().setStepIndex(stepIndex + 1)}
+          />
+          <span
+            className={`ml-1 font-mono text-dark-on-surface tabular-nums ${compact ? 'text-mono-sm' : 'text-mono-md'}`}
+          >
+            Paso {stepIndex + 1} / {count}
+          </span>
+        </div>
+
+        <div
+          className={`flex items-center ${compact ? 'gap-1' : 'flex-wrap gap-2'}`}
+        >
+          {!compact && (
+            <>
+              <StepSpeedField />
+              <StepPauseField />
+            </>
+          )}
+          {compact ? (
+            <IconButton
+              icon="add"
+              label="Agregar paso"
+              size="sm"
+              disabled={full}
+              onClick={() => store().addStep()}
+            />
+          ) : (
+            <SecondaryButton
+              size="sm"
+              icon="add"
+              disabled={full}
+              title={
+                full
+                  ? `Hasta ${MAX_STEPS} pasos`
+                  : 'Agregar un paso después de este'
+              }
+              onClick={() => store().addStep()}
+            >
+              Paso
+            </SecondaryButton>
+          )}
+          {stepMenu}
+        </div>
+      </div>
+
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        accessibility={accessibility}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext
+          items={steps.map((step) => step.id)}
+          strategy={horizontalListSortingStrategy}
+        >
+          <ol
+            ref={rowRef}
+            className="flex items-center gap-gutter-sm overflow-x-auto pb-1"
+          >
+            {steps.map((step, index) => (
+              <StepCard
+                key={step.id}
+                step={step}
+                index={index}
+                current={index === stepIndex}
+              />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
+
+      {!compact && (
+        <div className="flex flex-wrap items-end gap-gutter-sm">
+          <StepNameField className="w-48" />
+          <StepInstructionField className="min-w-56 flex-1" />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Tarjeta de un paso: número (y "Pausa"), velocidad y nombre. Se arrastra para reordenar. */
+function StepCard({ step, index, current }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: step.id })
+  const paused = step.pauseSeconds != null
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`shrink-0 ${isDragging ? 'z-10 opacity-80' : ''}`}
+    >
+      <button
+        type="button"
+        aria-current={current ? 'step' : undefined}
+        aria-label={`Paso ${index + 1}${step.name ? `: ${step.name}` : ''}`}
+        onClick={() => useEditorStore.getState().setStepIndex(index)}
+        className={`flex w-32 touch-manipulation flex-col gap-1 rounded-md p-2 text-left select-none focus-visible:outline-2 focus-visible:outline-dark-primary ${
+          current
+            ? 'border-2 border-verde-cesped bg-dark-surface-container-high'
+            : 'border border-dark-outline-variant bg-dark-surface-container-low hover:border-dark-outline'
+        }`}
+        {...attributes}
+        {...listeners}
+      >
+        <span className="flex items-center justify-between gap-1.5">
+          <span
+            className={`font-mono text-mono-sm ${
+              paused
+                ? 'text-naranja-accion'
+                : current
+                  ? 'text-dark-primary'
+                  : 'text-dark-on-surface-variant'
+            }`}
+          >
+            {index + 1}
+            {paused && ' · Pausa'}
+          </span>
+          <span className="font-mono text-label-sm text-dark-on-surface-variant">
+            {index === 0 ? 'Inicio' : `${step.speed.toFixed(1)}x`}
+          </span>
+        </span>
+        <span className="truncate font-label text-label-sm text-dark-on-surface">
+          {step.name || `Paso ${index + 1}`}
+        </span>
+      </button>
+    </li>
+  )
+}
