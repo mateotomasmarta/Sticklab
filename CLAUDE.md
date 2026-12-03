@@ -27,7 +27,9 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 - React + TypeScript + Vite (npm, Node 24 LTS)
 - Tailwind CSS v4 (plugin `@tailwindcss/vite`) con `@tailwindcss/forms`. Los tokens del design system están en `frontend/src/index.css` (`@theme`) con **los mismos nombres que la config de Stitch**, así las clases de los HTML se copian tal cual: `bg-dark-surface-container`, `text-dark-on-surface`, `text-body-md`, `p-gutter-md`, `rounded-lg`, `font-display`, `duration-state-change`. Solo modo oscuro (el prefijo `dark-` es parte del nombre)
 - Fuentes con Fontsource (Alata, Instrument Sans, Spline Sans Mono), importadas en `main.tsx`. Íconos Material Symbols Outlined desde Google Fonts (`<span class="material-symbols-outlined">play_arrow</span>`)
-- React Router para las rutas
+- React Router para las rutas. **Rutas en español** (las ve el usuario): `/ingresar`, `/biblioteca`, `/sesiones`, `/ejercicios/nuevo`. El editor y el login van sin la navegación general; biblioteca y sesiones van dentro de `AppLayout`
+- **Carpetas por funcionalidad:** `src/features/<auth|exercises|sessions|editor|player>/` (páginas, componentes y API de cada una), `src/components/` (compartidos: `Icon`, `LogoMark`…), `src/layouts/` (`AppLayout`, `ProfileMenu`), `src/lib/` (utilidades)
+- Layout: barra lateral de 240px desde `lg` (1024px) y barra inferior fija de 64px por debajo, como en Stitch. "Perfil" abre un menú con nombre, email y "Cerrar sesión" (no hay pantalla de perfil). La tarjeta de usuario muestra nombre y email (no se guarda el club)
 - Oxlint (`npm run lint`) y Prettier con orden de clases de Tailwind (`npm run format`)
 - react-konva para la pizarra (canvas 2D, drag & drop, mouse y touch)
 - Zustand para el estado del editor, con deshacer/rehacer

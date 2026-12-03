@@ -10,7 +10,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **0.3b** Docker Compose de desarrollo con `docker compose watch` (db + backend; frontend se suma en 0.4)
 - [x] **0.4** Esqueleto del frontend: Vite 8 + React 19 + TS, Tailwind v4, React Router, npm + Node 24, Oxlint + Prettier, servicio en Docker Compose
 - [x] **0.5** Tokens del design system en Tailwind v4 (`@theme` con los mismos nombres que Stitch), plugin `forms`, fuentes con Fontsource e íconos Material Symbols desde Google Fonts; diseños de Stitch en `docs/diseno/`
-- [ ] **0.6** Layout general: sidebar de 240px en desktop y barra inferior en celular
+- [x] **0.6** Layout general: barra lateral de 240px desde 1024px y barra inferior debajo; Perfil abre menú con nombre, email y Cerrar sesión; rutas en español; carpetas por funcionalidad (usuario de ejemplo hasta la 1.3)
 
 ## Fase 1 · Cuentas (login de punta a punta)
 - [x] **1.1** Backend: entidad `User`, registro (abierto, queda logueado), login, BCrypt, JWT HS256 de 7 días en header Authorization (OAuth2 Resource Server), `GET /api/users/me`
