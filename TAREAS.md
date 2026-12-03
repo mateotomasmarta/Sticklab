@@ -8,7 +8,7 @@ Construcción por partes completas (backend + frontend de punta a punta).
 - [x] **0.2** Esqueleto del backend: Spring Boot 4.2, Maven, Java 21, paquetes de `com.sticklab`, perfiles dev/prod (YAML), `.gitattributes`
 - [x] **0.3** Base de datos local: Postgres 17 en Docker Compose, tablas con Hibernate `ddl-auto=update` (revisar en Fase 7), Actuator health
 - [x] **0.3b** Docker Compose de desarrollo con `docker compose watch` (db + backend; frontend se suma en 0.4)
-- [ ] **0.4** Esqueleto del frontend: Vite + React + TS + Tailwind 🔸 Tailwind v3 o v4, librería de rutas, ESLint/Prettier
+- [x] **0.4** Esqueleto del frontend: Vite 8 + React 19 + TS, Tailwind v4, React Router, npm + Node 24, Oxlint + Prettier, servicio en Docker Compose
 - [ ] **0.5** Tokens del design system en Tailwind (colores, tipografías, radios, espaciados) y fuentes
 - [ ] **0.6** Layout general: sidebar de 240px en desktop y barra inferior en celular
 

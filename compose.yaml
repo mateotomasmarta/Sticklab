@@ -39,5 +39,29 @@ services:
         - path: ./backend/pom.xml
           action: rebuild
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    develop:
+      watch:
+        # Los cambios de código se copian al contenedor y Vite recarga el navegador.
+        - path: ./frontend/src
+          target: /app/src
+          action: sync
+        - path: ./frontend/public
+          target: /app/public
+          action: sync
+        - path: ./frontend/index.html
+          target: /app/index.html
+          action: sync
+        # Cambios de dependencias o configuración reconstruyen la imagen.
+        - path: ./frontend/package.json
+          action: rebuild
+        - path: ./frontend/package-lock.json
+          action: rebuild
+        - path: ./frontend/vite.config.ts
+          action: rebuild
+
 volumes:
   db-data:

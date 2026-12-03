@@ -24,7 +24,10 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 ## Stack
 
 ### Frontend
-- React + TypeScript + Vite
+- React + TypeScript + Vite (npm, Node 24 LTS)
+- Tailwind CSS v4 (plugin `@tailwindcss/vite`; tokens del design system con `@theme` en CSS)
+- React Router para las rutas
+- Oxlint (`npm run lint`) y Prettier con orden de clases de Tailwind (`npm run format`)
 - react-konva para la pizarra (canvas 2D, drag & drop, mouse y touch)
 - Zustand para el estado del editor, con deshacer/rehacer
 - Animación por keyframes con interpolación propia (sin librerías pesadas)
@@ -50,7 +53,8 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 
 ### Desarrollo local
 - Todo corre en Docker Compose (`compose.yaml` en la raíz) con `docker compose watch`: los cambios reconstruyen el backend y (desde la tarea 0.4) recargan el frontend
-- Backend: http://localhost:8080 (salud: `/actuator/health`); Postgres: `localhost:5432`
+- Frontend: http://localhost:5173; Backend: http://localhost:8080 (salud: `/actuator/health`); Postgres: `localhost:5432`
+- Para frenar `docker compose watch` usar Ctrl+C (no cerrar la terminal): si se corta de golpe queda `%LOCALAPPDATA%\docker-compose\sticklab.pid` y el próximo `watch` falla con "cannot take exclusive lock"; se soluciona borrando ese archivo
 
 ### Hosting (planes gratuitos)
 - Frontend: Vercel o Netlify
