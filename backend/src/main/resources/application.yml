@@ -22,3 +22,8 @@ management:
     web:
       exposure:
         include: health
+
+sticklab:
+  jwt:
+    # El token dura 7 días; no hay refresh token.
+    expiration: 7d

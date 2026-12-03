@@ -18,7 +18,7 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 ## Decisiones tomadas
 
 - **Monorepo:** `backend/` (Spring Boot) y `frontend/` (React) en este repositorio.
-- **Orden de construcción por partes completas** (cada parte de punta a punta: backend + frontend). Ver [TAREAS.md](TAREAS.md).
+- **Orden de construcción:** primero todo el backend del MVP y después el frontend (cambiado el 3/12 desde "por partes completas"). Ver [TAREAS.md](TAREAS.md).
 - **Frontend vista por vista:** cada vista se construye extrayendo el Tailwind CSS de su diseño de Stitch (`stitch_sticklab_hockey_tactics_planner.zip`, con `sticklab_design_system.md` y un `code.html` por vista y dispositivo). El zip queda como está hasta que se trabaje con él.
 
 ## Stack
@@ -45,6 +45,13 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
   - Excepciones lanzadas en el service y traducidas a HTTP en un `@ControllerAdvice`
 - Paquete base: `com.sticklab`
 - Subpaquetes: `controller`, `service`, `repository`, `model`, `dto`, `mapper`, `security`, `exception`, `config`
+- Código (clases, campos, endpoints) en **inglés**; mensajes para el usuario en **español rioplatense**
+- IDs **UUID** en todas las entidades
+- DTOs como `record`; mappers escritos **a mano** (`@Component`), sin MapStruct
+- Errores con **ProblemDetail (RFC 9457)**: `title` y `detail` en español; los errores de validación agregan `errors` (campo → mensaje). Excepciones de negocio heredan de `BusinessException`
+- Auth: registro abierto (nombre, email, contraseña de 8 a 72 caracteres con BCrypt), el registro devuelve token igual que el login. JWT HS256 firmado con `sticklab.jwt.secret` (`JWT_SECRET` en prod), dura 7 días, sin refresh token, viaja en `Authorization: Bearer`. Validación con Spring OAuth2 Resource Server; el `sub` del token es el id del usuario
+- API bajo `/api`: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`
+- CORS: orígenes en `sticklab.cors.allowed-origins` (`CORS_ALLOWED_ORIGINS` en prod)
 
 ### Base de datos
 - PostgreSQL

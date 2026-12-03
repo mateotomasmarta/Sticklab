@@ -2,7 +2,14 @@
 # Ningún secreto va en este archivo: todo se lee de variables de entorno
 # del hosting (Spring las toma automáticamente), por ejemplo:
 #   SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
-# El secreto de JWT se agrega en la tarea 1.1.
+#   JWT_SECRET (mínimo 32 caracteres), CORS_ALLOWED_ORIGINS
 logging:
   level:
     root: INFO
+
+sticklab:
+  jwt:
+    secret: ${JWT_SECRET}
+  cors:
+    # Dominios del frontend separados por coma, por ejemplo https://sticklab.vercel.app
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}

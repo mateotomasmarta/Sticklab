@@ -12,3 +12,11 @@ spring:
 logging:
   level:
     com.sticklab: DEBUG
+
+sticklab:
+  jwt:
+    # Secreto SOLO para desarrollo local. En producción se usa JWT_SECRET.
+    secret: dev-solo-local-no-usar-en-produccion-0123456789
+  cors:
+    allowed-origins:
+      - http://localhost:5173

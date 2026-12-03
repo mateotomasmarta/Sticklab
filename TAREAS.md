@@ -1,6 +1,6 @@
 # Tareas de StickLab
 
-Construcción por partes completas (backend + frontend de punta a punta).
+Construcción por partes. **Orden actual (decidido el 3/12): primero todo el backend del MVP (1.1, 1.2, 2.1–2.3, 5.1) y después el frontend** (0.5, 0.6, 1.3–1.5, 2.4, 2.5, fases 3 y 4, 5.2).
 🔸 = tiene decisiones a consultar antes de arrancar.
 
 ## Fase 0 · Base del proyecto
@@ -13,14 +13,14 @@ Construcción por partes completas (backend + frontend de punta a punta).
 - [ ] **0.6** Layout general: sidebar de 240px en desktop y barra inferior en celular
 
 ## Fase 1 · Cuentas (login de punta a punta)
-- [ ] **1.1** Backend: entidad `Usuario`, registro, login, hash de contraseñas 🔸 JWT en localStorage o cookie httpOnly; refresh token
-- [ ] **1.2** Backend: `@ControllerAdvice` y formato único de errores, CORS 🔸 formato del error
+- [x] **1.1** Backend: entidad `User`, registro (abierto, queda logueado), login, BCrypt, JWT HS256 de 7 días en header Authorization (OAuth2 Resource Server), `GET /api/users/me`
+- [x] **1.2** Backend: `@RestControllerAdvice` con ProblemDetail (RFC 9457) y mensajes en español, 401/403 con el mismo formato, CORS por perfil
 - [ ] **1.3** Frontend: cliente de API, estado de sesión, rutas protegidas 🔸 fetch o axios; TanStack Query
 - [ ] **1.4** Frontend: vista login/registro (desktop + celular) desde Stitch
 - [ ] **1.5** Componentes base (botón, input, chip, card), extraídos a medida que aparecen
 
 ## Fase 2 · Biblioteca y ficha del ejercicio
-- [ ] **2.1** Backend: entidad `Ejercicio` con datos de la ficha y JSONB de la animación 🔸 enums o tablas para deporte/objetivo/categoría
+- [ ] **2.1** Backend: entidad `Exercise` con datos de la ficha y JSONB de la animación 🔸 enums o tablas para deporte/objetivo/categoría
 - [ ] **2.2** Backend: CRUD con control de dueño, búsqueda, filtros y paginación 🔸 paginación
 - [ ] **2.3** Backend: duplicar ejercicio
 - [ ] **2.4** Frontend: vista biblioteca (desktop + celular), búsqueda, filtros, duplicar, eliminar
@@ -47,7 +47,7 @@ Construcción por partes completas (backend + frontend de punta a punta).
 - [ ] **4.5** Modo presentación a pantalla completa (desktop + celular) 🔸 Wake Lock
 
 ## Fase 5 · Sesiones de entrenamiento
-- [ ] **5.1** Backend: entidad `Sesion` con ejercicios ordenados, CRUD 🔸 ¿un ejercicio puede repetirse?
+- [ ] **5.1** Backend: entidad `TrainingSession` con ejercicios ordenados, CRUD 🔸 ¿un ejercicio puede repetirse?
 - [ ] **5.2** Frontend: vistas desktop + celular, agregar desde biblioteca, reordenar 🔸 librería de drag & drop
 
 ## Fase 6 · Exportaciones
