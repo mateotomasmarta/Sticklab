@@ -1,19 +1,164 @@
-import { PlaceholderPage } from '../../../components/PlaceholderPage'
+import { useState } from 'react'
+import { Button } from '../../../components/Button'
+import { Icon } from '../../../components/Icon'
+import { LogoMark } from '../../../components/Logo'
+import { TextField } from '../../../components/TextField'
+import { useLogin, useRegister } from '../api'
 import { useAuthStore } from '../authStore'
+import { CourtBackground } from '../components/CourtBackground'
+import { validateAuthForm } from '../validation'
 
-// PROVISORIO: la pantalla real (formularios de ingreso y registro) se arma en la tarea 1.4.
+/**
+ * Pantalla de ingreso y registro (Stitch: login_registro y login_registro_celular).
+ * El link de abajo alterna entre "Ingresar" y "Crear cuenta" en la misma pantalla.
+ * Al guardarse la sesión, GuestOnly lleva a la página que se había pedido.
+ */
 export function LoginPage() {
+  const [mode, setMode] = useState('login')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState(null)
+
   const sessionExpired = useAuthStore((state) => state.sessionExpired)
+  const login = useLogin()
+  const register = useRegister()
+  const isRegister = mode === 'register'
+  const submitting = login.isPending || register.isPending
+
+  const switchMode = () => {
+    setMode(isRegister ? 'login' : 'register')
+    setErrors({})
+    setFormError(null)
+  }
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    setFormError(null)
+
+    const fieldErrors = validateAuthForm(mode, { name, email, password })
+    setErrors(fieldErrors)
+    if (Object.keys(fieldErrors).length > 0) return
+
+    const onError = (error) => {
+      // Errores por campo del backend debajo de cada campo; el resto, en el aviso de arriba del botón.
+      if (Object.keys(error.fieldErrors ?? {}).length > 0) {
+        setErrors(error.fieldErrors)
+      } else {
+        setFormError(error.message)
+      }
+    }
+
+    if (isRegister) {
+      register.mutate(
+        { name: name.trim(), email: email.trim(), password },
+        { onError },
+      )
+    } else {
+      login.mutate({ email: email.trim(), password }, { onError })
+    }
+  }
 
   return (
-    <PlaceholderPage
-      title="Ingresar"
-      icon="login"
-      message={
-        sessionExpired
-          ? 'Tu sesión venció, ingresá de nuevo.'
-          : 'Esta pantalla se arma en la tarea 1.4.'
-      }
-    />
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden p-4 sm:p-gutter-lg">
+      <CourtBackground />
+
+      <main className="relative z-10 flex w-full max-w-md flex-col gap-6 rounded-xl border border-dark-outline-variant bg-dark-surface-container p-6 sm:gap-gutter-lg sm:p-gutter-xl">
+        <header className="flex flex-col items-center gap-2 text-center sm:gap-gutter-sm">
+          <LogoMark size="lg" />
+          <div className="flex flex-col gap-1">
+            <h1 className="font-display text-display-lg-mobile text-dark-on-surface sm:text-display-lg">
+              StickLab
+            </h1>
+            <p className="font-body text-body-md text-pretty text-dark-on-surface-variant">
+              Pizarra táctica 2D y planificación para hockey sobre patines y
+              césped
+            </p>
+          </div>
+        </header>
+
+        {sessionExpired && (
+          <div
+            role="status"
+            className="flex items-start gap-gutter-sm rounded-md border border-dark-outline-variant bg-dark-surface-container-high p-3 font-body text-body-md text-dark-on-surface"
+          >
+            <Icon name="schedule" className="text-[20px] text-dark-tertiary" />
+            Tu sesión venció, ingresá de nuevo.
+          </div>
+        )}
+
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4 sm:gap-gutter-md"
+        >
+          {isRegister && (
+            <TextField
+              label="Nombre y apellido"
+              icon="person"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              error={errors.name}
+              autoComplete="name"
+              placeholder="Ej: Lucas Martínez"
+              maxLength={100}
+            />
+          )}
+
+          <TextField
+            label="Correo electrónico"
+            icon="mail"
+            type="email"
+            inputMode="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={errors.email}
+            autoComplete="email"
+            placeholder="entrenador@club.com.ar"
+          />
+
+          <TextField
+            label="Contraseña"
+            icon="lock"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={errors.password}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            placeholder={
+              isRegister ? 'Entre 8 y 72 caracteres' : 'Ingresá tu contraseña'
+            }
+          />
+
+          {formError && (
+            <p
+              role="alert"
+              className="flex items-start gap-gutter-sm rounded-md bg-dark-error-container/40 p-3 font-body text-body-md text-dark-on-error-container"
+            >
+              <Icon name="error" className="text-[20px] text-dark-error" />
+              {formError}
+            </p>
+          )}
+
+          <Button type="submit" loading={submitting} className="mt-2 w-full">
+            {isRegister ? 'Crear cuenta' : 'Ingresar'}
+          </Button>
+        </form>
+
+        <footer className="flex items-center justify-center gap-2 border-t border-dark-outline-variant pt-2">
+          <span className="font-body text-body-md text-dark-on-surface-variant">
+            {isRegister ? '¿Ya tenés cuenta?' : '¿Todavía no tenés cuenta?'}
+          </span>
+          <button
+            type="button"
+            onClick={switchMode}
+            className="rounded-sm px-1 font-label text-label-lg text-dark-primary hover:underline focus-visible:outline-2 focus-visible:outline-dark-primary"
+          >
+            {isRegister ? 'Ingresar' : 'Crear cuenta'}
+          </button>
+        </footer>
+      </main>
+    </div>
   )
 }
