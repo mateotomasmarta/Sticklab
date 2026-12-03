@@ -19,6 +19,7 @@ import {
   removeStep,
   removeZone,
   scaleToSport,
+  setElementVia,
   setElementText,
   setTeamColor,
   updateArrow,
@@ -54,6 +55,8 @@ export const useEditorStore = create((set, get) => ({
   pending: null,
   /** Paso que se está editando (índice en animation.steps). */
   stepIndex: 0,
+  /** Trayectorias en la pizarra: 'off' (ocultas), 'step' (de dónde viene en este paso) o 'all' (todo el recorrido). No se guarda. */
+  trails: 'step',
   /** Herramienta elegida (clave de TOOLS): 'move' para seleccionar y arrastrar. */
   tool: 'move',
   /** Elemento, zona o flecha del paso actual seleccionado (id), o null. */
@@ -140,6 +143,26 @@ export const useEditorStore = create((set, get) => ({
   updateStepLive(changes) {
     const stepId = selectStep(get()).id
     get().changeLive((animation) => updateStep(animation, stepId, changes))
+  },
+
+  setTrails(trails) {
+    set({ trails })
+  },
+
+  /** Curva del recorrido de un elemento al llegar al paso actual (null: recto), sin historial. */
+  setViaLive(elementId, via) {
+    const stepId = selectStep(get()).id
+    get().changeLive((animation) =>
+      setElementVia(animation, stepId, elementId, via),
+    )
+  },
+
+  /** Endereza el recorrido de un elemento en el paso actual (un paso de historial). */
+  straightenPath(elementId) {
+    const stepId = selectStep(get()).id
+    get().change((animation) =>
+      setElementVia(animation, stepId, elementId, null),
+    )
   },
 
   /** Elige herramienta. No entra en el historial. */

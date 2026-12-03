@@ -25,6 +25,9 @@ export const TOOLS = {
   zone: { label: 'Zona', icon: 'select_all' },
 }
 
+/** Elementos que muestran trayectoria (los demás también se mueven, pero sin línea). */
+export const TRAIL_TYPES = new Set(['player', 'goalkeeper', 'ball'])
+
 /** Elementos que se pueden girar (con la manija). */
 export const ROTATABLE = new Set(['hurdle', 'miniGoal', 'text'])
 

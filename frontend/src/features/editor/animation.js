@@ -8,7 +8,7 @@
 //   zones: [{ id, shape, color, x, y, width, height }], // fijas: se ven en todos los pasos
 //   steps: [{
 //     id, name, instruction, speed, pauseSeconds,       // pauseSeconds null = sin pausa
-//     positions: { [elementId]: { x, y, rotation } },   // "foto" completa del paso
+//     positions: { [elementId]: { x, y, rotation, via? } }, // "foto" completa; via: curva del recorrido
 //     texts: { [elementId]: 'texto' },                  // contenido de los textos en este paso
 //     arrows: [{ id, kind, team?, from: { x, y }, to: { x, y }, via? }],  // solo dibujo, de este paso
 //   }],
@@ -376,21 +376,64 @@ function cleanZone(zone) {
  * Mueve o gira un elemento en un paso: `changes` con x, y o rotation.
  * El cambio sigue en los pasos siguientes donde el elemento estaba igual (hasta el primero donde
  * ya era distinto), así corregir una posición no lo deja "saltando" en los pasos de después.
+ * Las curvas de los recorridos (`via`) se corren para acompañar: entera si se mueven las dos
+ * puntas del recorrido y a la mitad si se mueve una sola.
  */
 export function placeElement(animation, stepId, elementId, changes) {
-  return forward(
-    animation,
-    stepId,
-    (step) => step.positions[elementId],
-    samePosition,
-    (step) => ({
+  const index = animation.steps.findIndex((step) => step.id === stepId)
+  if (index < 0) return animation
+  const before = animation.steps[index].positions[elementId]
+  const dx = 'x' in changes && before ? changes.x - before.x : 0
+  const dy = 'y' in changes && before ? changes.y - before.y : 0
+
+  // Último paso al que llega el cambio.
+  let last = index
+  while (
+    last + 1 < animation.steps.length &&
+    samePosition(animation.steps[last + 1].positions[elementId], before)
+  )
+    last++
+
+  return {
+    ...animation,
+    steps: animation.steps.map((step, stepIndex) => {
+      if (stepIndex < index || stepIndex > last + 1) return step
+      const position = step.positions[elementId]
+      if (!position) return step
+      const moved =
+        stepIndex <= last ? { ...position, ...changes } : { ...position }
+      // Recorrido que llega a este paso: desde el anterior.
+      const share = stepIndex === index || stepIndex === last + 1 ? 0.5 : 1
+      if (moved.via && (dx || dy))
+        moved.via = {
+          x: round(moved.via.x + dx * share),
+          y: round(moved.via.y + dy * share),
+        }
+      if (stepIndex > last && !(moved.via && (dx || dy))) return step
+      return { ...step, positions: { ...step.positions, [elementId]: moved } }
+    }),
+  }
+}
+
+/**
+ * Curva del recorrido de un elemento al llegar a un paso: `via` es el punto por donde pasa en la
+ * mitad (o null para que vaya recto).
+ */
+export function setElementVia(animation, stepId, elementId, via) {
+  return mapStep(animation, stepId, (step) => {
+    const position = step.positions[elementId]
+    if (!position) return step
+    const { via: _old, ...rest } = position
+    return {
       ...step,
       positions: {
         ...step.positions,
-        [elementId]: { ...step.positions[elementId], ...changes },
+        [elementId]: isPoint(via)
+          ? { ...rest, via: { x: via.x, y: via.y } }
+          : rest,
       },
-    }),
-  )
+    }
+  })
 }
 
 /** Cambia el contenido de un texto en un paso (y en los siguientes donde decía lo mismo). */
@@ -488,7 +531,11 @@ export function scaleToSport(animation, fromSport, toSport) {
       positions: Object.fromEntries(
         Object.entries(step.positions).map(([id, position]) => [
           id,
-          { ...position, ...point(position) },
+          {
+            ...position,
+            ...point(position),
+            ...(position.via && { via: point(position.via) }),
+          },
         ]),
       ),
       arrows: step.arrows.map((arrow) => ({
@@ -573,15 +620,20 @@ export function parseAnimation(data, sport) {
     const texts = {}
     for (const element of elements) {
       const position = raw.positions?.[element.id]
-      positions[element.id] = isPoint(position)
-        ? {
-            x: clampX(position.x, court),
-            y: clampY(position.y, court),
-            rotation: Number.isFinite(position.rotation)
-              ? normalizeAngle(position.rotation)
-              : 0,
-          }
-        : (previous?.positions[element.id] ?? center)
+      if (isPoint(position)) {
+        positions[element.id] = {
+          x: clampX(position.x, court),
+          y: clampY(position.y, court),
+          rotation: Number.isFinite(position.rotation)
+            ? normalizeAngle(position.rotation)
+            : 0,
+        }
+        if (previous && isPoint(position.via))
+          positions[element.id].via = clampPoint(position.via, court)
+      } else {
+        const { x, y, rotation } = previous?.positions[element.id] ?? center
+        positions[element.id] = { x, y, rotation }
+      }
 
       if (element.type === 'text') {
         const text = raw.texts?.[element.id]

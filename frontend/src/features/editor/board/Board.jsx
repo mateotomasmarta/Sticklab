@@ -2,10 +2,11 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Circle, Group, Layer, Rect, Stage, Transformer } from 'react-konva'
 import { clampToCourt, MIN_ZONE_SIZE, placeElement } from '../animation'
 import { selectStep, useEditorStore } from '../editorStore'
-import { isArrowTool, ROTATABLE } from '../tools'
+import { isArrowTool, ROTATABLE, TRAIL_TYPES } from '../tools'
 import { ArrowShape } from './ArrowShape'
 import { controlPoint, midPoint, snapRadius } from './arrows'
 import { Court } from './Court'
+import { Trails } from './Trails'
 import { courtView, toScreen, toWorld } from './courtView'
 import { ElementShape } from './ElementShape'
 import { keepInside, rectFromPoints, screenRect, worldRect } from './zones'
@@ -52,6 +53,8 @@ export function Board({ sport, ref }) {
   const step = useEditorStore(selectStep)
   const tool = useEditorStore((state) => state.tool)
   const selectedId = useEditorStore((state) => state.selectedId)
+  const stepIndex = useEditorStore((state) => state.stepIndex)
+  const trails = useEditorStore((state) => state.trails)
 
   useEffect(() => {
     const container = containerRef.current
@@ -111,6 +114,28 @@ export function Board({ sport, ref }) {
   const arrowTool = isArrowTool(tool)
   const selectedArrow = step.arrows.find((arrow) => arrow.id === selectedId)
   const selectedZone = animation.zones.find((zone) => zone.id === selectedId)
+
+  // Manija para curvar el recorrido del elemento seleccionado al llegar a este paso.
+  const pathHandle = (() => {
+    const element = animation.elements.find((item) => item.id === selectedId)
+    if (
+      tool !== 'move' ||
+      trails === 'off' ||
+      stepIndex === 0 ||
+      !element ||
+      !TRAIL_TYPES.has(element.type)
+    )
+      return null
+    const from = animation.steps[stepIndex - 1].positions[element.id]
+    const to = step.positions[element.id]
+    if (!from || !to || (from.x === to.x && from.y === to.y)) return null
+    const a = toScreen(view, from)
+    const b = toScreen(view, to)
+    return {
+      middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      position: midPoint(a, b, to.via && toScreen(view, to.via)),
+    }
+  })()
 
   /**
    * Giro en pantalla: vallas y mini arcos siguen a la cancha (también cuando está parada);
@@ -403,6 +428,14 @@ export function Board({ sport, ref }) {
               />
             )}
 
+            <Trails
+              animation={animation}
+              stepIndex={stepIndex}
+              mode={trails}
+              view={view}
+              size={elementSize}
+            />
+
             {step.arrows.map((arrow) => (
               <ArrowShape
                 key={arrow.id}
@@ -479,6 +512,48 @@ export function Board({ sport, ref }) {
                 </Group>
               )
             })}
+            {pathHandle && (
+              <Group
+                x={pathHandle.position.x}
+                y={pathHandle.position.y}
+                draggable
+                dragBoundFunc={(position) => {
+                  const { middle } = pathHandle
+                  if (
+                    Math.hypot(position.x - middle.x, position.y - middle.y) <
+                    STRAIGHTEN_DISTANCE
+                  )
+                    return middle
+                  return dragBound(position)
+                }}
+                onPointerDown={(event) => {
+                  event.cancelBubble = true
+                }}
+                onDragStart={() => store().beginChange()}
+                onDragMove={(event) => {
+                  const screen = event.target.position()
+                  const { middle } = pathHandle
+                  const straight =
+                    Math.hypot(screen.x - middle.x, screen.y - middle.y) < 1
+                  store().setViaLive(
+                    selectedId,
+                    straight
+                      ? null
+                      : clampToCourt(toWorld(view, screen), sport),
+                  )
+                }}
+                onDragEnd={() => store().endChange()}
+              >
+                <Circle radius={18} fill="transparent" />
+                <Circle
+                  radius={6}
+                  fill="#0F1510"
+                  stroke={SELECTED_COLOR}
+                  strokeWidth={2}
+                />
+              </Group>
+            )}
+
             {selectedArrow &&
               tool === 'move' &&
               ['from', 'to', 'via'].map((end) => {

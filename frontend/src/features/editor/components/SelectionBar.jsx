@@ -52,6 +52,11 @@ export function SelectionBar() {
   const arrow = useEditorStore(selectSelectedArrow)
   const zone = useEditorStore(selectSelectedZone)
   const step = useEditorStore(selectStep)
+  const curved = useEditorStore(
+    (state) =>
+      state.stepIndex > 0 &&
+      Boolean(selectStep(state).positions[state.selectedId]?.via),
+  )
   if (arrow) return <ArrowBar arrow={arrow} />
   if (zone) return <ZoneBar zone={zone} />
   if (!element) return null
@@ -123,6 +128,14 @@ export function SelectionBar() {
       )}
 
       <div className="flex shrink-0 items-center">
+        {curved && (
+          <GhostIconButton
+            icon="horizontal_rule"
+            label="Enderezar recorrido"
+            title="Enderezar recorrido"
+            onClick={() => store().straightenPath(element.id)}
+          />
+        )}
         <GhostIconButton
           icon="delete"
           label="Eliminar"

@@ -20,6 +20,7 @@ import { IconButton } from '../../../components/IconButton'
 import { Menu, MenuDivider, MenuItem } from '../../../components/Menu'
 import { PlayButton } from '../../../components/PlayButton'
 import { SecondaryButton } from '../../../components/SecondaryButton'
+import { SegmentedControl } from '../../../components/SegmentedControl'
 import { MAX_STEPS } from '../animation'
 import { useEditorStore } from '../editorStore'
 import {
@@ -28,6 +29,13 @@ import {
   StepPauseField,
   StepSpeedField,
 } from './StepSettings'
+
+/** Trayectorias de jugadores y bocha: ocultas, las de este paso o todo el recorrido. */
+const TRAIL_OPTIONS = [
+  { value: 'off', label: 'Ocultas' },
+  { value: 'step', label: 'Este paso' },
+  { value: 'all', label: 'Todo' },
+]
 
 // Textos de dnd-kit para lectores de pantalla.
 const stepName = (steps, id) => {
@@ -44,6 +52,7 @@ const stepName = (steps, id) => {
 export function StepTimeline({ compact = false, onOpenSettings }) {
   const steps = useEditorStore((state) => state.animation.steps)
   const stepIndex = useEditorStore((state) => state.stepIndex)
+  const trails = useEditorStore((state) => state.trails)
   const store = useEditorStore.getState
   const count = steps.length
   const full = count >= MAX_STEPS
@@ -100,7 +109,7 @@ export function StepTimeline({ compact = false, onOpenSettings }) {
 
   const stepMenu = (
     <Menu
-      menuClassName="right-0 bottom-full mb-1 w-56"
+      menuClassName={`right-0 ${compact ? 'top-full mt-1 w-64' : 'bottom-full mb-1 w-56'}`}
       renderTrigger={({ toggle, triggerProps }) => (
         <GhostIconButton
           icon="more_vert"
@@ -115,6 +124,20 @@ export function StepTimeline({ compact = false, onOpenSettings }) {
           <MenuItem icon="tune" onClick={onOpenSettings}>
             Ajustes del paso
           </MenuItem>
+          <MenuDivider />
+          <p className="px-3.5 pt-1 pb-0.5 font-label text-label-sm text-dark-on-surface-variant">
+            Trayectorias
+          </p>
+          <div className="px-3 pb-2">
+            <SegmentedControl
+              label="Trayectorias"
+              size="sm"
+              fullWidth
+              options={TRAIL_OPTIONS}
+              value={trails}
+              onChange={(value) => store().setTrails(value)}
+            />
+          </div>
           <MenuDivider />
         </>
       )}
@@ -161,7 +184,9 @@ export function StepTimeline({ compact = false, onOpenSettings }) {
       <div
         className={`flex items-center justify-between gap-gutter-sm ${compact ? '' : 'flex-wrap'}`}
       >
-        <div className={`flex items-center ${compact ? 'gap-1' : 'gap-2'}`}>
+        <div
+          className={`flex items-center ${compact ? 'gap-1' : 'flex-wrap gap-2'}`}
+        >
           <IconButton
             icon="skip_previous"
             label="Paso anterior"
@@ -182,10 +207,24 @@ export function StepTimeline({ compact = false, onOpenSettings }) {
             onClick={() => store().setStepIndex(stepIndex + 1)}
           />
           <span
-            className={`ml-1 font-mono text-dark-on-surface tabular-nums ${compact ? 'text-mono-sm' : 'text-mono-md'}`}
+            className={`ml-1 font-mono whitespace-nowrap text-dark-on-surface tabular-nums ${compact ? 'text-mono-sm' : 'text-mono-md'}`}
           >
             Paso {stepIndex + 1} / {count}
           </span>
+          {!compact && (
+            <div className="ml-2 flex items-center gap-2">
+              <span className="font-label text-label-md text-dark-on-surface-variant">
+                Trayectorias
+              </span>
+              <SegmentedControl
+                label="Trayectorias"
+                size="sm"
+                options={TRAIL_OPTIONS}
+                value={trails}
+                onChange={(value) => store().setTrails(value)}
+              />
+            </div>
+          )}
         </div>
 
         <div
