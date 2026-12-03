@@ -4,7 +4,18 @@ import {
   sheetFromExercise,
   sheetToRequest,
 } from '../exercises/sheet'
-import { parseAnimation, scaleToSport } from './animation'
+import {
+  addElement,
+  newId,
+  nextNumber,
+  parseAnimation,
+  removeElement,
+  scaleToSport,
+  setElementText,
+  setTeamColor,
+  updateElement,
+} from './animation'
+import { TOOLS } from './tools'
 
 /** Cuántos cambios se pueden deshacer. */
 export const HISTORY_LIMIT = 100
@@ -30,6 +41,12 @@ export const useEditorStore = create((set, get) => ({
   future: [],
   /** Foto de antes de un cambio en curso (arrastre), o null. */
   pending: null,
+  /** Paso que se está editando (índice en animation.steps). */
+  stepIndex: 0,
+  /** Herramienta elegida (clave de TOOLS): 'move' para seleccionar y arrastrar. */
+  tool: 'move',
+  /** Elemento seleccionado (id), o null. */
+  selectedId: null,
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
   load(exercise) {
@@ -44,7 +61,70 @@ export const useEditorStore = create((set, get) => ({
       past: [],
       future: [],
       pending: null,
+      stepIndex: 0,
+      tool: 'move',
+      selectedId: null,
     })
+  },
+
+  /** Elige herramienta. No entra en el historial. */
+  setTool(tool) {
+    set({ tool })
+  },
+
+  /** Selecciona un elemento (o ninguno con null). */
+  select(elementId) {
+    set({ selectedId: elementId })
+  },
+
+  /**
+   * Agrega el elemento de una herramienta en una posición (metros) y lo selecciona.
+   * Los jugadores llevan el siguiente número libre de su equipo.
+   */
+  addFromTool(toolKey, position) {
+    const spec = TOOLS[toolKey]?.element
+    if (!spec) return
+    const id = newId('e')
+    get().change((animation) =>
+      addElement(
+        animation,
+        {
+          ...spec,
+          id,
+          number:
+            spec.type === 'player' ? nextNumber(animation, spec.team) : null,
+        },
+        position,
+      ),
+    )
+    set({ selectedId: id })
+  },
+
+  /** Quita el elemento seleccionado. */
+  removeSelected() {
+    const { selectedId } = get()
+    if (!selectedId) return
+    get().change((animation) => removeElement(animation, selectedId))
+    set({ selectedId: null })
+  },
+
+  /** Cambia equipo o número de un elemento (un paso de historial). */
+  updateElement(elementId, changes) {
+    get().change((animation) => updateElement(animation, elementId, changes))
+  },
+
+  /** Cambia el color de un equipo. */
+  setTeamColor(team, color) {
+    get().change((animation) => setTeamColor(animation, team, color))
+  },
+
+  /** Escribe el texto de un elemento en el paso actual, sin historial (usar entre beginChange y endChange). */
+  setTextLive(elementId, text) {
+    const { animation, stepIndex } = get()
+    const step = animation.steps[stepIndex]
+    get().changeLive((current) =>
+      setElementText(current, step.id, elementId, text),
+    )
   },
 
   /** Cambia un campo de la ficha (no el deporte). No entra en el historial. */
@@ -127,6 +207,20 @@ export const useEditorStore = create((set, get) => ({
 /** true si hay cambios sin guardar (en la ficha o en la pizarra). */
 export function selectDirty(state) {
   return snapshot(state.sheet, state.animation) !== state.saved
+}
+
+/** El paso que se está editando. */
+export function selectStep(state) {
+  return state.animation.steps[state.stepIndex] ?? state.animation.steps[0]
+}
+
+/** El elemento seleccionado, o null (si se deshizo su creación, ya no existe). */
+export function selectSelected(state) {
+  return (
+    state.animation.elements.find(
+      (element) => element.id === state.selectedId,
+    ) ?? null
+  )
 }
 
 export const selectCanUndo = (state) => state.past.length > 0

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   useBlocker,
   useLocation,
@@ -21,6 +21,8 @@ import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFie
 import { SPORTS, toOptions } from '../../exercises/labels'
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
 import { Board } from '../board/Board'
+import { SelectionBar } from '../components/SelectionBar'
+import { ToolPalette } from '../components/ToolPalette'
 import {
   selectCanRedo,
   selectCanUndo,
@@ -72,7 +74,12 @@ function ExerciseEditor({ exercise }) {
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
   // Al abrir el editor, el store arranca con este ejercicio (y el historial vacío).
-  useState(() => useEditorStore.getState().load(exercise))
+  // En un efecto de layout: corre antes de que se vea la pantalla, sin cambiar el store en pleno render.
+  useLayoutEffect(() => {
+    useEditorStore.getState().load(exercise)
+    // Solo al abrir el editor.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // Si se pasa a otro ejercicio sin salir del editor, se carga ese. Al crear uno nuevo no:
   // el store ya tiene su id (markSaved) y se conserva el historial.
   const exerciseId = exercise?.id ?? null
@@ -91,6 +98,8 @@ function ExerciseEditor({ exercise }) {
     useEditorStore.getState()
 
   const [errors, setErrors] = useState({})
+  const boardRef = useRef(null)
+  const [toolsOpen, setToolsOpen] = useState(true)
   const save = useSaveExercise()
 
   // "Guardado" en el botón durante un momento, como en Stitch.
@@ -133,13 +142,29 @@ function ExerciseEditor({ exercise }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  // Atajos: Ctrl+Z deshace; Ctrl+Y o Ctrl+Shift+Z rehacen (Cmd en Mac).
-  // Dentro de un campo de texto no: ahí deshace el navegador lo que se tipeó.
+  // Atajos: Ctrl+Z deshace; Ctrl+Y o Ctrl+Shift+Z rehacen (Cmd en Mac); Supr o Retroceso
+  // eliminan el elemento seleccionado; Escape vuelve a "Mover" y quita la selección.
+  // Dentro de un campo de texto no: ahí el teclado es del campo.
   useEffect(() => {
     function onKeyDown(event) {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
       if (event.target.closest('input, textarea, select, [contenteditable]'))
         return
+      if (event.target.closest('dialog')) return
+      const editor = useEditorStore.getState()
+      if (event.key === 'Escape') {
+        editor.setTool('move')
+        editor.select(null)
+        return
+      }
+      if (
+        (event.key === 'Delete' || event.key === 'Backspace') &&
+        editor.selectedId
+      ) {
+        event.preventDefault()
+        editor.removeSelected()
+        return
+      }
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
       const key = event.key.toLowerCase()
       if (key === 'z' && !event.shiftKey) {
         event.preventDefault()
@@ -317,7 +342,7 @@ function ExerciseEditor({ exercise }) {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {/* Herramientas en PC (por ahora solo deshacer y rehacer; el resto llega en la 3.4) */}
+        {/* Herramientas en PC */}
         <aside
           aria-label="Herramientas de pizarra"
           className="hidden w-64 shrink-0 flex-col gap-gutter-md overflow-y-auto border-r border-dark-outline-variant bg-dark-surface-container-low p-gutter-md lg:flex"
@@ -328,12 +353,14 @@ function ExerciseEditor({ exercise }) {
             </span>
             <div className="flex items-center gap-1">{undoButtons}</div>
           </div>
+          {isDesktop && <ToolPalette boardRef={boardRef} />}
         </aside>
 
         {/* Pizarra */}
         <main className="relative min-w-0 flex-1 p-gutter-sm sm:p-gutter-md">
           <div className="relative h-full w-full">
-            <Board sport={sheet.sport} />
+            <Board sport={sheet.sport} ref={boardRef} />
+            <SelectionBar />
           </div>
         </main>
 
@@ -355,6 +382,34 @@ function ExerciseEditor({ exercise }) {
           </aside>
         )}
       </div>
+
+      {/* Herramientas en celular y tablet: cajón abajo, como en Stitch */}
+      {!isDesktop && (
+        <div className="border-t border-dark-outline-variant bg-dark-surface-container-low px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between">
+            <span className="font-label text-label-md text-dark-on-surface-variant">
+              Herramientas de pizarra
+            </span>
+            <button
+              type="button"
+              aria-expanded={toolsOpen}
+              onClick={() => setToolsOpen((open) => !open)}
+              className="flex min-h-9 items-center gap-1 rounded-md px-2 font-label text-label-md text-dark-on-surface-variant hover:bg-dark-surface-container-high"
+            >
+              <Icon
+                name={toolsOpen ? 'expand_more' : 'expand_less'}
+                className="text-[20px]"
+              />
+              {toolsOpen ? 'Ocultar' : 'Mostrar'}
+            </button>
+          </div>
+          {toolsOpen && (
+            <div className="pt-2">
+              <ToolPalette boardRef={boardRef} compact />
+            </div>
+          )}
+        </div>
+      )}
 
       {!isDesktop && (
         <BottomSheet

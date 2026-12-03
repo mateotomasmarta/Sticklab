@@ -137,14 +137,14 @@ export function updateStep(animation, stepId, changes) {
 
 /**
  * Agrega un elemento en todos los pasos, en la misma posición.
- * `element`: { type, team?, number? }; `text` para los textos.
+ * `element`: { type, team?, number?, id? } (sin id se genera uno); `text` para los textos.
  */
 export function addElement(
   animation,
   element,
   { x, y, rotation = 0, text = '' },
 ) {
-  const id = newId('e')
+  const id = element.id ?? newId('e')
   const kind = ELEMENT_TYPES[element.type]
   const created = { id, type: element.type }
   if (kind.team) created.team = element.team ?? 'A'
@@ -159,6 +159,46 @@ export function addElement(
       texts:
         element.type === 'text' ? { ...step.texts, [id]: text } : step.texts,
     })),
+  }
+}
+
+/** Cambia datos fijos de un elemento: `changes` con team o number (null quita el número). */
+export function updateElement(animation, elementId, changes) {
+  return {
+    ...animation,
+    elements: animation.elements.map((element) => {
+      if (element.id !== elementId) return element
+      const kind = ELEMENT_TYPES[element.type]
+      const updated = { ...element }
+      if (kind.team && TEAMS.includes(changes.team)) updated.team = changes.team
+      if (kind.number && 'number' in changes) {
+        if (Number.isInteger(changes.number))
+          updated.number = clamp(changes.number, 0, 99)
+        else delete updated.number
+      }
+      return updated
+    }),
+  }
+}
+
+/** El número más chico (desde 1) que no usa ningún jugador del equipo. */
+export function nextNumber(animation, team) {
+  const used = new Set(
+    animation.elements
+      .filter((element) => element.type === 'player' && element.team === team)
+      .map((element) => element.number),
+  )
+  let number = 1
+  while (used.has(number)) number++
+  return number
+}
+
+/** Cambia el color de un equipo (id de TEAM_COLORS). */
+export function setTeamColor(animation, team, color) {
+  if (!TEAMS.includes(team) || !TEAM_COLORS[color]) return animation
+  return {
+    ...animation,
+    teams: { ...animation.teams, [team]: { color } },
   }
 }
 
@@ -411,6 +451,12 @@ function clampPoint(point, court) {
     x: clampX(point.x, court),
     y: clampY(point.y, court),
   }
+}
+
+/** Lleva una posición a la cancha de `sport` o su margen (para arrastrar y soltar). */
+export function clampToCourt({ x, y }, sport) {
+  const court = COURTS[sport] ?? COURTS.FIELD
+  return { x: round(clampX(x, court)), y: round(clampY(y, court)) }
 }
 
 /** Dentro de la cancha o de su margen. */

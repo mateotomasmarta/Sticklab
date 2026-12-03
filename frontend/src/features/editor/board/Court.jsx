@@ -25,7 +25,8 @@ export function Court({ sport }) {
 
 /**
  * Hockey sobre césped (reglamento FIH): 91,4 × 55 m, líneas de 23 m (22,9 m),
- * áreas de 14,63 m desde cada palo, línea punteada 5 m más afuera, punto penal a 6,475 m
+ * áreas de 14,63 m desde cada palo, línea punteada 5 m más afuera, punto penal a 6,475 m,
+ * marcas del córner corto a 10 m de cada palo
  * y arcos de 3,66 × 1,2 m detrás de la línea de fondo.
  */
 function FieldCourt() {
@@ -53,8 +54,7 @@ function FieldCourt() {
           key={x}
           points={[x, 0, x, width]}
           stroke={line}
-          strokeWidth={1.5}
-          dash={[8, 8]}
+          strokeWidth={2}
         />
       ))}
       <Spot x={length / 2} y={middle} color={line} />
@@ -90,6 +90,18 @@ function FieldEnd({ middle }) {
         dash={[6, 10]}
       />
       <Spot x={6.475} y={middle} color={line} />
+      {/* Marcas del córner corto: sobre la línea de fondo, dentro del área, a 10 m de cada palo */}
+      {[-1, 1].map((side) => {
+        const y = middle + side * (FIELD_POST + 10)
+        return (
+          <Stroke
+            key={side}
+            points={[0, y, 1, y]}
+            stroke={line}
+            strokeWidth={2}
+          />
+        )
+      })}
       {/* Arco */}
       <Rect
         x={-1.2}

@@ -28,3 +28,17 @@ export function courtView(sport, width, height) {
     rotation: vertical ? -90 : 0,
   }
 }
+
+/** De metros a píxeles del dibujo (según la vista de courtView). */
+export function toScreen(view, { x, y }) {
+  return view.rotation === 0
+    ? { x: view.x + x * view.scale, y: view.y + y * view.scale }
+    : { x: view.x + y * view.scale, y: view.y - x * view.scale }
+}
+
+/** De píxeles del dibujo a metros (inversa de toScreen). */
+export function toWorld(view, { x, y }) {
+  return view.rotation === 0
+    ? { x: (x - view.x) / view.scale, y: (y - view.y) / view.scale }
+    : { x: (view.y - y) / view.scale, y: (x - view.x) / view.scale }
+}
