@@ -15,7 +15,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 ## Fase 1 · Cuentas (login de punta a punta)
 - [x] **1.1** Backend: entidad `User`, registro (abierto, queda logueado), login, BCrypt, JWT HS256 de 7 días en header Authorization (OAuth2 Resource Server), `GET /api/users/me`
 - [x] **1.2** Backend: `@RestControllerAdvice` con ProblemDetail (RFC 9457) y mensajes en español, 401/403 con el mismo formato, CORS por perfil
-- [ ] **1.3** Frontend: cliente de API, estado de sesión, rutas protegidas 🔸 fetch o axios; TanStack Query
+- [x] **1.3** Frontend: cliente de API (`apiFetch` con fetch), TanStack Query, sesión en Zustand guardada en localStorage, rutas protegidas (`RequireAuth`/`GuestOnly`), proxy de Vite en desarrollo
 - [ ] **1.4** Frontend: vista login/registro (desktop + celular) desde Stitch
 - [ ] **1.5** Componentes base (botón, input, chip, card), extraídos a medida que aparecen
 

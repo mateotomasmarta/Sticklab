@@ -1,14 +1,15 @@
-export type CurrentUser = {
-  name: string
-  email: string
-}
+import { useAuthStore } from './authStore'
+import type { User } from './types'
 
 /**
- * Usuario logueado.
- * PROVISORIO: devuelve un usuario de ejemplo hasta la tarea 1.3 (estado de sesión real con la API).
+ * Usuario logueado. Solo se usa dentro de las rutas protegidas ({@link RequireAuth}),
+ * que garantizan que hay sesión.
  */
-export function useCurrentUser(): CurrentUser {
-  return { name: 'Entrenador de prueba', email: 'entrenador@club.com' }
+export function useCurrentUser(): User {
+  const user = useAuthStore((state) => state.user)
+  if (!user)
+    throw new Error('useCurrentUser se usó fuera de una ruta protegida')
+  return user
 }
 
 /** Iniciales para el avatar: "Lucas Martínez" → "LM". */

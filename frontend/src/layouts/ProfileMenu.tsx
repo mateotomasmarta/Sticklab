@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
 import { Icon } from '../components/Icon'
+import { useAuthStore } from '../features/auth/authStore'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 
 type ProfileMenuProps = {
@@ -20,7 +20,7 @@ export function ProfileMenu({
   menuClassName,
 }: ProfileMenuProps) {
   const user = useCurrentUser()
-  const navigate = useNavigate()
+  const logoutSession = useAuthStore((state) => state.logout)
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -44,8 +44,8 @@ export function ProfileMenu({
 
   const logout = () => {
     setOpen(false)
-    // PROVISORIO: en la tarea 1.3 además se borra el token guardado.
-    navigate('/ingresar')
+    // Sin sesión, RequireAuth lleva a /ingresar.
+    logoutSession()
   }
 
   return (
