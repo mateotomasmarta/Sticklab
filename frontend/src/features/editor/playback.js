@@ -54,7 +54,9 @@ export function frameAt(animation, time, timings = stepTimings(animation)) {
   const clamped = Math.min(Math.max(time, 0), duration)
 
   // El paso en curso: el primero que todavía no terminó (el último si ya terminó todo).
-  let index = timings.findIndex((timing) => clamped < timing.end)
+  // Justo en el final de un paso cuenta ese paso, quieto: así el segundo 0 es el paso 1
+  // aunque no tenga pausa, y llegar a un paso sin pausa muestra ese paso.
+  let index = timings.findIndex((timing) => clamped <= timing.end)
   if (index < 0) index = steps.length - 1
   const timing = timings[index]
   const step = steps[index]

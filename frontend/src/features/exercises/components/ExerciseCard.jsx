@@ -8,7 +8,7 @@ import { CourtThumbnail } from './CourtThumbnail'
 
 /**
  * Tarjeta de un ejercicio en la biblioteca (Stitch: card-action).
- * Tocar el título o la miniatura abre el editor. El menú de tres puntos tiene Editar, Duplicar,
+ * Tocar el título o la miniatura abre el editor. El menú de tres puntos tiene Ver (reproductor), Editar, Duplicar,
  * Exportar (deshabilitado hasta la Fase 6) y Eliminar.
  */
 export function ExerciseCard({ exercise, onDuplicate, onDelete }) {
@@ -47,6 +47,9 @@ export function ExerciseCard({ exercise, onDuplicate, onDelete }) {
             />
           )}
         >
+          <MenuItem icon="play_circle" to={`${editorPath}/ver`}>
+            Ver
+          </MenuItem>
           <MenuItem icon="edit" to={editorPath}>
             Editar
           </MenuItem>

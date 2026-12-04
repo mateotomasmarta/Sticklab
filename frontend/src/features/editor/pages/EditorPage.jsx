@@ -355,6 +355,10 @@ function ExerciseEditor({ exercise }) {
     </>
   )
 
+  // Ver en el reproductor: solo si el ejercicio ya existe. Lo que no se guardó lo frena el aviso de salir.
+  const playerPath = savedId && `/ejercicios/${savedId}/ver`
+  const playerState = savedId && { from: `/ejercicios/${savedId}` }
+
   const sheetFields = (
     <ExerciseSheetFields sheet={sheet} errors={errors} onChange={changeField} />
   )
@@ -381,6 +385,16 @@ function ExerciseEditor({ exercise }) {
           >
             Ficha
           </SecondaryButton>
+          {playerPath && (
+            <SecondaryButton
+              size="sm"
+              icon="play_circle"
+              to={playerPath}
+              state={playerState}
+            >
+              Ver
+            </SecondaryButton>
+          )}
           {saveButton}
         </div>
       </header>
@@ -409,6 +423,15 @@ function ExerciseEditor({ exercise }) {
             title="Plantillas"
             onClick={() => openPanel('plantillas')}
           />
+          {playerPath && (
+            <IconButton
+              icon="play_circle"
+              label="Ver en el reproductor"
+              title="Ver en el reproductor"
+              to={playerPath}
+              state={playerState}
+            />
+          )}
           {undoButtons}
           {saveButton}
         </header>
@@ -444,7 +467,18 @@ function ExerciseEditor({ exercise }) {
               Plantillas
             </SecondaryButton>
           </div>
-          <div className="flex items-center gap-1.5">{undoButtons}</div>
+          <div className="flex items-center gap-1.5">
+            {playerPath && (
+              <IconButton
+                icon="play_circle"
+                label="Ver en el reproductor"
+                title="Ver en el reproductor"
+                to={playerPath}
+                state={playerState}
+              />
+            )}
+            {undoButtons}
+          </div>
         </div>
       </header>
 

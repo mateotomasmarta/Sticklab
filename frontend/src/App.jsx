@@ -12,6 +12,7 @@ import { LoginPage } from './features/auth/pages/LoginPage'
 import { GuestOnly, RequireAuth } from './features/auth/RequireAuth'
 import { EditorPage } from './features/editor/pages/EditorPage'
 import { LibraryPage } from './features/exercises/pages/LibraryPage'
+import { PlayerPage } from './features/player/pages/PlayerPage'
 import { SessionsPage } from './features/sessions/pages/SessionsPage'
 import { AppLayout } from './layouts/AppLayout'
 
@@ -49,6 +50,7 @@ const router = createBrowserRouter(
       <Route element={<RequireAuth />}>
         <Route path="/ejercicios/nuevo" element={<EditorPage />} />
         <Route path="/ejercicios/:id" element={<EditorPage />} />
+        <Route path="/ejercicios/:id/ver" element={<PlayerPage />} />
         <Route element={<AppLayout />}>
           <Route path="/" element={<Navigate to="/biblioteca" replace />} />
           <Route path="/biblioteca" element={<LibraryPage />} />
