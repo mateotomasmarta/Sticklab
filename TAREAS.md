@@ -44,7 +44,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 ## Fase 4 · Reproductor
 - [x] **4.1** Motor de interpolación compartido (`playback.js`): arranque y frenada suaves, curvas por `via`, flechas que anuncian y se desvanecen, textos al llegar; vista previa con Reproducir en la pizarra del editor
 - [x] **4.2** Modo video: play/pausa, barra de progreso, 0.5x–2x, bucle (reproductor en `/ejercicios/:id/ver`, con Ver desde la biblioteca y el editor)
-- [ ] **4.3** Modo paso a paso, cambio de modo sin perder posición, "Paso 3 de 7"
+- [x] **4.3** Modo paso a paso, cambio de modo sin perder posición, "Paso 3 de 7" (salta de paso en paso, con "Ver movimiento" para animar la llegada)
 - [ ] **4.4** Vistas desktop, tablet horizontal y celular
 - [ ] **4.5** Modo presentación a pantalla completa (desktop + celular) 🔸 Wake Lock
 
