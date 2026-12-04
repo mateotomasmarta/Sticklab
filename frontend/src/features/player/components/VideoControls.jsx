@@ -11,6 +11,8 @@ const MAX_STEP_LABELS = 10
  * reproducir/pausar, tiempo, velocidad y repetir en bucle.
  * - `playback`: lo que devuelve usePlayback; `timings`: stepTimings de la animación.
  * - `stepIndex`: el paso que se ve (su marca va en naranja).
+ * Debajo de `lg` (tablet y celular) es compacto, como Stitch tablet: más bajo, velocidad sin
+ * la palabra y "Bucle". En el panel angosto del celular acostado los botones bajan solos de fila.
  */
 export function VideoControls({ playback, timings, duration, stepIndex }) {
   const speed = usePlayerSettings((state) => state.speed)
@@ -22,9 +24,9 @@ export function VideoControls({ playback, timings, duration, stepIndex }) {
   return (
     <section
       aria-label="Controles de video"
-      className="flex flex-col gap-3 rounded-lg border border-dark-outline-variant bg-dark-surface-container p-3 sm:p-4"
+      className="flex flex-col gap-3 rounded-lg border border-dark-outline-variant bg-dark-surface-container p-3 lg:p-4"
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1 lg:gap-1.5">
         <input
           type="range"
           min={0}
@@ -62,7 +64,7 @@ export function VideoControls({ playback, timings, duration, stepIndex }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-2">
         <div className="flex items-center gap-3">
           <PlayButton
             playing={playback.playing}
@@ -77,9 +79,10 @@ export function VideoControls({ playback, timings, duration, stepIndex }) {
           </span>
         </div>
 
-        <div className="flex items-center gap-gutter-sm">
-          <label className="inline-flex min-h-11 items-center gap-2 rounded-md border border-dark-outline-variant bg-dark-surface-container-high px-3.5">
-            <span className="font-label text-label-md text-dark-on-surface-variant">
+        <div className="flex items-center gap-2 lg:gap-gutter-sm">
+          <label className="inline-flex min-h-10 items-center gap-2 rounded-md border border-dark-outline-variant bg-dark-surface-container-high px-3 lg:min-h-11 lg:px-3.5">
+            {/* Compacto (tablet y celular): sin la palabra, como Stitch tablet */}
+            <span className="hidden font-label text-label-md text-dark-on-surface-variant lg:inline">
               Velocidad
             </span>
             <select
@@ -103,10 +106,12 @@ export function VideoControls({ playback, timings, duration, stepIndex }) {
             type="button"
             onClick={toggleLoop}
             aria-pressed={loop}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-4 font-label text-label-md transition-colors duration-state-change ${loop ? 'bg-verde-cesped text-on-verde-cesped' : 'border border-dark-outline-variant bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-bright'}`}
+            aria-label="Repetir en bucle"
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 font-label text-label-md transition-colors duration-state-change lg:min-h-11 lg:px-4 ${loop ? 'bg-verde-cesped text-on-verde-cesped' : 'border border-dark-outline-variant bg-dark-surface-container-high text-dark-on-surface hover:bg-dark-surface-bright'}`}
           >
             <Icon name="repeat" className="text-[20px]" />
-            Repetir en bucle
+            <span className="lg:hidden">Bucle</span>
+            <span className="hidden lg:inline">Repetir en bucle</span>
           </button>
         </div>
       </div>

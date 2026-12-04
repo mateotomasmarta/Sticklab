@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { Callout } from '../../../components/Callout'
 import { Icon } from '../../../components/Icon'
+import { IconButton } from '../../../components/IconButton'
 import { SecondaryButton } from '../../../components/SecondaryButton'
 import { parseAnimation, stepTimings } from '../../editor/animation'
 import { frameAt } from '../../editor/playback'
 import { useExercise } from '../../exercises/api'
 import { SPORTS } from '../../exercises/labels'
+import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { PlayerBoard } from '../components/PlayerBoard'
 import { StepControls } from '../components/StepControls'
 import { VideoControls } from '../components/VideoControls'
@@ -57,6 +59,11 @@ function Player({ exercise }) {
   const playback = usePlayback(duration)
   const frame = frameAt(animation, playback.time, timings)
   const step = animation.steps[frame.stepIndex]
+  // Celular acostado (como en el editor): panel a la derecha en lugar de barras arriba y abajo.
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
+  const isLandscape =
+    useMediaQuery('(orientation: landscape) and (max-height: 500px)') &&
+    !isDesktop
   const counter = `Paso ${frame.stepIndex + 1} de ${animation.steps.length}`
 
   /** Paso a paso: va directo al paso, quieto (en el momento en que se llega). */
@@ -115,26 +122,107 @@ function Player({ exercise }) {
     Boolean(step.instruction) &&
     (mode === 'steps' ? !frame.moving : frame.paused)
 
+  const backTo = back ?? '/biblioteca'
+  const backLabel = back ? 'Volver al editor' : 'Volver a la biblioteca'
+
+  const board = (
+    <div className="relative min-h-0 flex-1 rounded-lg border border-dark-outline-variant bg-dark-surface-container-low">
+      <div className="absolute inset-2 lg:inset-gutter-md">
+        <PlayerBoard
+          animation={animation}
+          sport={exercise.sport}
+          frame={frame}
+        />
+      </div>
+      {showInstruction && (
+        <div className="pointer-events-none absolute inset-x-2 bottom-3 flex justify-center lg:bottom-5">
+          <Callout
+            title={step.name || 'Consigna del paso'}
+            className="max-w-xl shadow-lg"
+          >
+            {step.instruction}
+          </Callout>
+        </div>
+      )}
+    </div>
+  )
+
+  const controls =
+    mode === 'video' ? (
+      <VideoControls
+        playback={playback}
+        timings={timings}
+        duration={duration}
+        stepIndex={frame.stepIndex}
+      />
+    ) : (
+      <StepControls
+        steps={animation.steps}
+        stepIndex={frame.stepIndex}
+        moving={playback.playing}
+        onGo={goToStep}
+        onShowMovement={showMovement}
+        stacked={isLandscape}
+      />
+    )
+
+  // Celular acostado: la cancha a todo el alto y un panel a la derecha con todo lo demás.
+  if (isLandscape)
+    return (
+      <div className="flex h-dvh bg-dark-surface-container-lowest font-body text-dark-on-surface">
+        <main className="flex min-w-0 flex-1 flex-col p-2 pl-[max(0.5rem,env(safe-area-inset-left))]">
+          {board}
+        </main>
+        <aside
+          aria-label="Ejercicio y controles"
+          className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto border-l border-dark-outline-variant bg-dark-surface-container-low p-2 pr-[max(0.5rem,env(safe-area-inset-right))]"
+        >
+          <div className="flex items-center gap-2">
+            <IconButton
+              to={backTo}
+              icon="arrow_back"
+              label={backLabel}
+              size="lg"
+              className="shrink-0"
+            />
+            <div className="flex min-w-0 flex-col">
+              <h1 className="truncate font-headline text-title-md">
+                {exercise.title}
+              </h1>
+              <span className="font-label text-label-sm text-dark-primary">
+                {SPORTS[exercise.sport]} · {counter}
+              </span>
+            </div>
+          </div>
+          <ModeTabs mode={mode} onChange={changeMode} />
+          {controls}
+        </aside>
+      </div>
+    )
+
   return (
     <div className="flex h-dvh flex-col bg-dark-surface font-body text-dark-on-surface">
-      <header className="flex flex-col gap-3 border-b border-dark-outline-variant bg-dark-surface-container-low px-3 py-2.5 md:flex-row md:items-center md:justify-between md:gap-gutter-md md:px-gutter-lg md:py-3">
-        <div className="flex min-w-0 items-center gap-gutter-sm md:gap-gutter-md">
-          <SecondaryButton
-            to={back ?? '/biblioteca'}
-            icon="arrow_back"
-            size="sm"
-            className="shrink-0"
-            aria-label={back ? 'Volver al editor' : 'Volver a la biblioteca'}
-          >
-            <span className="hidden md:inline">
+      <header className="flex flex-col gap-3 border-b border-dark-outline-variant bg-dark-surface-container-low px-3 py-2.5 md:flex-row md:items-center md:justify-between md:px-4 lg:gap-gutter-md lg:px-gutter-lg lg:py-3">
+        <div className="flex min-w-0 items-center gap-gutter-sm lg:gap-gutter-md">
+          {/* Volver: con texto en PC, solo el ícono en tablet y celular (como Stitch) */}
+          <div className="flex shrink-0 lg:hidden">
+            <IconButton
+              to={backTo}
+              icon="arrow_back"
+              label={backLabel}
+              size="lg"
+            />
+          </div>
+          <div className="hidden shrink-0 lg:flex">
+            <SecondaryButton to={backTo} icon="arrow_back" size="sm">
               {back ? 'Volver al editor' : 'Volver a biblioteca'}
-            </span>
-          </SecondaryButton>
-          <div className="flex min-w-0 flex-col md:flex-row md:items-center md:gap-3">
-            <h1 className="truncate font-headline text-title-md md:text-headline-md">
+            </SecondaryButton>
+          </div>
+          <div className="flex min-w-0 flex-col md:flex-row md:items-center md:gap-2.5 lg:gap-3">
+            <h1 className="truncate font-headline text-title-md md:text-title-lg lg:text-headline-md">
               {exercise.title}
             </h1>
-            <span className="hidden shrink-0 items-center rounded-full bg-verde-cesped px-3 py-1 font-label text-label-md text-on-verde-cesped md:inline-flex">
+            <span className="hidden shrink-0 items-center rounded-full bg-verde-cesped px-2.5 py-1 font-label text-label-md text-on-verde-cesped md:inline-flex lg:px-3">
               {SPORTS[exercise.sport]}
             </span>
             {/* Celular: deporte y paso abajo del título */}
@@ -143,7 +231,7 @@ function Player({ exercise }) {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-gutter-md">
+        <div className="flex shrink-0 items-center gap-3 lg:gap-gutter-md">
           <span className="hidden shrink-0 rounded-md border border-dark-outline-variant bg-dark-surface-container px-3 py-1.5 font-mono text-mono-md text-dark-primary tabular-nums md:inline">
             {counter}
           </span>
@@ -151,43 +239,9 @@ function Player({ exercise }) {
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col gap-gutter-sm bg-dark-surface-container-lowest p-2 sm:gap-gutter-md sm:p-gutter-md">
-        <div className="relative min-h-0 flex-1 rounded-lg border border-dark-outline-variant bg-dark-surface-container-low">
-          <div className="absolute inset-2 sm:inset-gutter-md">
-            <PlayerBoard
-              animation={animation}
-              sport={exercise.sport}
-              frame={frame}
-            />
-          </div>
-          {showInstruction && (
-            <div className="pointer-events-none absolute inset-x-2 bottom-3 flex justify-center sm:bottom-5">
-              <Callout
-                title={step.name || 'Consigna del paso'}
-                className="max-w-xl shadow-lg"
-              >
-                {step.instruction}
-              </Callout>
-            </div>
-          )}
-        </div>
-
-        {mode === 'video' ? (
-          <VideoControls
-            playback={playback}
-            timings={timings}
-            duration={duration}
-            stepIndex={frame.stepIndex}
-          />
-        ) : (
-          <StepControls
-            steps={animation.steps}
-            stepIndex={frame.stepIndex}
-            moving={playback.playing}
-            onGo={goToStep}
-            onShowMovement={showMovement}
-          />
-        )}
+      <main className="flex min-h-0 flex-1 flex-col gap-3 bg-dark-surface-container-lowest p-2 sm:p-3 lg:gap-gutter-md lg:p-gutter-md">
+        {board}
+        {controls}
       </main>
     </div>
   )
@@ -215,7 +269,7 @@ function ModeTabs({ mode, onChange }) {
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(item.value)}
-            className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-5 py-2 font-label text-label-md transition-colors duration-state-change md:gap-2 ${selected ? 'bg-verde-cesped text-on-verde-cesped' : 'text-dark-on-surface-variant hover:text-dark-on-surface'}`}
+            className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 py-1.5 font-label text-label-md transition-colors duration-state-change md:gap-2 lg:px-5 lg:py-2 ${selected ? 'bg-verde-cesped text-on-verde-cesped' : 'text-dark-on-surface-variant hover:text-dark-on-surface'}`}
           >
             <Icon name={item.icon} className="text-[18px]" />
             {item.label}
