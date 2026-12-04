@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Circle, Group, Layer, Rect, Stage, Transformer } from 'react-konva'
 import { clampToCourt, MIN_ZONE_SIZE, placeElement } from '../animation'
 import { selectStep, useEditorStore } from '../editorStore'
+import { frameAt } from '../playback'
 import { isArrowTool, ROTATABLE, TRAIL_TYPES } from '../tools'
 import { ArrowShape } from './ArrowShape'
 import { controlPoint, midPoint, snapRadius } from './arrows'
@@ -9,6 +10,7 @@ import { Court } from './Court'
 import { Trails } from './Trails'
 import { courtView, toScreen, toWorld } from './courtView'
 import { ElementShape } from './ElementShape'
+import { FrameContent } from './FrameContent'
 import { keepInside, rectFromPoints, screenRect, worldRect } from './zones'
 import { ZoneShape } from './ZoneShape'
 
@@ -55,6 +57,7 @@ export function Board({ sport, ref }) {
   const selectedId = useEditorStore((state) => state.selectedId)
   const stepIndex = useEditorStore((state) => state.stepIndex)
   const trails = useEditorStore((state) => state.trails)
+  const previewTime = useEditorStore((state) => state.previewTime)
 
   useEffect(() => {
     const container = containerRef.current
@@ -110,6 +113,8 @@ export function Board({ sport, ref }) {
 
   // Tamaño de un jugador: un poco más chico si la pizarra es chica.
   const elementSize = Math.min(view.width, view.height) < 420 ? 15 : 18
+  // Vista previa: el cuadro de la animación en ese segundo (solo para mirar).
+  const frame = previewTime === null ? null : frameAt(animation, previewTime)
   const store = useEditorStore.getState
   const arrowTool = isArrowTool(tool)
   const selectedArrow = step.arrows.find((arrow) => arrow.id === selectedId)
@@ -379,8 +384,12 @@ export function Board({ sport, ref }) {
           ref={stageRef}
           width={view.width}
           height={view.height}
-          onPointerDown={handleStagePointerDown}
-          onPointerClick={handleStageClick}
+          onPointerDown={
+            frame
+              ? () => store().stopPreview(frame.stepIndex)
+              : handleStagePointerDown
+          }
+          onPointerClick={frame ? undefined : handleStageClick}
         >
           <Layer listening={false}>
             <Rect width={view.width} height={view.height} fill={MARGIN_COLOR} />
@@ -395,282 +404,293 @@ export function Board({ sport, ref }) {
             </Group>
           </Layer>
 
-          <Layer>
-            {animation.zones.map((zone) => (
-              <ZoneShape
-                key={zone.id}
-                zone={zone}
-                rect={screenRect(view, zone)}
-                selected={zone.id === selectedId}
-                draggable={tool === 'move'}
-                dragBoundFunc={(position) =>
-                  screenRect(view, zoneAt(zone, position))
-                }
-                onPointerDown={() => {
-                  if (store().tool === 'move') store().select(zone.id)
-                }}
-                onDragStart={() => {
-                  store().select(zone.id)
-                  store().beginChange()
-                }}
-                onDragMove={(event) => {
-                  const { x, y } = zoneAt(zone, event.target.position())
-                  store().updateZoneLive(zone.id, { x, y })
-                }}
-                onDragEnd={() => store().endChange()}
+          {frame ? (
+            <Layer listening={false}>
+              <FrameContent
+                animation={animation}
+                frame={frame}
+                view={view}
+                size={elementSize}
               />
-            ))}
-            {zoneDraft && (
-              <ZoneShape
-                zone={{ shape: 'rect', color: 'orange' }}
-                rect={screenRect(view, zoneDraft)}
-                listening={false}
-              />
-            )}
-
-            <Trails
-              animation={animation}
-              stepIndex={stepIndex}
-              mode={trails}
-              view={view}
-              size={elementSize}
-            />
-
-            {step.arrows.map((arrow) => (
-              <ArrowShape
-                key={arrow.id}
-                arrow={arrow}
-                teams={animation.teams}
-                from={toScreen(view, arrow.from)}
-                to={toScreen(view, arrow.to)}
-                via={arrow.via && toScreen(view, arrow.via)}
-                trimStart={trimAt(arrow.from, 3)}
-                trimEnd={trimAt(arrow.to, 2)}
-                selected={arrow.id === selectedId}
-                onPointerDown={() => {
-                  if (store().tool === 'move') store().select(arrow.id)
-                }}
-              />
-            ))}
-            {drawing && (
-              <ArrowShape
-                arrow={drawing}
-                teams={animation.teams}
-                from={toScreen(view, drawing.from)}
-                to={toScreen(view, drawing.to)}
-                trimStart={trimAt(drawing.from, 3)}
-                trimEnd={trimAt(drawing.to, 2)}
-                opacity={0.75}
-              />
-            )}
-
-            {animation.elements.map((element) => {
-              const position = step.positions[element.id]
-              if (!position) return null
-              const screen = toScreen(view, position)
-              const isSelected = element.id === selectedId
-
-              return (
-                <Group
-                  key={element.id}
-                  ref={(node) => {
-                    if (node) nodes.current.set(element.id, node)
-                    else nodes.current.delete(element.id)
-                  }}
-                  x={screen.x}
-                  y={screen.y}
-                  rotation={screenRotation(element, position.rotation)}
-                  draggable={!arrowTool && tool !== 'zone'}
-                  dragBoundFunc={dragBound}
+            </Layer>
+          ) : (
+            <Layer>
+              {animation.zones.map((zone) => (
+                <ZoneShape
+                  key={zone.id}
+                  zone={zone}
+                  rect={screenRect(view, zone)}
+                  selected={zone.id === selectedId}
+                  draggable={tool === 'move'}
+                  dragBoundFunc={(position) =>
+                    screenRect(view, zoneAt(zone, position))
+                  }
                   onPointerDown={() => {
-                    if (store().tool === 'move') store().select(element.id)
+                    if (store().tool === 'move') store().select(zone.id)
                   }}
                   onDragStart={() => {
-                    store().select(element.id)
+                    store().select(zone.id)
                     store().beginChange()
                   }}
-                  onDragMove={(event) => moveLive(element.id, event.target)}
+                  onDragMove={(event) => {
+                    const { x, y } = zoneAt(zone, event.target.position())
+                    store().updateZoneLive(zone.id, { x, y })
+                  }}
                   onDragEnd={() => store().endChange()}
-                  onTransformStart={() => store().beginChange()}
-                  onTransform={(event) => rotateLive(element, event.target)}
-                  onTransformEnd={() => store().endChange()}
-                >
-                  {isSelected && !ROTATABLE.has(element.type) && (
-                    <Circle
-                      radius={elementSize + 6}
-                      stroke={SELECTED_COLOR}
-                      strokeWidth={2}
-                      dash={[5, 4]}
-                    />
-                  )}
-                  <ElementShape
-                    element={element}
-                    teams={animation.teams}
-                    text={step.texts[element.id]}
-                    size={elementSize}
-                  />
-                </Group>
-              )
-            })}
-            {pathHandle && (
-              <Group
-                x={pathHandle.position.x}
-                y={pathHandle.position.y}
-                draggable
-                dragBoundFunc={(position) => {
-                  const { middle } = pathHandle
-                  if (
-                    Math.hypot(position.x - middle.x, position.y - middle.y) <
-                    STRAIGHTEN_DISTANCE
-                  )
-                    return middle
-                  return dragBound(position)
-                }}
-                onPointerDown={(event) => {
-                  event.cancelBubble = true
-                }}
-                onDragStart={() => store().beginChange()}
-                onDragMove={(event) => {
-                  const screen = event.target.position()
-                  const { middle } = pathHandle
-                  const straight =
-                    Math.hypot(screen.x - middle.x, screen.y - middle.y) < 1
-                  store().setViaLive(
-                    selectedId,
-                    straight
-                      ? null
-                      : clampToCourt(toWorld(view, screen), sport),
-                  )
-                }}
-                onDragEnd={() => store().endChange()}
-              >
-                <Circle radius={18} fill="transparent" />
-                <Circle
-                  radius={6}
-                  fill="#0F1510"
-                  stroke={SELECTED_COLOR}
-                  strokeWidth={2}
                 />
-              </Group>
-            )}
+              ))}
+              {zoneDraft && (
+                <ZoneShape
+                  zone={{ shape: 'rect', color: 'orange' }}
+                  rect={screenRect(view, zoneDraft)}
+                  listening={false}
+                />
+              )}
 
-            {selectedArrow &&
-              tool === 'move' &&
-              ['from', 'to', 'via'].map((end) => {
-                const from = toScreen(view, selectedArrow.from)
-                const to = toScreen(view, selectedArrow.to)
-                const via =
-                  selectedArrow.via && toScreen(view, selectedArrow.via)
-                // Las puntas pegadas a un elemento muestran la manija en su borde (no tapan el número).
-                const position =
-                  end === 'via'
-                    ? midPoint(from, to, via)
-                    : towards(
-                        end === 'from' ? from : to,
-                        controlPoint(from, to, via) ??
-                          (end === 'from' ? to : from),
-                        trimAt(selectedArrow[end], 0),
-                      )
+              <Trails
+                animation={animation}
+                stepIndex={stepIndex}
+                mode={trails}
+                view={view}
+                size={elementSize}
+              />
+
+              {step.arrows.map((arrow) => (
+                <ArrowShape
+                  key={arrow.id}
+                  arrow={arrow}
+                  teams={animation.teams}
+                  from={toScreen(view, arrow.from)}
+                  to={toScreen(view, arrow.to)}
+                  via={arrow.via && toScreen(view, arrow.via)}
+                  trimStart={trimAt(arrow.from, 3)}
+                  trimEnd={trimAt(arrow.to, 2)}
+                  selected={arrow.id === selectedId}
+                  onPointerDown={() => {
+                    if (store().tool === 'move') store().select(arrow.id)
+                  }}
+                />
+              ))}
+              {drawing && (
+                <ArrowShape
+                  arrow={drawing}
+                  teams={animation.teams}
+                  from={toScreen(view, drawing.from)}
+                  to={toScreen(view, drawing.to)}
+                  trimStart={trimAt(drawing.from, 3)}
+                  trimEnd={trimAt(drawing.to, 2)}
+                  opacity={0.75}
+                />
+              )}
+
+              {animation.elements.map((element) => {
+                const position = step.positions[element.id]
+                if (!position) return null
+                const screen = toScreen(view, position)
+                const isSelected = element.id === selectedId
+
                 return (
                   <Group
-                    key={end}
-                    x={position.x}
-                    y={position.y}
-                    draggable
-                    dragBoundFunc={handleBound(selectedArrow, end)}
-                    onDragStart={() => store().beginChange()}
-                    onPointerDown={(event) => {
-                      event.cancelBubble = true
+                    key={element.id}
+                    ref={(node) => {
+                      if (node) nodes.current.set(element.id, node)
+                      else nodes.current.delete(element.id)
                     }}
-                    onDragMove={(event) =>
-                      moveHandle(selectedArrow, end, event.target)
-                    }
+                    x={screen.x}
+                    y={screen.y}
+                    rotation={screenRotation(element, position.rotation)}
+                    draggable={!arrowTool && tool !== 'zone'}
+                    dragBoundFunc={dragBound}
+                    onPointerDown={() => {
+                      if (store().tool === 'move') store().select(element.id)
+                    }}
+                    onDragStart={() => {
+                      store().select(element.id)
+                      store().beginChange()
+                    }}
+                    onDragMove={(event) => moveLive(element.id, event.target)}
                     onDragEnd={() => store().endChange()}
+                    onTransformStart={() => store().beginChange()}
+                    onTransform={(event) => rotateLive(element, event.target)}
+                    onTransformEnd={() => store().endChange()}
                   >
-                    {/* Zona invisible más grande para el dedo */}
-                    <Circle radius={18} fill="transparent" />
-                    <Circle
-                      radius={end === 'via' ? 6 : 8}
-                      fill={end === 'via' ? '#0F1510' : SELECTED_COLOR}
-                      stroke={end === 'via' ? SELECTED_COLOR : '#0F1510'}
-                      strokeWidth={2}
+                    {isSelected && !ROTATABLE.has(element.type) && (
+                      <Circle
+                        radius={elementSize + 6}
+                        stroke={SELECTED_COLOR}
+                        strokeWidth={2}
+                        dash={[5, 4]}
+                      />
+                    )}
+                    <ElementShape
+                      element={element}
+                      teams={animation.teams}
+                      text={step.texts[element.id]}
+                      size={elementSize}
                     />
                   </Group>
                 )
               })}
-            {selectedZone &&
-              tool === 'move' &&
-              (() => {
-                const rect = screenRect(view, selectedZone)
-                const corners = [
-                  { x: rect.x, y: rect.y },
-                  { x: rect.x + rect.width, y: rect.y },
-                  { x: rect.x + rect.width, y: rect.y + rect.height },
-                  { x: rect.x, y: rect.y + rect.height },
-                ]
-                return corners.map((corner, index) => {
-                  const opposite = corners[(index + 2) % 4]
+              {pathHandle && (
+                <Group
+                  x={pathHandle.position.x}
+                  y={pathHandle.position.y}
+                  draggable
+                  dragBoundFunc={(position) => {
+                    const { middle } = pathHandle
+                    if (
+                      Math.hypot(position.x - middle.x, position.y - middle.y) <
+                      STRAIGHTEN_DISTANCE
+                    )
+                      return middle
+                    return dragBound(position)
+                  }}
+                  onPointerDown={(event) => {
+                    event.cancelBubble = true
+                  }}
+                  onDragStart={() => store().beginChange()}
+                  onDragMove={(event) => {
+                    const screen = event.target.position()
+                    const { middle } = pathHandle
+                    const straight =
+                      Math.hypot(screen.x - middle.x, screen.y - middle.y) < 1
+                    store().setViaLive(
+                      selectedId,
+                      straight
+                        ? null
+                        : clampToCourt(toWorld(view, screen), sport),
+                    )
+                  }}
+                  onDragEnd={() => store().endChange()}
+                >
+                  <Circle radius={18} fill="transparent" />
+                  <Circle
+                    radius={6}
+                    fill="#0F1510"
+                    stroke={SELECTED_COLOR}
+                    strokeWidth={2}
+                  />
+                </Group>
+              )}
+
+              {selectedArrow &&
+                tool === 'move' &&
+                ['from', 'to', 'via'].map((end) => {
+                  const from = toScreen(view, selectedArrow.from)
+                  const to = toScreen(view, selectedArrow.to)
+                  const via =
+                    selectedArrow.via && toScreen(view, selectedArrow.via)
+                  // Las puntas pegadas a un elemento muestran la manija en su borde (no tapan el número).
+                  const position =
+                    end === 'via'
+                      ? midPoint(from, to, via)
+                      : towards(
+                          end === 'from' ? from : to,
+                          controlPoint(from, to, via) ??
+                            (end === 'from' ? to : from),
+                          trimAt(selectedArrow[end], 0),
+                        )
                   return (
                     <Group
-                      key={index}
-                      x={corner.x}
-                      y={corner.y}
+                      key={end}
+                      x={position.x}
+                      y={position.y}
                       draggable
-                      dragBoundFunc={cornerBound}
+                      dragBoundFunc={handleBound(selectedArrow, end)}
+                      onDragStart={() => store().beginChange()}
                       onPointerDown={(event) => {
                         event.cancelBubble = true
                       }}
-                      onDragStart={() => {
-                        resizing.current = {
-                          opposite,
-                          signX: Math.sign(corner.x - opposite.x) || 1,
-                          signY: Math.sign(corner.y - opposite.y) || 1,
-                        }
-                        store().beginChange()
-                      }}
-                      onDragMove={(event) => {
-                        const point = event.target.position()
-                        store().updateZoneLive(
-                          selectedZone.id,
-                          worldRect(
-                            view,
-                            rectFromPoints(resizing.current.opposite, point),
-                          ),
-                        )
-                      }}
+                      onDragMove={(event) =>
+                        moveHandle(selectedArrow, end, event.target)
+                      }
                       onDragEnd={() => store().endChange()}
                     >
+                      {/* Zona invisible más grande para el dedo */}
                       <Circle radius={18} fill="transparent" />
-                      <Rect
-                        width={12}
-                        height={12}
-                        offsetX={6}
-                        offsetY={6}
-                        cornerRadius={3}
-                        fill={SELECTED_COLOR}
-                        stroke="#0F1510"
+                      <Circle
+                        radius={end === 'via' ? 6 : 8}
+                        fill={end === 'via' ? '#0F1510' : SELECTED_COLOR}
+                        stroke={end === 'via' ? SELECTED_COLOR : '#0F1510'}
                         strokeWidth={2}
                       />
                     </Group>
                   )
-                })
-              })()}
-            <Transformer
-              ref={transformerRef}
-              resizeEnabled={false}
-              rotateEnabled
-              rotationSnaps={ROTATION_SNAPS}
-              rotationSnapTolerance={6}
-              rotateAnchorOffset={22}
-              borderStroke={SELECTED_COLOR}
-              borderDash={[5, 4]}
-              anchorStroke={SELECTED_COLOR}
-              anchorFill="#0F1510"
-              anchorSize={14}
-              anchorCornerRadius={7}
-              padding={6}
-            />
-          </Layer>
+                })}
+              {selectedZone &&
+                tool === 'move' &&
+                (() => {
+                  const rect = screenRect(view, selectedZone)
+                  const corners = [
+                    { x: rect.x, y: rect.y },
+                    { x: rect.x + rect.width, y: rect.y },
+                    { x: rect.x + rect.width, y: rect.y + rect.height },
+                    { x: rect.x, y: rect.y + rect.height },
+                  ]
+                  return corners.map((corner, index) => {
+                    const opposite = corners[(index + 2) % 4]
+                    return (
+                      <Group
+                        key={index}
+                        x={corner.x}
+                        y={corner.y}
+                        draggable
+                        dragBoundFunc={cornerBound}
+                        onPointerDown={(event) => {
+                          event.cancelBubble = true
+                        }}
+                        onDragStart={() => {
+                          resizing.current = {
+                            opposite,
+                            signX: Math.sign(corner.x - opposite.x) || 1,
+                            signY: Math.sign(corner.y - opposite.y) || 1,
+                          }
+                          store().beginChange()
+                        }}
+                        onDragMove={(event) => {
+                          const point = event.target.position()
+                          store().updateZoneLive(
+                            selectedZone.id,
+                            worldRect(
+                              view,
+                              rectFromPoints(resizing.current.opposite, point),
+                            ),
+                          )
+                        }}
+                        onDragEnd={() => store().endChange()}
+                      >
+                        <Circle radius={18} fill="transparent" />
+                        <Rect
+                          width={12}
+                          height={12}
+                          offsetX={6}
+                          offsetY={6}
+                          cornerRadius={3}
+                          fill={SELECTED_COLOR}
+                          stroke="#0F1510"
+                          strokeWidth={2}
+                        />
+                      </Group>
+                    )
+                  })
+                })()}
+              <Transformer
+                ref={transformerRef}
+                resizeEnabled={false}
+                rotateEnabled
+                rotationSnaps={ROTATION_SNAPS}
+                rotationSnapTolerance={6}
+                rotateAnchorOffset={22}
+                borderStroke={SELECTED_COLOR}
+                borderDash={[5, 4]}
+                anchorStroke={SELECTED_COLOR}
+                anchorFill="#0F1510"
+                anchorSize={14}
+                anchorCornerRadius={7}
+                padding={6}
+              />
+            </Layer>
+          )}
         </Stage>
       </div>
     </div>

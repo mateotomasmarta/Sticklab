@@ -61,6 +61,11 @@ export const useEditorStore = create((set, get) => ({
   tool: 'move',
   /** Elemento, zona o flecha del paso actual seleccionado (id), o null. */
   selectedId: null,
+  /**
+   * Vista previa: segundo de la animación que se está reproduciendo en la pizarra, o null si se
+   * está editando. Cualquier cambio, elegir un paso o una herramienta, o seleccionar la corta.
+   */
+  previewTime: null,
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
   load(exercise) {
@@ -78,7 +83,23 @@ export const useEditorStore = create((set, get) => ({
       stepIndex: 0,
       tool: 'move',
       selectedId: null,
+      previewTime: null,
     })
+  },
+
+  /** Empieza la vista previa desde el segundo `time` (sin selección y con "Mover"). */
+  startPreview(time) {
+    set({ previewTime: time, selectedId: null, tool: 'move' })
+  },
+
+  /** Avanza la vista previa (lo llama el bucle de reproducción en cada cuadro). */
+  setPreviewTime(time) {
+    if (get().previewTime !== null) set({ previewTime: time })
+  },
+
+  /** Termina la vista previa y vuelve a editar el paso `stepIndex` (el que se estaba viendo). */
+  stopPreview(stepIndex = get().stepIndex) {
+    set({ previewTime: null, stepIndex })
   },
 
   /** Pasa a editar otro paso (índice). Las flechas seleccionadas son de cada paso: se deseleccionan. */
@@ -94,6 +115,7 @@ export const useEditorStore = create((set, get) => ({
     set({
       stepIndex: clamped,
       selectedId: isArrow && !keep ? null : selectedId,
+      previewTime: null,
     })
   },
 
@@ -167,12 +189,12 @@ export const useEditorStore = create((set, get) => ({
 
   /** Elige herramienta. No entra en el historial. */
   setTool(tool) {
-    set({ tool })
+    set({ tool, previewTime: null })
   },
 
   /** Selecciona un elemento (o ninguno con null). */
   select(elementId) {
-    set({ selectedId: elementId })
+    set({ selectedId: elementId, previewTime: null })
   },
 
   /**
@@ -331,7 +353,7 @@ export const useEditorStore = create((set, get) => ({
   /** Empieza un cambio largo (arrastre): guarda cómo estaba antes. */
   beginChange() {
     const { sheet, animation } = get()
-    set({ pending: { sport: sheet.sport, animation } })
+    set({ pending: { sport: sheet.sport, animation }, previewTime: null })
   },
 
   /** Durante un cambio largo: actualiza la pizarra sin sumar al historial. */
@@ -364,6 +386,7 @@ export const useEditorStore = create((set, get) => ({
       sheet: { ...sheet, sport: previous.sport },
       animation: previous.animation,
       stepIndex: followStep(get(), previous.animation),
+      previewTime: null,
     })
   },
 
@@ -377,6 +400,7 @@ export const useEditorStore = create((set, get) => ({
       sheet: { ...sheet, sport: next.sport },
       animation: next.animation,
       stepIndex: followStep(get(), next.animation),
+      previewTime: null,
     })
   },
 
@@ -445,6 +469,7 @@ function record(set, get, changes) {
     ...changes,
     past: [...past, { sport: sheet.sport, animation }].slice(-HISTORY_LIMIT),
     future: [],
+    previewTime: null,
   })
 }
 

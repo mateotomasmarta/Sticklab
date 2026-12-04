@@ -23,6 +23,7 @@ import { SecondaryButton } from '../../../components/SecondaryButton'
 import { SegmentedControl } from '../../../components/SegmentedControl'
 import { MAX_STEPS } from '../animation'
 import { useEditorStore } from '../editorStore'
+import { frameAt, stepStartTime } from '../playback'
 import {
   StepInstructionField,
   StepNameField,
@@ -59,6 +60,14 @@ export function StepTimeline({
   const steps = useEditorStore((state) => state.animation.steps)
   const stepIndex = useEditorStore((state) => state.stepIndex)
   const trails = useEditorStore((state) => state.trails)
+  // Durante la vista previa, el paso que se está viendo.
+  const previewStep = useEditorStore((state) =>
+    state.previewTime === null
+      ? null
+      : frameAt(state.animation, state.previewTime).stepIndex,
+  )
+  const playing = previewStep !== null
+  const shownStep = playing ? previewStep : stepIndex
   const store = useEditorStore.getState
   const count = steps.length
   const full = count >= MAX_STEPS
@@ -199,8 +208,25 @@ export function StepTimeline({
       />
       <PlayButton
         size={compact ? 'sm' : 'md'}
-        disabled
-        title="Reproducir (próximamente)"
+        playing={playing}
+        disabled={count < 2}
+        title={
+          count < 2
+            ? 'Agregá un paso para ver la animación'
+            : playing
+              ? 'Pausar y volver a editar este paso'
+              : 'Ver la animación desde este paso'
+        }
+        onClick={() => {
+          const state = store()
+          if (playing) {
+            state.stopPreview(previewStep)
+            return
+          }
+          // Desde el paso actual; si es el último, desde el principio.
+          const from = stepIndex === count - 1 ? 0 : stepIndex
+          state.startPreview(stepStartTime(state.animation, from))
+        }}
       />
       <IconButton
         icon="skip_next"
@@ -212,7 +238,7 @@ export function StepTimeline({
       <span
         className={`ml-1 font-mono whitespace-nowrap text-dark-on-surface tabular-nums ${compact ? 'text-mono-sm' : 'text-mono-md'}`}
       >
-        Paso {stepIndex + 1} / {count}
+        Paso {shownStep + 1} / {count}
       </span>
       {!compact && (
         <div className="ml-2 flex items-center gap-2">
@@ -288,7 +314,7 @@ export function StepTimeline({
               key={step.id}
               step={step}
               index={index}
-              current={index === stepIndex}
+              current={index === shownStep}
             />
           ))}
         </ol>

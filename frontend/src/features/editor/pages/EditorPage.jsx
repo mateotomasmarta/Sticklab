@@ -20,6 +20,8 @@ import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFie
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
 import { Board } from '../board/Board'
 import { renderThumbnail } from '../board/thumbnail'
+import { PreviewInstruction } from '../components/PreviewInstruction'
+import { usePreviewLoop } from '../usePreviewLoop'
 import { SelectionBar } from '../components/SelectionBar'
 import {
   StepInstructionField,
@@ -114,6 +116,7 @@ function ExerciseEditor({ exercise }) {
   const [toolsOpen, setToolsOpen] = useState(true)
   const save = useSaveExercise()
 
+  usePreviewLoop()
   const savedId = useEditorStore((state) => state.exerciseId)
   const animation = useEditorStore((state) => state.animation)
   const changing = useEditorStore((state) => state.pending !== null)
@@ -484,6 +487,7 @@ function ExerciseEditor({ exercise }) {
           <div className="relative min-h-0 w-full flex-1">
             <Board sport={sheet.sport} ref={boardRef} />
             <SelectionBar />
+            <PreviewInstruction />
             {boardEmpty && (
               <button
                 type="button"

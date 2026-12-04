@@ -11,6 +11,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **0.4** Esqueleto del frontend: Vite 8 + React 19 + TS, Tailwind v4, React Router, npm + Node 24, Oxlint + Prettier, servicio en Docker Compose
 - [x] **0.5** Tokens del design system en Tailwind v4 (`@theme` con los mismos nombres que Stitch), plugin `forms`, fuentes con Fontsource e íconos Material Symbols desde Google Fonts; diseños de Stitch en `docs/diseno/`
 - [x] **0.6** Layout general: barra lateral de 240px desde 1024px y barra inferior debajo; Perfil abre menú con nombre, email y Cerrar sesión; rutas en español; carpetas por funcionalidad (usuario de ejemplo hasta la 1.3)
+- [x] **0.7** Sin Docker para desarrollar (4/12): `npm run dev` en la raíz levanta backend y frontend; base en el PostgreSQL 17 de la PC. Queda `backend/Dockerfile` para el deploy
 
 ## Fase 1 · Cuentas (login de punta a punta)
 - [x] **1.1** Backend: entidad `User`, registro (abierto, queda logueado), login, BCrypt, JWT HS256 de 7 días en header Authorization (OAuth2 Resource Server), `GET /api/users/me`
@@ -41,7 +42,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.11** Vista del editor en celular: herramientas en una fila que se desliza (como Stitch) para que la pizarra tenga lugar; celular acostado con barra en una fila, columna de herramientas a la izquierda y línea de tiempo en una fila
 
 ## Fase 4 · Reproductor
-- [ ] **4.1** Motor de interpolación compartido (editor, reproductor, export) 🔸 easing
+- [x] **4.1** Motor de interpolación compartido (`playback.js`): arranque y frenada suaves, curvas por `via`, flechas que anuncian y se desvanecen, textos al llegar; vista previa con Reproducir en la pizarra del editor
 - [ ] **4.2** Modo video: play/pausa, barra de progreso, 0.5x–2x, bucle
 - [ ] **4.3** Modo paso a paso, cambio de modo sin perder posición, "Paso 3 de 7"
 - [ ] **4.4** Vistas desktop, tablet horizontal y celular
@@ -57,6 +58,6 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [ ] **6.3** PDF/imagen con un dibujo por paso 🔸 diseño de la hoja (sin diseño en Stitch)
 
 ## Fase 7 · Despliegue
-- [ ] **7.1** Servicios y variables de entorno 🔸 Vercel/Netlify, Render/Koyeb, Neon/Supabase
+- [ ] **7.1** Servicios y variables de entorno 🔸 Vercel/Netlify, Render/Koyeb; base en Neon (decidido)
 - [ ] **7.2** Revisar `ddl-auto=update` (¿sumar migraciones?) y CORS final
 - [ ] **7.3** Tests y CI 🔸 qué cubrir, GitHub Actions
