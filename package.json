@@ -1,0 +1,13 @@
+{
+  "name": "sticklab",
+  "private": true,
+  "description": "Levanta el backend y el frontend juntos para desarrollar: npm run dev",
+  "scripts": {
+    "dev": "concurrently --names back,front --prefix-colors blue,green --kill-others-on-fail \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "cd backend && .\\mvnw.cmd spring-boot:run",
+    "dev:frontend": "npm --prefix frontend run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

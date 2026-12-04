@@ -11,26 +11,32 @@ frontend/   App en React + JavaScript + Vite + Tailwind v4
 
 ## Cómo levantarlo
 
-Requisito: Docker Desktop abierto.
+Requisitos: Node 24, Java 21 o más nuevo y PostgreSQL 17 corriendo en `localhost:5432` con la base y el usuario `sticklab` (contraseña `sticklab`, solo desarrollo).
+
+La primera vez:
 
 ```
-docker compose watch
+npm install
+npm install --prefix frontend
 ```
 
-Levanta Postgres 17, el backend y el frontend. El backend se reconstruye con cada cambio en `backend/src` o `backend/pom.xml`; los cambios en `frontend/src` se ven al instante en el navegador.
+Después, desde la raíz:
+
+```
+npm run dev
+```
+
+Levanta el backend y el frontend juntos en la misma terminal (los mensajes de cada uno salen con `back` o `front` adelante). Los cambios en `frontend/src` se ven al instante; los del backend necesitan frenar (`Ctrl+C`) y volver a correr `npm run dev`.
 
 - Frontend: http://localhost:5173
 - Backend: http://localhost:8080 — salud en http://localhost:8080/actuator/health
-- Postgres: `localhost:5432` (base, usuario y contraseña `sticklab`, solo desarrollo)
-
-Para frenar: `Ctrl+C` (no cerrar la terminal de golpe) y luego `docker compose down` (los datos quedan en el volumen `db-data`; `docker compose down -v` los borra).
 
 ## Documentación
 
 - [CLAUDE.md](CLAUDE.md): especificación, stack y forma de trabajo
 - [TAREAS.md](TAREAS.md): plan de tareas y avance
 
-## Frontend sin Docker
+## Comandos del frontend
 
 ```
 cd frontend

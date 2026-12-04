@@ -1,7 +1,5 @@
 # Perfil de desarrollo local.
-# Apunta al Postgres de Docker Compose expuesto en localhost:5432.
-# Dentro de Compose, el servicio backend lo sobreescribe con
-# SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/sticklab.
+# Apunta al PostgreSQL 17 instalado en la PC (localhost:5432), con base y usuario `sticklab`.
 # Credenciales solo para desarrollo local.
 spring:
   datasource:

@@ -6,12 +6,12 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    // Escucha en todas las interfaces para poder entrar desde Docker.
+    // Escucha en todas las interfaces: se puede entrar desde el celular en la misma red.
     host: true,
     port: 5173,
     strictPort: true,
     // En desarrollo el front llama a /api y Vite lo reenvía al backend (sin CORS).
-    // En Docker Compose el destino es http://backend:8080 (VITE_PROXY_TARGET); fuera de Docker, localhost.
+    // El destino se puede cambiar con VITE_PROXY_TARGET.
     proxy: { '/api': process.env.VITE_PROXY_TARGET ?? 'http://localhost:8080' },
   },
 })
