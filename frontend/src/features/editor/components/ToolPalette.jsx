@@ -14,9 +14,12 @@ const DRAG_DISTANCE = 6
  * - Arrastrar una herramienta hasta la cancha agrega el elemento donde se suelta.
  * - Las flechas (pase, conducción, desplazamiento, tiro) se eligen y se dibujan arrastrando en la cancha.
  * `boardRef`: la pizarra (para pasar el punto donde se suelta a metros).
- * `compact`: versión del cajón de celular (4 columnas, botones más bajos).
+ * `layout`:
+ * - 'grid' (PC): grilla de dos columnas con nombres y una sección de flechas.
+ * - 'row' (celular parado): una fila que se desliza de costado; los colores quedan fijos a la derecha.
+ * - 'column' (celular acostado): una columna angosta de íconos que se desliza; colores abajo.
  */
-export function ToolPalette({ boardRef, compact = false }) {
+export function ToolPalette({ boardRef, layout = 'grid' }) {
   const tool = useEditorStore((state) => state.tool)
   const teams = useEditorStore((state) => state.animation.teams)
   const [ghost, setGhost] = useState(null)
@@ -67,49 +70,65 @@ export function ToolPalette({ boardRef, compact = false }) {
     useEditorStore.getState().setTool(toolKey)
   }
 
-  return (
-    <div className="flex flex-col gap-gutter-sm">
-      <div
-        className={`grid gap-gutter-sm ${compact ? 'grid-cols-4' : 'grid-cols-2'}`}
-      >
-        {Object.entries(TOOLS).map(([toolKey, item]) => (
-          <button
-            key={toolKey}
-            type="button"
-            aria-pressed={tool === toolKey}
-            onClick={() => onClick(toolKey)}
-            onPointerDown={(event) => onPointerDown(event, toolKey)}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => {
-              drag.current = null
-              setGhost(null)
-            }}
-            className={`flex touch-none items-center rounded-md border font-label text-dark-on-surface transition-colors duration-state-change select-none focus-visible:outline-2 focus-visible:outline-dark-primary ${
-              compact
-                ? 'min-h-11 flex-col justify-center gap-0.5 px-1 py-1.5 text-label-sm'
-                : 'min-h-12 gap-2 px-2.5 py-2 text-label-md'
-            } ${
-              tool === toolKey
-                ? 'border-verde-cesped bg-dark-surface-container-high'
-                : 'border-dark-outline-variant hover:bg-dark-surface-container-high'
-            }`}
-          >
-            <ToolIcon toolKey={toolKey} teams={teams} />
-            <span className="truncate">{item.label}</span>
-          </button>
-        ))}
-      </div>
+  const toolProps = (toolKey) => ({
+    type: 'button',
+    'aria-pressed': tool === toolKey,
+    onClick: () => onClick(toolKey),
+    onPointerDown: (event) => onPointerDown(event, toolKey),
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel: () => {
+      drag.current = null
+      setGhost(null)
+    },
+  })
+  const pressed = (active) =>
+    active
+      ? 'border-verde-cesped bg-dark-surface-container-high'
+      : 'border-dark-outline-variant hover:bg-dark-surface-container-high'
+  const base =
+    'flex items-center rounded-md border font-label text-dark-on-surface transition-colors duration-state-change select-none focus-visible:outline-2 focus-visible:outline-dark-primary'
 
-      <div className="flex flex-col gap-gutter-sm">
-        {!compact && (
-          <span className="font-label text-label-md text-dark-on-surface-variant">
-            Flechas
-          </span>
-        )}
+  const ghostIcon = ghost && (
+    <div
+      className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 opacity-80"
+      style={{ left: ghost.x, top: ghost.y }}
+      aria-hidden="true"
+    >
+      <ToolIcon toolKey={ghost.toolKey} teams={teams} large />
+    </div>
+  )
+
+  if (layout !== 'grid') {
+    const row = layout === 'row'
+    // En la fila, el dedo desliza de costado (y arrastra hacia la cancha, arriba);
+    // en la columna, desliza hacia arriba y abajo (y arrastra hacia la derecha).
+    const button = row
+      ? `${base} min-h-14 w-[4.5rem] shrink-0 touch-pan-x flex-col justify-center gap-1 px-1 py-1.5 text-label-sm`
+      : `${base} h-12 w-12 shrink-0 touch-pan-y justify-center`
+    const divider = row
+      ? 'mx-0.5 w-px shrink-0 self-stretch bg-dark-outline-variant'
+      : 'my-0.5 h-px w-8 shrink-0 self-center bg-dark-outline-variant'
+    return (
+      <div
+        className={`flex min-h-0 gap-2 ${row ? 'items-center' : 'h-full flex-col'}`}
+      >
         <div
-          className={`grid gap-gutter-sm ${compact ? 'grid-cols-4' : 'grid-cols-1'}`}
+          className={`flex min-h-0 min-w-0 flex-1 gap-1.5 ${row ? 'overflow-x-auto pb-1' : 'flex-col items-center overflow-y-auto'}`}
         >
+          {Object.entries(TOOLS).map(([toolKey, item]) => (
+            <button
+              key={toolKey}
+              {...toolProps(toolKey)}
+              aria-label={item.label}
+              title={item.label}
+              className={`${button} ${pressed(tool === toolKey)}`}
+            >
+              <ToolIcon toolKey={toolKey} teams={teams} />
+              {row && <span className="max-w-full truncate">{item.label}</span>}
+            </button>
+          ))}
+          <span className={divider} aria-hidden="true" />
           {Object.entries(ARROW_TOOLS).map(([kind, item]) => (
             <button
               key={kind}
@@ -118,19 +137,67 @@ export function ToolPalette({ boardRef, compact = false }) {
               aria-label={item.full ?? item.label}
               title={item.full ?? item.label}
               onClick={() => useEditorStore.getState().setTool(kind)}
-              className={`flex items-center rounded-md border font-label text-dark-on-surface transition-colors duration-state-change select-none focus-visible:outline-2 focus-visible:outline-dark-primary ${
-                compact
-                  ? 'min-h-11 flex-col justify-center gap-1 px-1 py-1.5 text-label-sm'
-                  : 'min-h-11 justify-between gap-2 px-3 py-2 text-label-md'
-              } ${
-                tool === kind
-                  ? 'border-verde-cesped bg-dark-surface-container-high'
-                  : 'border-dark-outline-variant hover:bg-dark-surface-container-high'
-              }`}
+              className={`${button} ${pressed(tool === kind)}`}
             >
-              {!compact && <span className="truncate">{item.label}</span>}
+              <ArrowIcon kind={kind} className={row ? 'w-12' : 'w-9'} />
+              {row && <span className="max-w-full truncate">{item.short}</span>}
+            </button>
+          ))}
+        </div>
+        <div
+          className={`flex shrink-0 gap-1.5 ${row ? 'flex-col' : 'flex-col items-center'}`}
+        >
+          {TEAMS.map((team) => (
+            <TeamColorPicker
+              key={team}
+              team={team}
+              color={teams[team].color}
+              small={row}
+              menuClassName={
+                row
+                  ? 'bottom-full right-0 mb-1 w-44'
+                  : 'bottom-0 left-full ml-1 w-44'
+              }
+            />
+          ))}
+        </div>
+        {ghostIcon}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-gutter-sm">
+      <div className="grid grid-cols-2 gap-gutter-sm">
+        {Object.entries(TOOLS).map(([toolKey, item]) => (
+          <button
+            key={toolKey}
+            {...toolProps(toolKey)}
+            className={`${base} min-h-12 touch-none gap-2 px-2.5 py-2 text-label-md ${pressed(tool === toolKey)}`}
+          >
+            <ToolIcon toolKey={toolKey} teams={teams} />
+            <span className="truncate">{item.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-gutter-sm">
+        <span className="font-label text-label-md text-dark-on-surface-variant">
+          Flechas
+        </span>
+        <div className="grid grid-cols-1 gap-gutter-sm">
+          {Object.entries(ARROW_TOOLS).map(([kind, item]) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={tool === kind}
+              aria-label={item.full ?? item.label}
+              title={item.full ?? item.label}
+              onClick={() => useEditorStore.getState().setTool(kind)}
+              className={`${base} min-h-11 justify-between gap-2 px-3 py-2 text-label-md ${pressed(tool === kind)}`}
+            >
+              <span className="truncate">{item.label}</span>
               <ArrowIcon kind={kind} />
-              {compact && <span className="truncate">{item.short}</span>}
             </button>
           ))}
         </div>
@@ -145,15 +212,7 @@ export function ToolPalette({ boardRef, compact = false }) {
         ))}
       </div>
 
-      {ghost && (
-        <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 opacity-80"
-          style={{ left: ghost.x, top: ghost.y }}
-          aria-hidden="true"
-        >
-          <ToolIcon toolKey={ghost.toolKey} teams={teams} large />
-        </div>
-      )}
+      {ghostIcon}
     </div>
   )
 }
@@ -192,7 +251,7 @@ function ToolIcon({ toolKey, teams, large = false }) {
 }
 
 /** Dibujito del trazo de cada flecha (como en Stitch). */
-function ArrowIcon({ kind }) {
+function ArrowIcon({ kind, className = 'w-12' }) {
   const head = (color, width = 2) => (
     <path
       d="M38 2 L44 6 L38 10"
@@ -205,7 +264,7 @@ function ArrowIcon({ kind }) {
   return (
     <svg
       viewBox="0 0 48 12"
-      className="h-3 w-12 shrink-0"
+      className={`h-3 shrink-0 ${className}`}
       fill="none"
       aria-hidden="true"
     >
@@ -250,16 +309,21 @@ function ArrowIcon({ kind }) {
 }
 
 /** Circulito con el color de un equipo que abre la paleta. */
-function TeamColorPicker({ team, color }) {
+function TeamColorPicker({
+  team,
+  color,
+  menuClassName = 'bottom-full left-0 mb-1 w-44',
+  small = false,
+}) {
   return (
     <Menu
-      menuClassName="bottom-full left-0 mb-1 w-44"
+      menuClassName={menuClassName}
       renderTrigger={({ toggle, triggerProps }) => (
         <button
           type="button"
           onClick={toggle}
           aria-label={`Color del Equipo ${team}: ${TEAM_COLORS[color].label}`}
-          className="flex min-h-9 items-center gap-1.5 rounded-full border border-dark-outline-variant px-2 font-label text-label-sm text-dark-on-surface hover:bg-dark-surface-container-high"
+          className={`flex items-center gap-1.5 rounded-full border border-dark-outline-variant px-2 font-label text-label-sm text-dark-on-surface hover:bg-dark-surface-container-high ${small ? 'min-h-7' : 'min-h-9'}`}
           {...triggerProps}
         >
           <span

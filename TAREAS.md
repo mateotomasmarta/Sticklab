@@ -38,7 +38,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.8** Trayectorias de jugadores, arqueros y bocha: rectas con curva opcional (manija en la mitad, se guarda `via` en la posición y la sigue la animación), selector Ocultas / Este paso (con fantasma) / Todo el recorrido
 - [x] **3.9** Plantillas: formaciones y armados de ejercicio fijos en el código (`templates.js`), con botón Plantillas, vista previa y Reemplazar/Agregar
 - [x] **3.10** Guardado manual (botón y Ctrl+S) y automático 2 s después del último cambio en ejercicios ya creados; miniatura PNG 320×170 del paso 1 dibujada en una pizarra aparte en cada guardado
-- [ ] **3.11** Vista del editor en celular
+- [x] **3.11** Vista del editor en celular: herramientas en una fila que se desliza (como Stitch) para que la pizarra tenga lugar; celular acostado con barra en una fila, columna de herramientas a la izquierda y línea de tiempo en una fila
 
 ## Fase 4 · Reproductor
 - [ ] **4.1** Motor de interpolación compartido (editor, reproductor, export) 🔸 easing

@@ -48,8 +48,14 @@ const stepName = (steps, id) => {
  * la fila de pasos (tocar uno lo edita; se reordenan arrastrando) y los ajustes del paso actual.
  * Reproducir se habilita en la Fase 4.
  * `compact` (celular): sin ajustes a la vista; el menú ⋮ abre `onOpenSettings`.
+ * `dense` (celular acostado): además, controles y pasos en una sola fila.
  */
-export function StepTimeline({ compact = false, onOpenSettings }) {
+export function StepTimeline({
+  compact: compactProp = false,
+  dense = false,
+  onOpenSettings,
+}) {
+  const compact = compactProp || dense
   const steps = useEditorStore((state) => state.animation.steps)
   const stepIndex = useEditorStore((state) => state.stepIndex)
   const trails = useEditorStore((state) => state.trails)
@@ -109,7 +115,13 @@ export function StepTimeline({ compact = false, onOpenSettings }) {
 
   const stepMenu = (
     <Menu
-      menuClassName={`right-0 ${compact ? 'top-full mt-1 w-64' : 'bottom-full mb-1 w-56'}`}
+      menuClassName={`right-0 ${
+        dense
+          ? 'bottom-full mb-1 max-h-[calc(100dvh-5rem)] w-64 overflow-y-auto'
+          : compact
+            ? 'top-full mt-1 w-64'
+            : 'bottom-full mb-1 w-56'
+      }`}
       renderTrigger={({ toggle, triggerProps }) => (
         <GhostIconButton
           icon="more_vert"
@@ -174,6 +186,128 @@ export function StepTimeline({ compact = false, onOpenSettings }) {
     </Menu>
   )
 
+  const controls = (
+    <div
+      className={`flex items-center ${compact ? 'gap-1' : 'flex-wrap gap-2'}`}
+    >
+      <IconButton
+        icon="skip_previous"
+        label="Paso anterior"
+        size={compact ? 'sm' : 'md'}
+        disabled={stepIndex === 0}
+        onClick={() => store().setStepIndex(stepIndex - 1)}
+      />
+      <PlayButton
+        size={compact ? 'sm' : 'md'}
+        disabled
+        title="Reproducir (próximamente)"
+      />
+      <IconButton
+        icon="skip_next"
+        label="Paso siguiente"
+        size={compact ? 'sm' : 'md'}
+        disabled={stepIndex === count - 1}
+        onClick={() => store().setStepIndex(stepIndex + 1)}
+      />
+      <span
+        className={`ml-1 font-mono whitespace-nowrap text-dark-on-surface tabular-nums ${compact ? 'text-mono-sm' : 'text-mono-md'}`}
+      >
+        Paso {stepIndex + 1} / {count}
+      </span>
+      {!compact && (
+        <div className="ml-2 flex items-center gap-2">
+          <span className="font-label text-label-md text-dark-on-surface-variant">
+            Trayectorias
+          </span>
+          <SegmentedControl
+            label="Trayectorias"
+            size="sm"
+            options={TRAIL_OPTIONS}
+            value={trails}
+            onChange={(value) => store().setTrails(value)}
+          />
+        </div>
+      )}
+    </div>
+  )
+
+  const actions = (
+    <div
+      className={`flex items-center ${compact ? 'gap-1' : 'flex-wrap gap-2'}`}
+    >
+      {!compact && (
+        <>
+          <StepSpeedField />
+          <StepPauseField />
+        </>
+      )}
+      {compact ? (
+        <IconButton
+          icon="add"
+          label="Agregar paso"
+          size="sm"
+          disabled={full}
+          onClick={() => store().addStep()}
+        />
+      ) : (
+        <SecondaryButton
+          size="sm"
+          icon="add"
+          disabled={full}
+          title={
+            full
+              ? `Hasta ${MAX_STEPS} pasos`
+              : 'Agregar un paso después de este'
+          }
+          onClick={() => store().addStep()}
+        >
+          Paso
+        </SecondaryButton>
+      )}
+      {stepMenu}
+    </div>
+  )
+
+  const cards = (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      accessibility={accessibility}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={steps.map((step) => step.id)}
+        strategy={horizontalListSortingStrategy}
+      >
+        <ol
+          ref={rowRef}
+          className="flex items-center gap-gutter-sm overflow-x-auto pb-1"
+        >
+          {steps.map((step, index) => (
+            <StepCard
+              key={step.id}
+              step={step}
+              index={index}
+              current={index === stepIndex}
+            />
+          ))}
+        </ol>
+      </SortableContext>
+    </DndContext>
+  )
+
+  if (dense)
+    return (
+      <section
+        aria-label="Pasos del ejercicio"
+        className="flex items-center gap-2 rounded-md border border-dark-outline-variant bg-dark-surface-container p-1.5"
+      >
+        {controls}
+        <div className="min-w-0 flex-1">{cards}</div>
+        {actions}
+      </section>
+    )
+
   return (
     <section
       aria-label="Pasos del ejercicio"
@@ -184,110 +318,11 @@ export function StepTimeline({ compact = false, onOpenSettings }) {
       <div
         className={`flex items-center justify-between gap-gutter-sm ${compact ? '' : 'flex-wrap'}`}
       >
-        <div
-          className={`flex items-center ${compact ? 'gap-1' : 'flex-wrap gap-2'}`}
-        >
-          <IconButton
-            icon="skip_previous"
-            label="Paso anterior"
-            size={compact ? 'sm' : 'md'}
-            disabled={stepIndex === 0}
-            onClick={() => store().setStepIndex(stepIndex - 1)}
-          />
-          <PlayButton
-            size={compact ? 'sm' : 'md'}
-            disabled
-            title="Reproducir (próximamente)"
-          />
-          <IconButton
-            icon="skip_next"
-            label="Paso siguiente"
-            size={compact ? 'sm' : 'md'}
-            disabled={stepIndex === count - 1}
-            onClick={() => store().setStepIndex(stepIndex + 1)}
-          />
-          <span
-            className={`ml-1 font-mono whitespace-nowrap text-dark-on-surface tabular-nums ${compact ? 'text-mono-sm' : 'text-mono-md'}`}
-          >
-            Paso {stepIndex + 1} / {count}
-          </span>
-          {!compact && (
-            <div className="ml-2 flex items-center gap-2">
-              <span className="font-label text-label-md text-dark-on-surface-variant">
-                Trayectorias
-              </span>
-              <SegmentedControl
-                label="Trayectorias"
-                size="sm"
-                options={TRAIL_OPTIONS}
-                value={trails}
-                onChange={(value) => store().setTrails(value)}
-              />
-            </div>
-          )}
-        </div>
-
-        <div
-          className={`flex items-center ${compact ? 'gap-1' : 'flex-wrap gap-2'}`}
-        >
-          {!compact && (
-            <>
-              <StepSpeedField />
-              <StepPauseField />
-            </>
-          )}
-          {compact ? (
-            <IconButton
-              icon="add"
-              label="Agregar paso"
-              size="sm"
-              disabled={full}
-              onClick={() => store().addStep()}
-            />
-          ) : (
-            <SecondaryButton
-              size="sm"
-              icon="add"
-              disabled={full}
-              title={
-                full
-                  ? `Hasta ${MAX_STEPS} pasos`
-                  : 'Agregar un paso después de este'
-              }
-              onClick={() => store().addStep()}
-            >
-              Paso
-            </SecondaryButton>
-          )}
-          {stepMenu}
-        </div>
+        {controls}
+        {actions}
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        accessibility={accessibility}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext
-          items={steps.map((step) => step.id)}
-          strategy={horizontalListSortingStrategy}
-        >
-          <ol
-            ref={rowRef}
-            className="flex items-center gap-gutter-sm overflow-x-auto pb-1"
-          >
-            {steps.map((step, index) => (
-              <StepCard
-                key={step.id}
-                step={step}
-                index={index}
-                current={index === stepIndex}
-              />
-            ))}
-          </ol>
-        </SortableContext>
-      </DndContext>
+      {cards}
 
       {!compact && (
         <div className="flex flex-wrap items-end gap-gutter-sm">

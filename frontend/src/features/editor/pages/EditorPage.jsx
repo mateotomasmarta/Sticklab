@@ -80,6 +80,10 @@ function ExerciseEditor({ exercise }) {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  // Celular acostado: barra en una fila y herramientas en una columna a la izquierda.
+  const isLandscape =
+    useMediaQuery('(orientation: landscape) and (max-height: 500px)') &&
+    !isDesktop
 
   // Al abrir el editor, el store arranca con este ejercicio (y el historial vacío).
   // En un efecto de layout: corre antes de que se vea la pantalla, sin cambiar el store en pleno render.
@@ -378,8 +382,39 @@ function ExerciseEditor({ exercise }) {
         </div>
       </header>
 
+      {/* Barra de arriba en celular acostado: una fila, con íconos */}
+      {isLandscape && (
+        <header className="flex items-center gap-2 border-b border-dark-outline-variant bg-dark-surface-container-low px-3 py-1.5 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]">
+          <IconButton
+            to="/biblioteca"
+            icon="arrow_back"
+            label="Volver a la biblioteca"
+            className="shrink-0"
+          />
+          <h1 className="min-w-0 flex-1 truncate font-title text-title-md">
+            {title}
+          </h1>
+          <IconButton
+            icon="assignment"
+            label="Ficha técnica"
+            title="Ficha técnica"
+            onClick={openSheet}
+          />
+          <IconButton
+            icon="dashboard_customize"
+            label="Plantillas"
+            title="Plantillas"
+            onClick={() => openPanel('plantillas')}
+          />
+          {undoButtons}
+          {saveButton}
+        </header>
+      )}
+
       {/* Barra de arriba en celular y tablet: dos filas */}
-      <header className="flex flex-col gap-2.5 border-b border-dark-outline-variant bg-dark-surface-container-low px-3 py-2.5 lg:hidden">
+      <header
+        className={`flex-col gap-2.5 border-b border-dark-outline-variant bg-dark-surface-container-low px-3 py-2.5 lg:hidden ${isLandscape ? 'hidden' : 'flex'}`}
+      >
         <div className="flex items-center justify-between gap-2">
           <IconButton
             to="/biblioteca"
@@ -432,8 +467,20 @@ function ExerciseEditor({ exercise }) {
           {isDesktop && <ToolPalette boardRef={boardRef} />}
         </aside>
 
+        {/* Herramientas en celular acostado: columna de íconos */}
+        {isLandscape && (
+          <aside
+            aria-label="Herramientas de pizarra"
+            className="flex w-[4.5rem] shrink-0 flex-col border-r border-dark-outline-variant bg-dark-surface-container-low py-2 pl-[env(safe-area-inset-left)]"
+          >
+            <ToolPalette boardRef={boardRef} layout="column" />
+          </aside>
+        )}
+
         {/* Pizarra */}
-        <main className="flex min-w-0 flex-1 flex-col gap-gutter-sm p-gutter-sm sm:p-gutter-md">
+        <main
+          className={`flex min-w-0 flex-1 flex-col ${isLandscape ? 'gap-1.5 p-1.5 pr-[max(0.375rem,env(safe-area-inset-right))]' : 'gap-gutter-sm p-gutter-sm sm:p-gutter-md'}`}
+        >
           <div className="relative min-h-0 w-full flex-1">
             <Board sport={sheet.sport} ref={boardRef} />
             <SelectionBar />
@@ -450,6 +497,7 @@ function ExerciseEditor({ exercise }) {
           </div>
           <StepTimeline
             compact={!isDesktop}
+            dense={isLandscape}
             onOpenSettings={() => openPanel('paso')}
           />
         </main>
@@ -474,7 +522,7 @@ function ExerciseEditor({ exercise }) {
       </div>
 
       {/* Herramientas en celular y tablet: cajón abajo, como en Stitch */}
-      {!isDesktop && (
+      {!isDesktop && !isLandscape && (
         <div className="border-t border-dark-outline-variant bg-dark-surface-container-low px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-dark-on-surface-variant">
@@ -495,7 +543,7 @@ function ExerciseEditor({ exercise }) {
           </div>
           {toolsOpen && (
             <div className="pt-2">
-              <ToolPalette boardRef={boardRef} compact />
+              <ToolPalette boardRef={boardRef} layout="row" />
             </div>
           )}
         </div>

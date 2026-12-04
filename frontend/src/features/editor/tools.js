@@ -37,7 +37,7 @@ export const ROTATABLE = new Set(['hurdle', 'miniGoal', 'text'])
  */
 export const ARROW_TOOLS = {
   pass: { label: 'Pase', short: 'Pase' },
-  dribble: { label: 'Conducción', short: 'Conducción' },
+  dribble: { label: 'Conducción', short: 'Conduc.' },
   run: {
     label: 'Desplazamiento',
     full: 'Desplazamiento sin bocha',
