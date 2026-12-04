@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { Callout } from '../../../components/Callout'
 import { Icon } from '../../../components/Icon'
@@ -9,7 +9,9 @@ import { frameAt } from '../../editor/playback'
 import { useExercise } from '../../exercises/api'
 import { SPORTS } from '../../exercises/labels'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
+import { useWakeLock } from '../../../lib/useWakeLock'
 import { PlayerBoard } from '../components/PlayerBoard'
+import { PresentationView } from '../components/PresentationView'
 import { StepControls } from '../components/StepControls'
 import { VideoControls } from '../components/VideoControls'
 import { usePlayback } from '../usePlayback'
@@ -65,6 +67,10 @@ function Player({ exercise }) {
     useMediaQuery('(orientation: landscape) and (max-height: 500px)') &&
     !isDesktop
   const counter = `Paso ${frame.stepIndex + 1} de ${animation.steps.length}`
+  const [presenting, setPresenting] = useState(false)
+  /** Si la presentación pudo poner el navegador en pantalla completa (en iPhone no se puede). */
+  const usedFullscreen = useRef(false)
+  useWakeLock(presenting)
 
   /** Paso a paso: va directo al paso, quieto (en el momento en que se llega). */
   function goToStep(index) {
@@ -93,11 +99,73 @@ function Player({ exercise }) {
     setSearchParams(params, { replace: true, state: location.state })
   }
 
+  /**
+   * Modo presentación: en el mismo paso y momento, pidiendo pantalla completa al navegador.
+   * Si no se puede (iPhone), ocupa toda la ventana igual.
+   */
+  function startPresentation() {
+    setPresenting(true)
+    const root = document.documentElement
+    usedFullscreen.current = false
+    root
+      .requestFullscreen?.({ navigationUI: 'hide' })
+      .then(() => (usedFullscreen.current = true))
+      .catch(() => {})
+  }
+
+  function stopPresentation() {
+    setPresenting(false)
+    usedFullscreen.current = false
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }
+
+  // Salir de pantalla completa con Escape (lo maneja el navegador) también cierra la presentación.
+  useEffect(() => {
+    function handleChange() {
+      if (!document.fullscreenElement && usedFullscreen.current) {
+        usedFullscreen.current = false
+        setPresenting(false)
+      }
+    }
+    document.addEventListener('fullscreenchange', handleChange)
+    return () => document.removeEventListener('fullscreenchange', handleChange)
+  }, [])
+
+  /** Presentación: salta al paso anterior (al que se dejó, si iba a mitad de un movimiento). */
+  function presentPrevious() {
+    goToStep(Math.max(frame.stepIndex - 1, 0))
+  }
+
+  /**
+   * Presentación: anima hasta el próximo paso y se frena (si ya iba en camino, termina ese
+   * movimiento). En el último paso, vuelve al primero.
+   */
+  function presentNext() {
+    if (frame.moving) {
+      playback.playRange(playback.time, timings[frame.stepIndex].arrive)
+      return
+    }
+    const next = frame.stepIndex + 1
+    if (next >= timings.length) goToStep(0)
+    else playback.playRange(timings[next].start, timings[next].arrive)
+  }
+
   // Teclado (salvo en un botón o campo): en video, espacio reproduce o pausa; en paso a paso,
-  // las flechas van al paso anterior o siguiente y espacio muestra el movimiento.
+  // las flechas van al paso anterior o siguiente y espacio muestra el movimiento. En la
+  // presentación: flechas como sus botones, espacio reproduce o pausa y Escape sale.
   const keyRef = useRef(null)
   useEffect(() => {
     keyRef.current = (event) => {
+      if (presenting) {
+        if (event.key === 'Escape') stopPresentation()
+        else if (event.key === 'ArrowRight') presentNext()
+        else if (event.key === 'ArrowLeft') presentPrevious()
+        else if (event.key === ' ' && !event.target.closest('button'))
+          playback.toggle()
+        else return
+        event.preventDefault()
+        return
+      }
       if (event.target.closest('button, input, select, textarea, a')) return
       if (mode === 'video' && event.key === ' ') playback.toggle()
       else if (mode === 'steps' && event.key === ' ') showMovement()
@@ -166,6 +234,33 @@ function Player({ exercise }) {
       />
     )
 
+  const fullscreenButton = (
+    <IconButton
+      icon="fullscreen"
+      label="Pantalla completa"
+      title="Modo presentación: pantalla completa"
+      size="lg"
+      onClick={startPresentation}
+      className="shrink-0"
+    />
+  )
+
+  if (presenting)
+    return (
+      <PresentationView
+        title={exercise.title}
+        animation={animation}
+        sport={exercise.sport}
+        frame={frame}
+        playing={playback.playing}
+        onPrevious={presentPrevious}
+        onTogglePlay={playback.toggle}
+        onNext={presentNext}
+        onExit={stopPresentation}
+        landscape={isLandscape}
+      />
+    )
+
   // Celular acostado: la cancha a todo el alto y un panel a la derecha con todo lo demás.
   if (isLandscape)
     return (
@@ -185,7 +280,7 @@ function Player({ exercise }) {
               size="lg"
               className="shrink-0"
             />
-            <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col">
               <h1 className="truncate font-headline text-title-md">
                 {exercise.title}
               </h1>
@@ -193,6 +288,7 @@ function Player({ exercise }) {
                 {SPORTS[exercise.sport]} · {counter}
               </span>
             </div>
+            {fullscreenButton}
           </div>
           <ModeTabs mode={mode} onChange={changeMode} />
           {controls}
@@ -236,6 +332,7 @@ function Player({ exercise }) {
             {counter}
           </span>
           <ModeTabs mode={mode} onChange={changeMode} />
+          {fullscreenButton}
         </div>
       </header>
 

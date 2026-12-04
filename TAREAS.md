@@ -46,7 +46,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **4.2** Modo video: play/pausa, barra de progreso, 0.5x–2x, bucle (reproductor en `/ejercicios/:id/ver`, con Ver desde la biblioteca y el editor)
 - [x] **4.3** Modo paso a paso, cambio de modo sin perder posición, "Paso 3 de 7" (salta de paso en paso, con "Ver movimiento" para animar la llegada)
 - [x] **4.4** Vistas desktop, tablet horizontal y celular (compacto como Stitch tablet debajo de `lg`; celular acostado con la cancha a todo el alto y un panel a la derecha)
-- [ ] **4.5** Modo presentación a pantalla completa (desktop + celular) 🔸 Wake Lock
+- [x] **4.5** Modo presentación a pantalla completa (desktop + celular) 🔸 Wake Lock: la pantalla queda prendida mientras se presenta
 
 ## Fase 5 · Sesiones de entrenamiento
 - [x] **5.1** Backend: entidad `TrainingSession` (título, fecha, deporte y categoría opcionales) con ejercicios ordenados, repetibles y de cualquier deporte; duración total calculada; CRUD con PUT de la lista completa
