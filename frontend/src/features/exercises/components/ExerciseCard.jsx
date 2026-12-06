@@ -9,9 +9,14 @@ import { CourtThumbnail } from './CourtThumbnail'
 /**
  * Tarjeta de un ejercicio en la biblioteca (Stitch: card-action).
  * Tocar el título o la miniatura abre el editor. El menú de tres puntos tiene Ver (reproductor), Editar, Duplicar,
- * Exportar (deshabilitado hasta la Fase 6) y Eliminar.
+ * Exportar video, Exportar PDF (deshabilitado hasta la 6.3) y Eliminar.
  */
-export function ExerciseCard({ exercise, onDuplicate, onDelete }) {
+export function ExerciseCard({
+  exercise,
+  onDuplicate,
+  onExportVideo,
+  onDelete,
+}) {
   const editorPath = `/ejercicios/${exercise.id}`
   const subtitle = [SPORTS[exercise.sport], CATEGORIES[exercise.category]]
     .filter(Boolean)
@@ -56,7 +61,7 @@ export function ExerciseCard({ exercise, onDuplicate, onDelete }) {
           <MenuItem icon="content_copy" onClick={() => onDuplicate(exercise)}>
             Duplicar
           </MenuItem>
-          <MenuItem icon="movie" disabled hint="Próximamente">
+          <MenuItem icon="movie" onClick={() => onExportVideo(exercise)}>
             Exportar video
           </MenuItem>
           <MenuItem icon="picture_as_pdf" disabled hint="Próximamente">

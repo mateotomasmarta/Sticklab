@@ -53,7 +53,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **5.2** Frontend: vistas desktop + celular (lista de sesiones en columna desde `xl`, fila que se desliza más chico), nueva sesión y editar datos en una ventana, eliminar con confirmación, agregar con un selector de la biblioteca (varios a la vez), reordenar arrastrando (dnd-kit) o con flechas, quitar con Deshacer; guardado al instante. Backend en desarrollo: la base se lee de `backend/.env` (Neon)
 
 ## Fase 6 · Exportaciones
-- [ ] **6.1** Video MP4 con WebCodecs + Mediabunny, con progreso 🔸 resolución/FPS; diálogo de progreso sin diseño
+- [x] **6.1** Video MP4 con WebCodecs + Mediabunny desde "Exportar video" de la tarjeta: 1280×720 a 30 fps, velocidad 1x, franja con título y "Paso N de M", consigna en las pausas; ventana con progreso y Cancelar, al terminar Descargar y Compartir (si el dispositivo puede)
 - [ ] **6.2** Plan B con MediaRecorder 🔸 en varios navegadores genera WebM, no MP4
 - [ ] **6.3** PDF/imagen con un dibujo por paso 🔸 diseño de la hoja (sin diseño en Stitch)
 

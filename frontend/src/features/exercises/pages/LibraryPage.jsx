@@ -9,6 +9,7 @@ import { LogoMark } from '../../../components/Logo'
 import { SearchField } from '../../../components/SearchField'
 import { SecondaryButton } from '../../../components/SecondaryButton'
 import { toast } from '../../../lib/toast'
+import { ExportVideoDialog } from '../../export/ExportVideoDialog'
 import { useDeleteExercise, useDuplicateExercise, useExercises } from '../api'
 import { ExerciseCard, ExerciseCardSkeleton } from '../components/ExerciseCard'
 import { CATEGORIES, OBJECTIVES, SPORTS, toOptions } from '../labels'
@@ -47,6 +48,7 @@ export function LibraryPage() {
   const duplicate = useDuplicateExercise()
   const remove = useDeleteExercise()
   const [toDelete, setToDelete] = useState(null)
+  const [toExport, setToExport] = useState(null)
 
   function setParam(name, value) {
     setSearchParams((params) => withParam(params, name, value), {
@@ -177,9 +179,15 @@ export function LibraryPage() {
           hasFilters={hasFilters}
           onClearFilters={clearFilters}
           onDuplicate={handleDuplicate}
+          onExportVideo={setToExport}
           onDelete={setToDelete}
         />
       </main>
+
+      <ExportVideoDialog
+        exercise={toExport}
+        onClose={() => setToExport(null)}
+      />
 
       <ConfirmDialog
         open={toDelete !== null}
@@ -208,6 +216,7 @@ function ExerciseResults({
   hasFilters,
   onClearFilters,
   onDuplicate,
+  onExportVideo,
   onDelete,
 }) {
   if (exercises.isPending) {
@@ -270,6 +279,7 @@ function ExerciseResults({
           key={exercise.id}
           exercise={exercise}
           onDuplicate={onDuplicate}
+          onExportVideo={onExportVideo}
           onDelete={onDelete}
         />
       ))}
