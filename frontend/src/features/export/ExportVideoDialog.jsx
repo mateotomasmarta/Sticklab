@@ -5,11 +5,13 @@ import { Icon } from '../../components/Icon'
 import { PrimaryButton } from '../../components/PrimaryButton'
 import { SecondaryButton } from '../../components/SecondaryButton'
 import { apiFetch } from '../../lib/api'
+import { useWakeLock } from '../../lib/useWakeLock'
 import { exercisesQueryKey } from '../exercises/api'
 
 /**
- * Exportar un ejercicio a video MP4: trae el ejercicio completo, genera el video con una barra de progreso
- * (se puede cancelar) y al terminar ofrece Descargar y, si el dispositivo lo permite, Compartir.
+ * Exportar un ejercicio a video: trae el ejercicio completo, elige cómo generarlo (WebCodecs o, como plan B,
+ * MediaRecorder en tiempo real; si sale WebM pregunta antes), muestra una barra de progreso (se puede cancelar) y al
+ * terminar ofrece Descargar y, si el dispositivo lo permite, Compartir.
  * `exercise`: el del listado (con id y título); null para cerrada.
  */
 export function ExportVideoDialog({ exercise, onClose }) {
@@ -38,8 +40,13 @@ export function ExportVideoDialog({ exercise, onClose }) {
 
 function ExportProgress({ exercise, onRetry, onClose }) {
   const queryClient = useQueryClient()
-  const [state, setState] = useState({ status: 'working', progress: 0 })
+  const [state, setState] = useState({ status: 'preparing' })
   const urlRef = useRef(null)
+  // Con el plan B en WebM se espera a que el entrenador confirme: acá queda la función que sigue.
+  const confirmRef = useRef(null)
+
+  // Plan B: graba en tiempo real, así que la pantalla no se tiene que apagar mientras tanto.
+  useWakeLock(state.status === 'working' && state.method.kind === 'recorder')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -52,19 +59,37 @@ function ExportProgress({ exercise, onRetry, onClose }) {
             apiFetch(`/api/exercises/${exercise.id}`, { signal }),
         })
         // Mediabunny se carga recién al exportar: no pesa al abrir la app.
-        const { exportVideo, videoFileName } = await import('./exportVideo')
-        const blob = await exportVideo(full, {
+        const {
+          chooseVideoMethod,
+          devVideoMethod,
+          exportVideo,
+          videoFileName,
+          videoSeconds,
+          VideoNotSupportedError,
+        } = await import('./exportVideo')
+        const method = devVideoMethod() ?? (await chooseVideoMethod())
+        if (!method) throw new VideoNotSupportedError()
+        const seconds = videoSeconds(full)
+        if (controller.signal.aborted) return
+
+        if (method.extension === 'webm') {
+          setState({ status: 'confirmWebm', seconds })
+          await new Promise((resolve) => (confirmRef.current = resolve))
+        }
+
+        setState({ status: 'working', method, seconds, progress: 0 })
+        const blob = await exportVideo(full, method, {
           signal: controller.signal,
           onProgress: (progress) =>
             setState((current) =>
-              current.status === 'working'
-                ? { status: 'working', progress }
-                : current,
+              current.status === 'working' ? { ...current, progress } : current,
             ),
         })
-        const file = new File([blob], videoFileName(full.title), {
-          type: 'video/mp4',
-        })
+        const file = new File(
+          [blob],
+          videoFileName(full.title, method.extension),
+          { type: blob.type },
+        )
         urlRef.current = URL.createObjectURL(file)
         setState({ status: 'done', file, url: urlRef.current })
       } catch (error) {
@@ -88,6 +113,42 @@ function ExportProgress({ exercise, onRetry, onClose }) {
     }
   }, [exercise.id, queryClient])
 
+  if (state.status === 'preparing')
+    return (
+      <div className="flex flex-col gap-gutter-md">
+        <p className="font-body text-body-lg text-dark-on-surface-variant">
+          Preparando el video…
+        </p>
+        <div className="flex justify-end">
+          <SecondaryButton onClick={onClose}>Cancelar</SecondaryButton>
+        </div>
+      </div>
+    )
+
+  if (state.status === 'confirmWebm')
+    return (
+      <div className="flex flex-col gap-gutter-md">
+        <p className="flex items-start gap-2 font-body text-body-lg text-pretty text-dark-on-surface">
+          <Icon
+            name="info"
+            className="mt-0.5 shrink-0 text-[22px] text-naranja-accion"
+          />
+          <span>
+            Tu navegador guarda el video como <strong>WebM</strong>: se ve en
+            Android y en la PC, pero puede no abrirse en iPhone ni enviarse por
+            WhatsApp. Para MP4, probá con Chrome, Edge o Safari actualizados.
+          </span>
+        </p>
+        <RealTimeNotice seconds={state.seconds} />
+        <div className="flex flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-end">
+          <SecondaryButton onClick={onClose}>Cancelar</SecondaryButton>
+          <PrimaryButton icon="videocam" onClick={() => confirmRef.current?.()}>
+            Grabar en WebM
+          </PrimaryButton>
+        </div>
+      </div>
+    )
+
   if (state.status === 'working') {
     const percent = Math.round(state.progress * 100)
     return (
@@ -97,6 +158,9 @@ function ExportProgress({ exercise, onRetry, onClose }) {
           <strong className="text-dark-on-surface">"{exercise.title}"</strong>.
           No cierres esta ventana.
         </p>
+        {state.method.kind === 'recorder' && (
+          <RealTimeNotice seconds={state.seconds} />
+        )}
         <div className="flex items-center gap-3">
           <div
             role="progressbar"
@@ -126,7 +190,10 @@ function ExportProgress({ exercise, onRetry, onClose }) {
     return (
       <div className="flex flex-col gap-gutter-md">
         <p className="flex items-start gap-2 font-body text-body-lg text-pretty text-dark-on-surface">
-          <Icon name="error" className="mt-0.5 text-[22px] text-dark-error" />
+          <Icon
+            name="error"
+            className="mt-0.5 shrink-0 text-[22px] text-dark-error"
+          />
           {state.message}
         </p>
         <div className="flex flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-end">
@@ -139,6 +206,22 @@ function ExportProgress({ exercise, onRetry, onClose }) {
     )
 
   return <ExportDone file={state.file} url={state.url} onClose={onClose} />
+}
+
+/** Plan B: aviso de que se graba en tiempo real ("tarda 0:28"). */
+function RealTimeNotice({ seconds }) {
+  const total = Math.ceil(seconds)
+  const time = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+  return (
+    <p className="flex items-start gap-2 rounded-md border border-dark-outline-variant bg-dark-surface-container-low px-3 py-2.5 font-body text-body-md text-pretty text-dark-on-surface-variant">
+      <Icon name="schedule" className="mt-0.5 shrink-0 text-[18px]" />
+      <span>
+        Se graba en tiempo real: tarda lo que dura el ejercicio (
+        <span className="font-mono tabular-nums">{time}</span>). No cambies de
+        pestaña ni bloquees la pantalla.
+      </span>
+    </p>
+  )
 }
 
 function ExportDone({ file, url, onClose }) {
