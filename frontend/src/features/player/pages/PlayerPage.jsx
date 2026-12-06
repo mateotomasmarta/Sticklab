@@ -20,7 +20,7 @@ import { usePlayback } from '../usePlayback'
  * Reproductor de un ejercicio: `/ejercicios/:id/ver`, sin la navegación general (como en Stitch).
  * Dos modos (`?modo=pasos`; Video por defecto): video (reproducción continua con barra de
  * progreso, velocidad y bucle) y paso a paso (salta de paso en paso, con "Ver movimiento").
- * "Volver" lleva a donde se vino (`state.from`, por ejemplo el editor) o a la biblioteca.
+ * "Volver" lleva a donde se vino (`state.from` y `state.fromLabel`, por ejemplo el editor o una sesión) o a la biblioteca.
  */
 export function PlayerPage() {
   const { id } = useParams()
@@ -191,7 +191,10 @@ function Player({ exercise }) {
     (mode === 'steps' ? !frame.moving : frame.paused)
 
   const backTo = back ?? '/biblioteca'
-  const backLabel = back ? 'Volver al editor' : 'Volver a la biblioteca'
+  // `state.fromLabel` dice a dónde vuelve (por ejemplo "Volver a la sesión"); sin él, al editor.
+  const backLabel =
+    location.state?.fromLabel ??
+    (back ? 'Volver al editor' : 'Volver a la biblioteca')
 
   const board = (
     <div className="relative min-h-0 flex-1 rounded-lg border border-dark-outline-variant bg-dark-surface-container-low">
@@ -311,7 +314,7 @@ function Player({ exercise }) {
           </div>
           <div className="hidden shrink-0 lg:flex">
             <SecondaryButton to={backTo} icon="arrow_back" size="sm">
-              {back ? 'Volver al editor' : 'Volver a biblioteca'}
+              {back ? backLabel : 'Volver a biblioteca'}
             </SecondaryButton>
           </div>
           <div className="flex min-w-0 flex-col md:flex-row md:items-center md:gap-2.5 lg:gap-3">

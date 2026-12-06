@@ -32,6 +32,18 @@ export function Toaster() {
           <p className="flex-1 font-body text-body-md text-dark-on-surface">
             {t.message}
           </p>
+          {t.action && (
+            <button
+              type="button"
+              onClick={() => {
+                dismiss(t.id)
+                t.action.onClick()
+              }}
+              className="min-h-9 shrink-0 rounded-md px-2.5 font-label text-label-md text-dark-primary hover:bg-dark-surface-bright"
+            >
+              {t.action.label}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => dismiss(t.id)}

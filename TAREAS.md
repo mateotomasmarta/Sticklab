@@ -50,7 +50,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 
 ## Fase 5 · Sesiones de entrenamiento
 - [x] **5.1** Backend: entidad `TrainingSession` (título, fecha, deporte y categoría opcionales) con ejercicios ordenados, repetibles y de cualquier deporte; duración total calculada; CRUD con PUT de la lista completa
-- [ ] **5.2** Frontend: vistas desktop + celular, agregar desde biblioteca, reordenar 🔸 librería de drag & drop
+- [x] **5.2** Frontend: vistas desktop + celular (lista de sesiones en columna desde `xl`, fila que se desliza más chico), nueva sesión y editar datos en una ventana, eliminar con confirmación, agregar con un selector de la biblioteca (varios a la vez), reordenar arrastrando (dnd-kit) o con flechas, quitar con Deshacer; guardado al instante. Backend en desarrollo: la base se lee de `backend/.env` (Neon)
 
 ## Fase 6 · Exportaciones
 - [ ] **6.1** Video MP4 con WebCodecs + Mediabunny, con progreso 🔸 resolución/FPS; diálogo de progreso sin diseño

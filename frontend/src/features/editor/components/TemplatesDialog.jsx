@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useState } from 'react'
 import { BottomSheet } from '../../../components/BottomSheet'
-import { GhostIconButton } from '../../../components/GhostIconButton'
+import { Dialog } from '../../../components/Dialog'
 import { PrimaryButton } from '../../../components/PrimaryButton'
 import { SecondaryButton } from '../../../components/SecondaryButton'
 import { SegmentedControl } from '../../../components/SegmentedControl'
@@ -119,9 +119,9 @@ export function TemplatesDialog({ open, onClose, sport, compact = false }) {
       </BottomSheet>
     )
   return (
-    <CenteredDialog open={open} onClose={close} title={title}>
+    <Dialog open={open} onClose={close} title={title}>
       {content}
-    </CenteredDialog>
+    </Dialog>
   )
 }
 
@@ -203,42 +203,5 @@ function TemplatePreview({ elements, sport, teams }) {
         )
       })}
     </svg>
-  )
-}
-
-/** Ventana centrada con título y botón de cerrar (PC). Usa <dialog>, como ConfirmDialog. */
-function CenteredDialog({ open, onClose, title, children }) {
-  const dialogRef = useRef(null)
-  const titleId = useId()
-
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose()
-      }}
-      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl rounded-xl border border-dark-outline-variant bg-dark-surface-container p-0 text-dark-on-surface backdrop:bg-black/60"
-    >
-      <div className="flex max-h-[85dvh] flex-col">
-        <div className="flex items-center justify-between gap-2 border-b border-dark-outline-variant px-gutter-lg py-2">
-          <h2 id={titleId} className="font-headline text-headline-md">
-            {title}
-          </h2>
-          <GhostIconButton icon="close" label="Cerrar" onClick={onClose} />
-        </div>
-        <div className="overflow-y-auto p-gutter-lg">{children}</div>
-      </div>
-    </dialog>
   )
 }

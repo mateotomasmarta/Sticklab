@@ -1,11 +1,15 @@
 # Perfil de desarrollo local.
-# Apunta al PostgreSQL 17 instalado en la PC (localhost:5432), con base y usuario `sticklab`.
-# Credenciales solo para desarrollo local.
+# La base se lee de backend/.env (no se sube al repo; ver .env.example): DB_URL, DB_USERNAME y DB_PASSWORD,
+# por ejemplo para usar una base en Neon. Sin .env, usa el PostgreSQL 17 de la PC (localhost:5432) con base y
+# usuario `sticklab` (credenciales solo para desarrollo local).
 spring:
+  config:
+    # El .env se lee como archivo de propiedades (CLAVE=valor). La ruta es relativa a backend/, donde corre mvnw.
+    import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/sticklab
-    username: sticklab
-    password: sticklab
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sticklab}
+    username: ${DB_USERNAME:sticklab}
+    password: ${DB_PASSWORD:sticklab}
 
 logging:
   level:
