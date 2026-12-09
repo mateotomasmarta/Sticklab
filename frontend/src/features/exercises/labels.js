@@ -5,17 +5,59 @@ export const SPORTS = {
   ROLLER: 'Patines',
 }
 
-export const OBJECTIVES = {
-  PASSING: 'Pase',
-  RECEIVING: 'Recepción',
-  DRIBBLING: 'Conducción',
-  FINISHING: 'Definición',
-  PRESSING: 'Presión',
-  DEFENDING: 'Defensa',
-  TACTICS: 'Táctica',
-  GOALKEEPING: 'Arqueros',
-  WARM_UP: 'Entrada en calor',
-}
+/** Objetivos agrupados (así se muestran en los desplegables). */
+export const OBJECTIVE_GROUPS = [
+  {
+    label: 'Técnica',
+    objectives: {
+      PASSING: 'Pase',
+      RECEIVING: 'Recepción',
+      DRIBBLING: 'Conducción',
+      BALL_CONTROL: 'Control y dominio de bocha',
+      ONE_ON_ONE: 'Regate / 1 contra 1',
+      SHOOTING: 'Tiro / Remate',
+      FINISHING: 'Definición',
+      TACKLING: 'Quite / Interceptación',
+      AERIAL: 'Juego aéreo',
+      SKATING: 'Patinaje',
+    },
+  },
+  {
+    label: 'Táctica',
+    objectives: {
+      TACTICS: 'Táctica general',
+      BUILD_UP: 'Salida / Construcción',
+      POSITIONAL_ATTACK: 'Ataque posicional',
+      COUNTER_ATTACK: 'Contraataque',
+      TRANSITIONS: 'Transiciones',
+      OVERLOAD: 'Superioridad numérica',
+      PRESSING: 'Presión',
+      DEFENDING: 'Defensa',
+      PENALTY_CORNER: 'Córner corto',
+      SET_PIECES: 'Pelota parada / Tiro libre',
+    },
+  },
+  {
+    label: 'Otros',
+    objectives: {
+      GOALKEEPING: 'Arqueros',
+      SMALL_SIDED: 'Juego reducido',
+      WARM_UP: 'Entrada en calor',
+    },
+  },
+]
+
+/** Etiqueta de cada objetivo (todos los grupos juntos). */
+export const OBJECTIVES = Object.assign(
+  {},
+  ...OBJECTIVE_GROUPS.map((group) => group.objectives),
+)
+
+/** Opciones agrupadas para SelectField: [{ label, options: [{ value, label }] }]. */
+export const objectiveOptions = OBJECTIVE_GROUPS.map((group) => ({
+  label: group.label,
+  options: toOptions(group.objectives),
+}))
 
 export const CATEGORIES = {
   SCHOOL: 'Escuelita',

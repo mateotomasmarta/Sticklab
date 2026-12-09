@@ -17,7 +17,10 @@ import { SecondaryButton } from '../../../components/SecondaryButton'
 import { toast } from '../../../lib/toast'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { useExercise, useSaveExercise } from '../../exercises/api'
-import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFields'
+import {
+  BoardSettingsFields,
+  ExerciseSheetFields,
+} from '../../exercises/components/ExerciseSheetFields'
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
 import { countOutside } from '../animation'
 import { Board } from '../board/Board'
@@ -378,14 +381,17 @@ function ExerciseEditor({ exercise }) {
   const playerPath = savedId && `/ejercicios/${savedId}/ver`
   const playerState = savedId && { from: `/ejercicios/${savedId}` }
 
-  const sheetFields = (
-    <ExerciseSheetFields
-      sheet={sheet}
+  // Panel de la derecha (o BottomSheet en celular): "Pizarra" (deporte, cancha, tamaño) y "Ficha técnica".
+  const boardFields = (
+    <BoardSettingsFields
+      sport={sheet.sport}
       framing={animation.framing}
       elementSize={animation.elementSize}
-      errors={errors}
       onChange={changeField}
     />
+  )
+  const sheetFields = (
+    <ExerciseSheetFields sheet={sheet} errors={errors} onChange={changeField} />
   )
 
   // Velocidad, pausa, nombre y consigna del paso actual (ventana en PC, panel de abajo en celular).
@@ -573,14 +579,18 @@ function ExerciseEditor({ exercise }) {
             className="flex w-72 shrink-0 flex-col gap-gutter-md overflow-y-auto border-l border-dark-outline-variant bg-dark-surface-container-low p-gutter-md"
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">Ficha técnica</h2>
+              <h2 className="font-headline text-headline-md">Pizarra</h2>
               <GhostIconButton
                 icon="close"
-                label="Cerrar ficha"
+                label="Cerrar panel"
                 size="sm"
                 onClick={() => setPanelOpen(false)}
               />
             </div>
+            {boardFields}
+            <h2 className="mt-gutter-sm border-t border-dark-outline-variant pt-gutter-md font-headline text-headline-md">
+              Ficha técnica
+            </h2>
             {sheetFields}
           </aside>
         )}
@@ -620,7 +630,16 @@ function ExerciseEditor({ exercise }) {
           onClose={closeSheet}
           title="Ficha técnica"
         >
-          {sheetFields}
+          <div className="flex flex-col gap-gutter-md">
+            <h3 className="font-label text-label-md text-dark-on-surface-variant uppercase">
+              Pizarra
+            </h3>
+            {boardFields}
+            <h3 className="mt-gutter-sm border-t border-dark-outline-variant pt-gutter-md font-label text-label-md text-dark-on-surface-variant uppercase">
+              Ficha técnica
+            </h3>
+            {sheetFields}
+          </div>
         </BottomSheet>
       )}
 

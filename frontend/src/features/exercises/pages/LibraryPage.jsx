@@ -13,7 +13,8 @@ import { ExportSheetDialog } from '../../export/ExportSheetDialog'
 import { ExportVideoDialog } from '../../export/ExportVideoDialog'
 import { useDeleteExercise, useDuplicateExercise, useExercises } from '../api'
 import { ExerciseCard, ExerciseCardSkeleton } from '../components/ExerciseCard'
-import { CATEGORIES, OBJECTIVES, SPORTS, toOptions } from '../labels'
+import { SelectOptions } from '../../../components/SelectField'
+import { CATEGORIES, objectiveOptions, SPORTS, toOptions } from '../labels'
 
 // Los filtros viven en la URL: /biblioteca?q=salida&deporte=FIELD&objetivo=PASSING&categoria=U16
 const SEARCH_DELAY_MS = 300
@@ -143,7 +144,7 @@ export function LibraryPage() {
             <FilterSelect
               label="Filtrar por objetivo"
               allLabel="Objetivo: Todos"
-              options={toOptions(OBJECTIVES)}
+              options={objectiveOptions}
               value={filters.objective}
               onChange={(value) => setParam('objetivo', value)}
               className="md:col-span-3"
@@ -325,11 +326,7 @@ function FilterSelect({
       className={`${controlClasses('md', false)} min-h-11 py-2 pr-10 pl-3 font-body text-body-md sm:min-h-12 sm:pl-4 ${className}`}
     >
       <option value="">{allLabel}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
+      <SelectOptions options={options} />
     </select>
   )
 }
