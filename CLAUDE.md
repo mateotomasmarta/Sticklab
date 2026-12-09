@@ -52,6 +52,7 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 - **Carpetas por funcionalidad:** `src/features/<auth|exercises|sessions|editor|player|export>/` (páginas, componentes y API de cada una), `src/components/` (compartidos: `Icon`, `LogoMark`…), `src/layouts/` (`AppLayout`, `ProfileMenu`), `src/lib/` (utilidades)
 - Layout: barra lateral de 240px desde `lg` (1024px) y barra inferior fija de 64px por debajo, como en Stitch. "Perfil" abre un menú con nombre, email y "Cerrar sesión" (no hay pantalla de perfil). La tarjeta de usuario muestra nombre y email (no se guarda el club)
 - **Logo** (`components/Logo.jsx`): PNG con fondo transparente recortados de `docs/diseno/logo_original.jpg` (en `src/assets/`). `LogoMark` es solo el dibujo, para los lugares chicos (barra lateral, celular), con el nombre en texto al lado; `LogoFull` es el logo completo con "StickLab" y va en el login en lugar del título. Favicon: el dibujo en `public/favicon.png`
+- **Celular:** sin zoom con doble toque en toda la app (`touch-action: manipulation` en todos los elementos, en `index.css`; las clases `touch-*` lo pisan). Pellizcar para ampliar sigue andando fuera de la pizarra
 - Oxlint (`npm run lint`, con `no-undef`) y Prettier con orden de clases de Tailwind (`npm run format`)
 - **Tests** (tarea 7.3): Vitest (`npm test`) para el formato de la animación, el motor y la visión (`animation.test.js`, `playback.test.js`, `visionSight.test.js`, al lado del archivo que prueban)
 - react-konva para la pizarra (canvas 2D, drag & drop, mouse y touch)

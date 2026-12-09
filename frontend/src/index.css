@@ -161,6 +161,14 @@ layer(base);
   html {
     color-scheme: dark;
   }
+
+  /*
+   * Sin zoom con doble toque en el celular (tocar rápido dos veces agrandaba y corría la vista); pellizcar
+   * sigue andando. En todos los elementos porque touch-action no se hereda; las clases touch-* lo pisan.
+   */
+  * {
+    touch-action: manipulation;
+  }
   body {
     @apply bg-dark-surface font-body text-dark-on-surface antialiased selection:bg-verde-cesped selection:text-on-verde-cesped;
   }
