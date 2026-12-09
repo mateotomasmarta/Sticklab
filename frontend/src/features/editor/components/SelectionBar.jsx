@@ -16,6 +16,7 @@ import {
   useEditorStore,
 } from '../editorStore'
 import { ARROW_TOOLS } from '../tools'
+import { FloatingBar } from './FloatingBar'
 
 const TYPE_LABELS = {
   player: 'Jugador',
@@ -42,9 +43,6 @@ const ZONE_SHAPE_OPTIONS = [
   { value: 'rect', label: 'Rectángulo' },
   { value: 'ellipse', label: 'Elipse' },
 ]
-
-const barClass =
-  'absolute top-2 left-1/2 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-lg border border-dark-outline-variant bg-dark-surface-container-highest py-1.5 pr-1.5 pl-3 shadow-lg'
 
 const inputClass =
   'min-h-9 rounded-md border border-dark-outline-variant bg-dark-surface-container px-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-0'
@@ -92,11 +90,7 @@ export function SelectionBar() {
   }
 
   return (
-    <div
-      role="toolbar"
-      aria-label={`${TYPE_LABELS[element.type]} seleccionado`}
-      className={barClass}
-    >
+    <FloatingBar label={`${TYPE_LABELS[element.type]} seleccionado`}>
       <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
         {TYPE_LABELS[element.type]}
       </span>
@@ -203,7 +197,7 @@ export function SelectionBar() {
           onClick={() => store().select(null)}
         />
       </div>
-    </div>
+    </FloatingBar>
   )
 }
 
@@ -219,11 +213,7 @@ function PickBar({ picking }) {
       : 'Tocá adónde va: un cono, una zona o cualquier punto'
 
   return (
-    <div
-      role="toolbar"
-      aria-label={picking.kind === 'pass' ? 'Pasar a' : 'Mover a'}
-      className={barClass}
-    >
+    <FloatingBar label={picking.kind === 'pass' ? 'Pasar a' : 'Mover a'}>
       {picking.zone ? (
         <>
           <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
@@ -258,7 +248,7 @@ function PickBar({ picking }) {
         title="Cancelar (Esc)"
         onClick={() => store().cancelPicking()}
       />
-    </div>
+    </FloatingBar>
   )
 }
 
@@ -266,7 +256,7 @@ function PickBar({ picking }) {
 function ArrowBar({ arrow }) {
   const store = useEditorStore.getState
   return (
-    <div role="toolbar" aria-label="Flecha seleccionada" className={barClass}>
+    <FloatingBar label="Flecha seleccionada">
       <select
         aria-label="Tipo de flecha"
         value={arrow.kind}
@@ -317,7 +307,7 @@ function ArrowBar({ arrow }) {
           onClick={() => store().select(null)}
         />
       </div>
-    </div>
+    </FloatingBar>
   )
 }
 
@@ -325,7 +315,7 @@ function ArrowBar({ arrow }) {
 function ZoneBar({ zone }) {
   const store = useEditorStore.getState
   return (
-    <div role="toolbar" aria-label="Zona seleccionada" className={barClass}>
+    <FloatingBar label="Zona seleccionada">
       <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
         Zona
       </span>
@@ -376,6 +366,6 @@ function ZoneBar({ zone }) {
           onClick={() => store().select(null)}
         />
       </div>
-    </div>
+    </FloatingBar>
   )
 }
