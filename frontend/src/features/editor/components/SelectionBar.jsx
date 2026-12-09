@@ -59,7 +59,7 @@ const ZONE_CHOICES = [
 /**
  * Barra flotante sobre la pizarra con los datos del elemento seleccionado:
  * equipo y número (jugadores), equipo (arquero), texto del paso actual (textos), "Pasar a…" (bocha),
- * "Mover a…" (jugadores y arqueros), eliminar y cerrar. Mientras se elige el destino de un movimiento,
+ * "Mover a…" y "Soltar bocha" si la tiene (jugadores y arqueros), eliminar y cerrar. Mientras se elige el destino de un movimiento,
  * muestra qué tocar (y, en una zona, a qué parte va).
  * Escribir en un campo es un solo paso de deshacer (desde que se entra hasta que se sale del campo).
  */
@@ -69,6 +69,10 @@ export function SelectionBar() {
   const zone = useEditorStore(selectSelectedZone)
   const step = useEditorStore(selectStep)
   const picking = useEditorStore((state) => state.picking)
+  // ¿El elemento seleccionado tiene la bocha en este paso?
+  const holdsBall = useEditorStore((state) =>
+    Object.values(selectStep(state).holders ?? {}).includes(state.selectedId),
+  )
   const curved = useEditorStore(
     (state) =>
       state.stepIndex > 0 &&
@@ -163,6 +167,16 @@ export function SelectionBar() {
           onClick={() => store().startPicking('move')}
         >
           Mover a…
+        </SecondaryButton>
+      )}
+      {holdsBall && (
+        <SecondaryButton
+          size="sm"
+          icon="sports_hockey"
+          title="Deja de tener la bocha desde este paso"
+          onClick={() => store().releaseBall(element.id)}
+        >
+          Soltar bocha
         </SecondaryButton>
       )}
 

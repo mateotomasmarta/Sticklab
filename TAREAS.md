@@ -43,6 +43,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 
 - [x] **3.12** Jugadores y bocha más chicos con selector Chico / Mediano / Grande; encuadre de la cancha (Entera, Mitad y, en césped, Línea de 23) guardado con el ejercicio y usado en el reproductor, la miniatura, el video y el PDF; "Pasar a…" desde la bocha y "Mover a…" desde un jugador (a un elemento, una zona con principio/medio/final o un punto), cada uno en un paso nuevo con su flecha
 - [x] **3.13** Pizarra más grande en PC: los ajustes del paso (velocidad, pausa, nombre y consigna) pasan a una ventana que se abre con "Ajustes del paso" en la línea de tiempo
+- [x] **3.14** Posesión de la bocha: al soltarla sobre un jugador queda asignada (aro naranja) y se mueve con él hasta un pase; "Soltar bocha"; "Pasar a…" y "Mover a…" arman varios movimientos en el mismo paso
 
 ## Fase 4 · Reproductor
 - [x] **4.1** Motor de interpolación compartido (`playback.js`): arranque y frenada suaves, curvas por `via`, flechas que anuncian y se desvanecen, textos al llegar; vista previa con Reproducir en la pizarra del editor

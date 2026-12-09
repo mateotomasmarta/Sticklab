@@ -6,6 +6,7 @@ import {
   insideZone,
   MAX_STEPS,
   MIN_ZONE_SIZE,
+  moveWithBall,
   placeElement,
 } from '../animation'
 import { selectStep, useEditorStore } from '../editorStore'
@@ -30,6 +31,8 @@ const MIN_ARROW_LENGTH = 16
 const MIN_ZONE_PIXELS = 12
 /** Distancia (en píxeles) a la que la manija del medio vuelve a dejar la flecha recta. */
 const STRAIGHTEN_DISTANCE = 8
+/** Aro del jugador que tiene la bocha. */
+const HOLDER_COLOR = '#F97316'
 /** Radio mínimo (en píxeles) de la zona para tocar un elemento. */
 const TOUCH_RADIUS = 16
 
@@ -92,6 +95,19 @@ export function Board({ sport, ref }) {
     viewRef.current = view
   })
 
+  // El radio de un jugador en metros, para que el store pegue la bocha al soltarla sobre uno.
+  const radiusInMeters =
+    view &&
+    elementRadius(
+      Math.min(view.width, view.height) < 420 ? 15 : 18,
+      view,
+      animation.elementSize,
+    ) / view.scale
+  useEffect(() => {
+    if (radiusInMeters)
+      useEditorStore.getState().setPlayerRadius(radiusInMeters)
+  }, [radiusInMeters])
+
   useImperativeHandle(ref, () => ({
     clientToWorld(clientX, clientY) {
       const stage = stageRef.current
@@ -128,6 +144,8 @@ export function Board({ sport, ref }) {
     view,
     animation.elementSize,
   )
+  // Quién tiene la bocha en este paso (llevan un aro naranja).
+  const holderIds = new Set(Object.values(step.holders ?? {}))
   // Vista previa: el cuadro de la animación en ese segundo (solo para mirar).
   const frame = previewTime === null ? null : frameAt(animation, previewTime)
   const store = useEditorStore.getState
@@ -438,11 +456,11 @@ export function Board({ sport, ref }) {
             framing,
           )
         : world
-      const passer = nearest(
-        from,
-        ['player', 'goalkeeper'],
-        elementSize + ballRadius + 10,
-      )
+      // Quién pasa: el que la tiene asignada o, si no, el jugador pegado a la bocha.
+      const holderId = step.holders?.[source.id]
+      const passer =
+        animation.elements.find((element) => element.id === holderId) ??
+        nearest(from, ['player', 'goalkeeper'], elementSize + ballRadius + 10)
       done = store().playMove(
         {
           kind: 'pass',
@@ -451,15 +469,10 @@ export function Board({ sport, ref }) {
           to: { x: at.x, y: at.y },
         },
         [{ elementId: source.id, ...ballTo }],
+        // Desde ahí la tiene el que recibe (pasada a un punto, queda suelta).
+        [{ ballId: source.id, holderId: receiver?.id ?? null }],
       )
     } else {
-      const ball = nearest(from, ['ball'], elementSize + ballRadius + 8)
-      const ballAt = ball && step.positions[ball.id]
-      const carry = ballAt && {
-        ballId: ball.id,
-        dx: ballAt.x - from.x,
-        dy: ballAt.y - from.y,
-      }
       const other = elementAt(
         screenPoint,
         (element) =>
@@ -479,15 +492,14 @@ export function Board({ sport, ref }) {
         done = store().moveElementTo(
           source.id,
           toWorld(view, { x: a.x + ux * gap, y: a.y + uy * gap }),
-          carry,
         )
       } else {
         const zone = animation.zones.findLast((item) => insideZone(item, world))
         if (zone) {
-          store().pickZone({ zoneId: zone.id, point: world, carry })
+          store().pickZone({ zoneId: zone.id, point: world })
           return
         }
-        done = store().moveElementTo(source.id, world, carry)
+        done = store().moveElementTo(source.id, world)
       }
     }
     if (!done)
@@ -520,7 +532,7 @@ export function Board({ sport, ref }) {
   function moveLive(elementId, node) {
     const world = clampToCourt(toWorld(view, node.position()), sport, framing)
     store().changeLive((current) =>
-      placeElement(current, selectStep(store()).id, elementId, world),
+      moveWithBall(current, selectStep(store()).id, elementId, world),
     )
   }
 
@@ -680,11 +692,23 @@ export function Board({ sport, ref }) {
                       store().beginChange()
                     }}
                     onDragMove={(event) => moveLive(element.id, event.target)}
-                    onDragEnd={() => store().endChange()}
+                    onDragEnd={() => {
+                      // La bocha soltada sobre un jugador queda asignada a él; en otro lado, suelta.
+                      if (element.type === 'ball')
+                        store().attachBall(element.id)
+                      store().endChange()
+                    }}
                     onTransformStart={() => store().beginChange()}
                     onTransform={(event) => rotateLive(element, event.target)}
                     onTransformEnd={() => store().endChange()}
                   >
+                    {holderIds.has(element.id) && (
+                      <Circle
+                        radius={elementSize + 3}
+                        stroke={HOLDER_COLOR}
+                        strokeWidth={2}
+                      />
+                    )}
                     {isSelected && !ROTATABLE.has(element.type) && (
                       <Circle
                         radius={elementSize + 6}

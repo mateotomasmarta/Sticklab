@@ -4,6 +4,10 @@ import {
   addElement,
   addMoveStep,
   clampToCourt,
+  moveInStep,
+  moveWithBall,
+  removeElement,
+  setHolder,
   countOutside,
   zoneTarget,
   addStep,
@@ -251,5 +255,75 @@ describe('movimientos armados', () => {
     expect(result.steps[1].positions.p1).toMatchObject({ x: 20, y: 8 })
     // Sigue en el paso de después, donde estaba igual.
     expect(result.steps[2].positions.p1).toMatchObject({ x: 20, y: 8 })
+  })
+})
+
+describe('posesión de la bocha', () => {
+  /** El jugador p1 con la bocha b1 pegada, en `count` pasos. */
+  function withBall(count = 3) {
+    let animation = addElement(
+      withPlayer(1),
+      { id: 'b1', type: 'ball' },
+      { x: 11, y: 5 },
+    )
+    animation = setHolder(animation, animation.steps[0].id, 'b1', 'p1')
+    for (let i = 1; i < count; i++) animation = addStep(animation)
+    return animation
+  }
+
+  it('se copia en los pasos nuevos y se lee al guardar', () => {
+    const animation = withBall(2)
+    expect(animation.steps[1].holders).toEqual({ b1: 'p1' })
+    const parsed = parseAnimation(
+      JSON.parse(JSON.stringify(animation)),
+      'FIELD',
+    )
+    expect(parsed.steps[1].holders).toEqual({ b1: 'p1' })
+  })
+
+  it('al mover al que la tiene, la bocha va con él', () => {
+    const animation = withBall(2)
+    const moved = moveWithBall(animation, animation.steps[1].id, 'p1', {
+      x: 20,
+      y: 8,
+    })
+    expect(moved.steps[1].positions.b1).toMatchObject({ x: 21, y: 8 })
+    // En el paso anterior no cambia.
+    expect(moved.steps[0].positions.b1).toMatchObject({ x: 11, y: 5 })
+  })
+
+  it('suelta, no la arrastra', () => {
+    let animation = withBall(2)
+    animation = setHolder(animation, animation.steps[1].id, 'b1', null)
+    const moved = moveWithBall(animation, animation.steps[1].id, 'p1', {
+      x: 20,
+      y: 8,
+    })
+    expect(moved.steps[1].positions.b1).toMatchObject({ x: 11, y: 5 })
+    expect(moved.steps[0].holders).toEqual({ b1: 'p1' })
+  })
+
+  it('un pase en el mismo paso cambia quién la tiene desde ahí', () => {
+    let animation = addElement(
+      withBall(2),
+      { id: 'p2', type: 'player', team: 'A', number: 2 },
+      { x: 30, y: 5 },
+    )
+    animation = moveInStep(
+      animation,
+      1,
+      { id: 'a1', kind: 'pass', from: { x: 11, y: 5 }, to: { x: 30, y: 5 } },
+      [{ elementId: 'b1', x: 31, y: 5 }],
+      [{ ballId: 'b1', holderId: 'p2' }],
+    )
+    expect(animation.steps).toHaveLength(2)
+    expect(animation.steps[0].arrows).toHaveLength(1)
+    expect(animation.steps[1].holders).toEqual({ b1: 'p2' })
+    expect(animation.steps[0].holders).toEqual({ b1: 'p1' })
+  })
+
+  it('al borrar al jugador la bocha queda suelta', () => {
+    const animation = removeElement(withBall(2), 'p1')
+    expect(animation.steps[0].holders).toEqual({})
   })
 })

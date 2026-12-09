@@ -12,6 +12,7 @@
 //     id, name, instruction, speed, pauseSeconds,       // pauseSeconds null = sin pausa
 //     positions: { [elementId]: { x, y, rotation, via? } }, // "foto" completa; via: curva del recorrido
 //     texts: { [elementId]: 'texto' },                  // contenido de los textos en este paso
+//     holders: { [ballId]: elementId },                 // quién tiene cada bocha en este paso (jugador o arquero)
 //     arrows: [{ id, kind, team?, from: { x, y }, to: { x, y }, via? }],  // solo dibujo, de este paso
 //   }],
 // }
@@ -205,6 +206,7 @@ export function createStep(previous = null) {
     pauseSeconds: null,
     positions: previous ? structuredClone(previous.positions) : {},
     texts: previous ? { ...previous.texts } : {},
+    holders: previous ? { ...previous.holders } : {},
     arrows: [],
   }
 }
@@ -339,9 +341,66 @@ export function removeElement(animation, elementId) {
     steps: animation.steps.map((step) => {
       const { [elementId]: _position, ...positions } = step.positions
       const { [elementId]: _text, ...texts } = step.texts
-      return { ...step, positions, texts }
+      const holders = Object.fromEntries(
+        Object.entries(step.holders ?? {}).filter(
+          ([ball, holder]) => ball !== elementId && holder !== elementId,
+        ),
+      )
+      return { ...step, positions, texts, holders }
     }),
   }
+}
+
+/** Tipos que pueden tener la bocha. */
+export const HOLDER_TYPES = new Set(['player', 'goalkeeper'])
+
+/** Las bochas que tiene un elemento en un paso (ids). */
+export function ballsHeldBy(step, elementId) {
+  return Object.entries(step.holders ?? {})
+    .filter(([, holder]) => holder === elementId)
+    .map(([ball]) => ball)
+}
+
+/**
+ * Asigna la bocha `ballId` a `holderId` (o la deja suelta con null) en un paso y en los siguientes donde la
+ * tenía el mismo de antes (hasta el primero donde ya era distinto, como al mover).
+ */
+export function setHolder(animation, stepId, ballId, holderId) {
+  return forward(
+    animation,
+    stepId,
+    (step) => step.holders?.[ballId] ?? null,
+    (a, b) => a === b,
+    (step) => {
+      const { [ballId]: _old, ...holders } = step.holders ?? {}
+      return {
+        ...step,
+        holders: holderId ? { ...holders, [ballId]: holderId } : holders,
+      }
+    },
+  )
+}
+
+/**
+ * Mueve un elemento en un paso como placeElement y, si tiene la bocha en ese paso, la bocha va con él
+ * (corrida lo mismo).
+ */
+export function moveWithBall(animation, stepId, elementId, changes) {
+  const step = animation.steps.find((item) => item.id === stepId)
+  const before = step?.positions[elementId]
+  let result = placeElement(animation, stepId, elementId, changes)
+  if (!before || !('x' in changes || 'y' in changes)) return result
+  const dx = ('x' in changes ? changes.x : before.x) - before.x
+  const dy = ('y' in changes ? changes.y : before.y) - before.y
+  for (const ballId of ballsHeldBy(step, elementId)) {
+    const ball = step.positions[ballId]
+    if (ball)
+      result = placeElement(result, stepId, ballId, {
+        x: round(ball.x + dx),
+        y: round(ball.y + dy),
+      })
+  }
+  return result
 }
 
 /**
@@ -567,16 +626,28 @@ export function insideZone(zone, { x, y }) {
  * a mano, el destino sigue en los pasos siguientes donde el elemento estaba igual.
  * Devuelve la animación sin cambios si ya hay MAX_STEPS pasos.
  */
-export function addMoveStep(animation, index, arrow, moves) {
+export function addMoveStep(animation, index, arrow, moves, holders = []) {
   if (animation.steps.length >= MAX_STEPS) return animation
-  let result = addArrow(animation, animation.steps[index].id, arrow)
-  result = addStep(result, index)
-  const stepId = result.steps[index + 1].id
+  const result = addStep(animation, index)
+  return moveInStep(result, index + 1, arrow, moves, holders)
+}
+
+/**
+ * Lo mismo que addMoveStep pero en el paso `index` que ya existe (no el primero): la flecha va en el
+ * paso anterior. Sirve para armar varios movimientos a la vez en un mismo paso.
+ * `holders`: [{ ballId, holderId }] quién tiene cada bocha desde ese paso (null: suelta).
+ */
+export function moveInStep(animation, index, arrow, moves, holders = []) {
+  if (index < 1) return animation
+  let result = addArrow(animation, animation.steps[index - 1].id, arrow)
+  const stepId = result.steps[index].id
   for (const { elementId, x, y } of moves)
     result = placeElement(result, stepId, elementId, {
       x: round(x),
       y: round(y),
     })
+  for (const { ballId, holderId } of holders)
+    result = setHolder(result, stepId, ballId, holderId)
   return result
 }
 
@@ -789,6 +860,15 @@ export function parseAnimation(data, sport) {
       }
     }
 
+    const holders = {}
+    const rawHolders = isObject(raw.holders) ? raw.holders : {}
+    for (const [ballId, holderId] of Object.entries(rawHolders)) {
+      const ball = elements.find((element) => element.id === ballId)
+      const holder = elements.find((element) => element.id === holderId)
+      if (ball?.type === 'ball' && holder && HOLDER_TYPES.has(holder.type))
+        holders[ballId] = holderId
+    }
+
     const step = {
       id: typeof raw.id === 'string' ? raw.id : newId('s'),
       name:
@@ -805,6 +885,7 @@ export function parseAnimation(data, sport) {
         : null,
       positions,
       texts,
+      holders,
       arrows: (Array.isArray(raw.arrows) ? raw.arrows : [])
         .filter(isObject)
         .map((arrow) =>

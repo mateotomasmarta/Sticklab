@@ -8,7 +8,12 @@ import {
   addArrow,
   addElement,
   addMoveStep,
+  ballsHeldBy,
   clampToCourt,
+  HOLDER_TYPES,
+  moveInStep,
+  placeElement,
+  setHolder,
   MAX_STEPS,
   addStep,
   duplicateStep,
@@ -75,10 +80,14 @@ export const useEditorStore = create((set, get) => ({
   /**
    * Eligiendo el destino de un movimiento armado desde la barra flotante, o null:
    * `{ kind: 'pass', elementId }` (la bocha: a qué jugador o punto pasa) o `{ kind: 'move', elementId }`
-   * (un jugador: adónde va). Al tocar una zona se suma `zone` ({ zoneId, point, carry }) hasta elegir
+   * (un jugador: adónde va). Al tocar una zona se suma `zone` ({ zoneId, point }) hasta elegir
    * principio, medio o final.
    */
   picking: null,
+  /** Paso que armó el último "Pasar a…" o "Mover a…" (id): los siguientes movimientos van en ese mismo paso. */
+  moveStepId: null,
+  /** Radio de un jugador en metros, según cómo se ve la pizarra (lo actualiza Board). */
+  playerRadius: 1,
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
   load(exercise) {
@@ -98,7 +107,67 @@ export const useEditorStore = create((set, get) => ({
       selectedId: null,
       previewTime: null,
       picking: null,
+      moveStepId: null,
     })
+  },
+
+  /** Board avisa el radio de un jugador en metros (para pegar la bocha al soltarla). */
+  setPlayerRadius(radius) {
+    if (Math.abs(get().playerRadius - radius) > 0.001)
+      set({ playerRadius: radius })
+  },
+
+  /**
+   * Después de soltar o agregar la bocha en el paso actual: si cayó sobre un jugador o arquero, queda
+   * asignada a él (pegada adelante, hacia donde ataca su equipo); si no, queda suelta. Sin historial: va
+   * dentro del cambio que la movió o la agregó.
+   */
+  attachBall(ballId) {
+    const state = get()
+    const step = selectStep(state)
+    const ball = step.positions[ballId]
+    if (!ball) return
+    const radius = state.playerRadius
+    let best = null
+    for (const element of state.animation.elements) {
+      const position = step.positions[element.id]
+      if (!position || !HOLDER_TYPES.has(element.type)) continue
+      const distance = Math.hypot(position.x - ball.x, position.y - ball.y)
+      if (distance <= radius * 1.6 && (!best || distance < best.distance))
+        best = { element, position, distance }
+    }
+    const { sport } = state.sheet
+    get().changeLive((animation) => {
+      let result = setHolder(animation, step.id, ballId, best?.element.id)
+      if (best) {
+        const forward = best.element.team === 'B' ? -1 : 1
+        result = placeElement(
+          result,
+          step.id,
+          ballId,
+          clampToCourt(
+            {
+              x: best.position.x + forward * radius * 1.42,
+              y: best.position.y,
+            },
+            sport,
+            animation.framing,
+          ),
+        )
+      }
+      return result
+    })
+  },
+
+  /** "Soltar bocha": el elemento deja de tener la bocha desde el paso actual (un paso de historial). */
+  releaseBall(elementId) {
+    const step = selectStep(get())
+    get().change((animation) =>
+      ballsHeldBy(step, elementId).reduce(
+        (result, ballId) => setHolder(result, step.id, ballId, null),
+        animation,
+      ),
+    )
   },
 
   /** Empieza a elegir el destino del elemento seleccionado: `kind` 'pass' (bocha) o 'move' (jugador). */
@@ -126,43 +195,72 @@ export const useEditorStore = create((set, get) => ({
    * Arma el movimiento: la flecha en el paso actual y un paso nuevo con `moves` en su destino, y pasa a ese
    * paso con el elemento movido seleccionado. Devuelve false si ya hay demasiados pasos.
    */
-  playMove(arrow, moves) {
-    const { stepIndex, animation } = get()
+  playMove(arrow, moves, holders = []) {
+    const { stepIndex, animation, moveStepId } = get()
     set({ picking: null })
+    const step = animation.steps[stepIndex]
+    const previous = animation.steps[stepIndex - 1]
+    // En el paso que armó el movimiento anterior, si lo que se mueve todavía no se movió en él: ahí mismo.
+    const alreadyMoved = moves.some(({ elementId }) => {
+      const before = previous?.positions[elementId]
+      const now = step.positions[elementId]
+      return before && now && (before.x !== now.x || before.y !== now.y)
+    })
+    const withId = { ...arrow, id: newId('a') }
+    if (previous && step.id === moveStepId && !alreadyMoved) {
+      get().change((current) =>
+        moveInStep(current, stepIndex, withId, moves, holders),
+      )
+      set({ selectedId: moves[0].elementId })
+      return true
+    }
     if (animation.steps.length >= MAX_STEPS) return false
     get().change((current) =>
-      addMoveStep(current, stepIndex, { ...arrow, id: newId('a') }, moves),
+      addMoveStep(current, stepIndex, withId, moves, holders),
     )
-    set({ stepIndex: stepIndex + 1, selectedId: moves[0].elementId })
+    set({
+      stepIndex: stepIndex + 1,
+      selectedId: moves[0].elementId,
+      moveStepId: get().animation.steps[stepIndex + 1].id,
+    })
     return true
   },
 
   /**
-   * Mueve un elemento (jugador o arquero) a `target` en un paso nuevo, con flecha de desplazamiento; si
-   * lleva la bocha (`carry`: { ballId, dx, dy }), de conducción y la bocha va con él.
+   * Mueve un elemento (jugador o arquero) a `target` con flecha de desplazamiento; si tiene la bocha, de
+   * conducción y la bocha va con él (a la misma distancia). En un paso nuevo, o en el que armó el
+   * movimiento anterior (ver playMove).
    */
-  moveElementTo(elementId, target, carry = null) {
+  moveElementTo(elementId, target) {
     const state = get()
     const element = state.animation.elements.find(
       (item) => item.id === elementId,
     )
-    const from = selectStep(state).positions[elementId]
+    const step = selectStep(state)
+    const from = step.positions[elementId]
     if (!element || !from) return true
     const { sport } = state.sheet
     const { framing } = state.animation
     const to = clampToCourt(target, sport, framing)
-    const moves = [{ elementId, ...to }]
-    if (carry)
-      moves.push({
-        elementId: carry.ballId,
+    const balls = ballsHeldBy(step, elementId).filter(
+      (ballId) => step.positions[ballId],
+    )
+    const moves = [
+      { elementId, ...to },
+      ...balls.map((ballId) => ({
+        elementId: ballId,
         ...clampToCourt(
-          { x: to.x + carry.dx, y: to.y + carry.dy },
+          {
+            x: to.x + step.positions[ballId].x - from.x,
+            y: to.y + step.positions[ballId].y - from.y,
+          },
           sport,
           framing,
         ),
-      })
+      })),
+    ]
     const arrow = {
-      kind: carry ? 'dribble' : 'run',
+      kind: balls.length > 0 ? 'dribble' : 'run',
       team: element.team,
       from: { x: from.x, y: from.y },
       to,
@@ -188,7 +286,7 @@ export const useEditorStore = create((set, get) => ({
       choice === 'point'
         ? picking.zone.point
         : zoneTarget(zone, choice, element.team, from.y)
-    return get().moveElementTo(element.id, target, picking.zone.carry)
+    return get().moveElementTo(element.id, target)
   },
 
   /** Empieza la vista previa desde el segundo `time` (sin selección y con "Mover"). */
@@ -355,6 +453,8 @@ export const useEditorStore = create((set, get) => ({
         position,
       ),
     )
+    // La bocha puesta sobre un jugador queda asignada a él.
+    if (spec.type === 'ball') get().attachBall(id)
     set({ selectedId: id })
   },
 
