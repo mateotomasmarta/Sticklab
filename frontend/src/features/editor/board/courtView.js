@@ -7,14 +7,14 @@ import { courtBounds, elementSizeFactor } from '../animation'
  *   Parada, el arco de la izquierda queda abajo: se ataca hacia arriba.
  * - Entra la parte visible, con su margen, lo más grande posible.
  * Devuelve el tamaño del dibujo, cómo ubicar el grupo en metros (`x`, `y`, `rotation`, `scale`),
- * `bounds` (lo visible en metros) y `zoom` (cuánto más grande se ve que la cancha entera en ese espacio).
+ * `sport`, `bounds` (lo visible en metros) y `zoom` (cuánto más grande se ve que la cancha entera en ese espacio).
  */
 export function courtView(sport, width, height, framing = 'full') {
   const bounds = courtBounds(sport, framing)
   const view = fit(bounds, width, height)
   const full =
     framing === 'full' ? view : fit(courtBounds(sport), width, height)
-  return { ...view, framing, bounds, zoom: view.scale / full.scale }
+  return { ...view, sport, framing, bounds, zoom: view.scale / full.scale }
 }
 
 function fit(bounds, width, height) {

@@ -51,9 +51,10 @@ export function FrameContent({ animation, frame, view, size }) {
           positions[element.id] && (
             <VisionShape
               key={element.id}
+              animation={animation}
+              positions={positions}
+              element={element}
               view={view}
-              vision={element.vision}
-              position={positions[element.id]}
             />
           ),
       )}

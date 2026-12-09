@@ -682,9 +682,10 @@ export function Board({ sport, ref }) {
                   step.positions[element.id] && (
                     <VisionShape
                       key={element.id}
+                      animation={animation}
+                      positions={step.positions}
+                      element={element}
                       view={view}
-                      vision={element.vision}
-                      position={step.positions[element.id]}
                     />
                   ),
               )}

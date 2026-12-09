@@ -48,6 +48,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.16** Barra flotante de la selección que se arrastra desde una manija; el lugar se recuerda en el navegador y doble clic la vuelve arriba
 - [x] **3.17** Visión del jugador: cono amarillo que se prende por jugador, con manijas para girarlo, alargarlo y abrirlo, y que gira en la animación
 - [x] **3.18** Tamaños de jugadores y bocha: Chico 40 %, Mediano 55 %, Grande 75 % y Personalizado con barra
+- [x] **3.19** Visión para tiros: los rivales tapan el cono (sombra) y se marca cuánto del arco rival se ve, con porcentaje
 
 ## Fase 4 · Reproductor
 - [x] **4.1** Motor de interpolación compartido (`playback.js`): arranque y frenada suaves, curvas por `via`, flechas que anuncian y se desvanecen, textos al llegar; vista previa con Reproducir en la pizarra del editor
