@@ -151,9 +151,6 @@ function ExerciseEditor({ exercise }) {
   const stepSettingsOpen = searchParams.get('paso') === '1'
   // Plantillas (PC y celular): con ?plantillas=1.
   const templatesOpen = searchParams.get('plantillas') === '1'
-  const boardEmpty = useEditorStore(
-    (state) => state.animation.elements.length === 0,
-  )
 
   function openPanel(param) {
     if (searchParams.get(param) !== '1')
@@ -533,7 +530,7 @@ function ExerciseEditor({ exercise }) {
             icon="dashboard_customize"
             onClick={() => openPanel('plantillas')}
           >
-            Plantillas
+            Empezar con una plantilla
           </SecondaryButton>
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-dark-on-surface-variant">
@@ -562,16 +559,6 @@ function ExerciseEditor({ exercise }) {
             <Board sport={sheet.sport} ref={boardRef} />
             <SelectionBar />
             <PreviewInstruction />
-            {boardEmpty && (
-              <button
-                type="button"
-                onClick={() => openPanel('plantillas')}
-                className="absolute bottom-3 left-1/2 flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container/90 px-4 font-label text-label-md whitespace-nowrap text-dark-on-surface shadow-lg hover:border-verde-cesped focus-visible:outline-2 focus-visible:outline-dark-primary"
-              >
-                <Icon name="dashboard_customize" className="text-[18px]" />
-                Empezar con una plantilla
-              </button>
-            )}
           </div>
           <StepTimeline
             compact={!isDesktop}
