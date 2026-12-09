@@ -9,9 +9,9 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      # Hibernate crea y actualiza las tablas a partir de las entidades.
-      # Decisión a revisar antes del deploy (Fase 7).
-      ddl-auto: update
+      # Las tablas las crea Flyway con las migraciones de db/migration (V1__..., V2__...).
+      # Hibernate solo revisa al arrancar que coincidan con las entidades.
+      ddl-auto: validate
 
 server:
   port: ${PORT:8080}

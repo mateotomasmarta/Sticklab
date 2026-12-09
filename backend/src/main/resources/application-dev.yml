@@ -10,6 +10,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/sticklab}
     username: ${DB_USERNAME:sticklab}
     password: ${DB_PASSWORD:sticklab}
+  flyway:
+    # Las bases de desarrollo que ya tenían las tablas (creadas por Hibernate antes de Flyway)
+    # toman la V1 como aplicada y siguen desde la V2. Una base vacía corre todas las migraciones.
+    baseline-on-migrate: true
+    baseline-version: 1
 
 logging:
   level:
