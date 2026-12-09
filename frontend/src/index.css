@@ -164,6 +164,38 @@ layer(base);
   body {
     @apply bg-dark-surface font-body text-dark-on-surface antialiased selection:bg-verde-cesped selection:text-on-verde-cesped;
   }
+
+  /*
+   * Barras de scroll finas y redondeadas: gris oscuro, naranja acción al pasar el mouse o arrastrarlas.
+   * Chrome, Edge y Safari usan ::-webkit-scrollbar; Firefox solo entiende scrollbar-color/width (va aparte
+   * porque en Chrome esas propiedades anulan las ::-webkit-scrollbar), y ahí se pone naranja al pasar por
+   * la zona que se desliza.
+   */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: var(--color-dark-outline-variant);
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--color-naranja-accion);
+  }
+  @supports (-moz-appearance: none) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-dark-outline-variant) transparent;
+    }
+    *:hover {
+      scrollbar-color: var(--color-naranja-accion) transparent;
+    }
+  }
 }
 
 /* Íconos Material Symbols (se cargan desde Google Fonts en index.html). Copiado de los HTML de Stitch. */
