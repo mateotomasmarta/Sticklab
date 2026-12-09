@@ -8,6 +8,7 @@ import {
 } from 'react-router'
 import { BottomSheet } from '../../../components/BottomSheet'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
+import { Dialog } from '../../../components/Dialog'
 import { GhostIconButton } from '../../../components/GhostIconButton'
 import { Icon } from '../../../components/Icon'
 import { IconButton } from '../../../components/IconButton'
@@ -390,6 +391,18 @@ function ExerciseEditor({ exercise }) {
     />
   )
 
+  // Velocidad, pausa, nombre y consigna del paso actual (ventana en PC, panel de abajo en celular).
+  const stepSettings = (
+    <div className="flex flex-col gap-gutter-md">
+      <StepNameField />
+      <div className="flex flex-wrap items-center gap-gutter-sm">
+        <StepSpeedField />
+        <StepPauseField />
+      </div>
+      <StepInstructionField multiline />
+    </div>
+  )
+
   return (
     <div className="flex h-dvh flex-col bg-dark-background text-dark-on-surface">
       {/* Barra de arriba en PC */}
@@ -624,20 +637,22 @@ function ExerciseEditor({ exercise }) {
         </BottomSheet>
       )}
 
-      {!isDesktop && (
+      {isDesktop ? (
+        <Dialog
+          open={stepSettingsOpen}
+          onClose={closeSheet}
+          title="Ajustes del paso"
+          className="max-w-lg"
+        >
+          {stepSettings}
+        </Dialog>
+      ) : (
         <BottomSheet
           open={stepSettingsOpen}
           onClose={closeSheet}
           title="Ajustes del paso"
         >
-          <div className="flex flex-col gap-gutter-md">
-            <StepNameField />
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <StepSpeedField />
-              <StepPauseField />
-            </div>
-            <StepInstructionField multiline />
-          </div>
+          {stepSettings}
         </BottomSheet>
       )}
 

@@ -24,12 +24,6 @@ import { SegmentedControl } from '../../../components/SegmentedControl'
 import { MAX_STEPS } from '../animation'
 import { useEditorStore } from '../editorStore'
 import { frameAt, stepStartTime } from '../playback'
-import {
-  StepInstructionField,
-  StepNameField,
-  StepPauseField,
-  StepSpeedField,
-} from './StepSettings'
 
 /** Trayectorias de jugadores y bocha: ocultas, las de este paso o todo el recorrido. */
 const TRAIL_OPTIONS = [
@@ -46,9 +40,10 @@ const stepName = (steps, id) => {
 
 /**
  * Línea de tiempo del editor (Stitch): controles (anterior, reproducir, siguiente, "Paso 1 / 4"),
- * la fila de pasos (tocar uno lo edita; se reordenan arrastrando) y los ajustes del paso actual.
- * Reproducir se habilita en la Fase 4.
- * `compact` (celular): sin ajustes a la vista; el menú ⋮ abre `onOpenSettings`.
+ * trayectorias, "Ajustes del paso" (abre `onOpenSettings`: velocidad, pausa, nombre y consigna), "+ Paso", el menú ⋮
+ * y la fila de pasos (tocar uno lo edita; se reordenan arrastrando). Los ajustes no van a la vista, así la
+ * pizarra tiene más lugar.
+ * `compact` (celular): más chica; trayectorias y "Ajustes del paso" van en el menú ⋮.
  * `dense` (celular acostado): además, controles y pasos en una sola fila.
  */
 export function StepTimeline({
@@ -262,10 +257,14 @@ export function StepTimeline({
       className={`flex items-center ${compact ? 'gap-1' : 'flex-wrap gap-2'}`}
     >
       {!compact && (
-        <>
-          <StepSpeedField />
-          <StepPauseField />
-        </>
+        <SecondaryButton
+          size="sm"
+          icon="tune"
+          title="Velocidad, pausa, nombre y consigna del paso"
+          onClick={onOpenSettings}
+        >
+          Ajustes del paso
+        </SecondaryButton>
       )}
       {compact ? (
         <IconButton
@@ -349,13 +348,6 @@ export function StepTimeline({
       </div>
 
       {cards}
-
-      {!compact && (
-        <div className="flex flex-wrap items-end gap-gutter-sm">
-          <StepNameField className="w-48" />
-          <StepInstructionField className="min-w-56 flex-1" />
-        </div>
-      )}
     </section>
   )
 }
