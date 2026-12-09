@@ -12,7 +12,6 @@ import {
   clampToCourt,
   HOLDER_TYPES,
   moveInStep,
-  placeElement,
   setHolder,
   MAX_STEPS,
   addStep,
@@ -118,9 +117,9 @@ export const useEditorStore = create((set, get) => ({
   },
 
   /**
-   * Después de soltar o agregar la bocha en el paso actual: si cayó sobre un jugador o arquero, queda
-   * asignada a él (pegada adelante, hacia donde ataca su equipo); si no, queda suelta. Sin historial: va
-   * dentro del cambio que la movió o la agregó.
+   * Después de soltar o agregar la bocha en el paso actual: si quedó cerca de un jugador o arquero (hasta
+   * 1,6 veces su radio desde el centro), queda asignada al más cercano; si no, queda suelta. La bocha no se
+   * mueve: queda donde se soltó. Sin historial: va dentro del cambio que la movió o la agregó.
    */
   attachBall(ballId) {
     const state = get()
@@ -136,27 +135,10 @@ export const useEditorStore = create((set, get) => ({
       if (distance <= radius * 1.6 && (!best || distance < best.distance))
         best = { element, position, distance }
     }
-    const { sport } = state.sheet
-    get().changeLive((animation) => {
-      let result = setHolder(animation, step.id, ballId, best?.element.id)
-      if (best) {
-        const forward = best.element.team === 'B' ? -1 : 1
-        result = placeElement(
-          result,
-          step.id,
-          ballId,
-          clampToCourt(
-            {
-              x: best.position.x + forward * radius * 1.42,
-              y: best.position.y,
-            },
-            sport,
-            animation.framing,
-          ),
-        )
-      }
-      return result
-    })
+    // Queda justo donde se soltó: solo cambia quién la tiene.
+    get().changeLive((animation) =>
+      setHolder(animation, step.id, ballId, best?.element.id),
+    )
   },
 
   /** "Soltar bocha": el elemento deja de tener la bocha desde el paso actual (un paso de historial). */
