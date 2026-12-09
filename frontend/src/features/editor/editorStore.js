@@ -32,8 +32,11 @@ import {
   setElementText,
   setFraming,
   setTeamColor,
+  toggleVision,
   updateArrow,
   updateElement,
+  updateVision,
+  setFacing,
   updateStep,
   updateZone,
 } from './animation'
@@ -457,6 +460,26 @@ export const useEditorStore = create((set, get) => ({
   },
 
   /** Cambia una flecha sin historial (usar entre beginChange y endChange, al arrastrar sus manijas). */
+  /** Prende o apaga el cono de visión de un jugador o arquero (un paso de historial). */
+  toggleVision(elementId) {
+    const { sport } = get().sheet
+    get().change((animation) => toggleVision(animation, elementId, sport))
+  },
+
+  /**
+   * Durante el arrastre de una manija del cono de visión (entre beginChange y endChange): `changes` con
+   * rotation (hacia dónde mira en el paso actual; sigue en los siguientes donde era igual), length o angle.
+   */
+  updateVisionLive(elementId, { rotation, ...shape }) {
+    const stepId = selectStep(get()).id
+    get().changeLive((animation) => {
+      let result = updateVision(animation, elementId, shape)
+      if (rotation != null)
+        result = setFacing(result, stepId, elementId, rotation)
+      return result
+    })
+  },
+
   updateArrowLive(arrowId, changes) {
     const stepId = selectStep(get()).id
     get().changeLive((animation) =>

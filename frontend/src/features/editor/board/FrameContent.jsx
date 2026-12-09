@@ -3,11 +3,12 @@ import { ArrowShape } from './ArrowShape'
 import { snapRadius } from './arrows'
 import { toScreen } from './courtView'
 import { ElementShape } from './ElementShape'
+import { VisionShape } from './VisionShape'
 import { screenRect } from './zones'
 import { ZoneShape } from './ZoneShape'
 
 /**
- * Un cuadro de la animación, solo para mirar (sin manijas ni selección): zonas, flechas y
+ * Un cuadro de la animación, solo para mirar (sin manijas ni selección): zonas, conos de visión, flechas y
  * elementos en las posiciones dadas. Lo usan la vista previa del editor y la miniatura.
  * - `frame`: { positions, texts, arrows: [{ arrow, opacity }] } (ver frameAt en playback.js).
  * - `view`: la vista de courtView; `size`: tamaño de los elementos en píxeles.
@@ -44,6 +45,18 @@ export function FrameContent({ animation, frame, view, size }) {
       {animation.zones.map((zone) => (
         <ZoneShape key={zone.id} zone={zone} rect={screenRect(view, zone)} />
       ))}
+      {animation.elements.map(
+        (element) =>
+          element.vision &&
+          positions[element.id] && (
+            <VisionShape
+              key={element.id}
+              view={view}
+              vision={element.vision}
+              position={positions[element.id]}
+            />
+          ),
+      )}
       {arrows.map(({ arrow, opacity }) => (
         <ArrowShape
           key={arrow.id}

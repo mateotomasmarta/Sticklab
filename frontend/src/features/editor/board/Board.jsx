@@ -3,6 +3,7 @@ import { Circle, Group, Layer, Rect, Stage, Transformer } from 'react-konva'
 import { toast } from '../../../lib/toast'
 import {
   clampToCourt,
+  VISION,
   insideZone,
   MAX_STEPS,
   MIN_ZONE_SIZE,
@@ -16,6 +17,8 @@ import { ArrowShape } from './ArrowShape'
 import { controlPoint, midPoint, snapRadius } from './arrows'
 import { Court } from './Court'
 import { Trails } from './Trails'
+import { visionGeometry, VISION_COLOR } from './vision'
+import { VisionShape } from './VisionShape'
 import { courtView, elementRadius, toScreen, toWorld } from './courtView'
 import { ElementShape } from './ElementShape'
 import { FrameContent } from './FrameContent'
@@ -377,6 +380,51 @@ export function Board({ sport, ref }) {
     store().updateArrowLive(arrow.id, changes)
   }
 
+  /**
+   * Manijas del cono de visión del elemento seleccionado: 'tip' (punta: hacia dónde mira, con imán cada
+   * 15°, y el largo) y 'edge' (borde: la apertura). Devuelven la posición de la manija y los cambios.
+   */
+  function visionDrag(kind, element, screen) {
+    const { center } = visionGeometry(
+      view,
+      element.vision,
+      step.positions[element.id],
+    )
+    const dx = screen.x - center.x
+    const dy = screen.y - center.y
+    const pointer = (Math.atan2(dy, dx) * 180) / Math.PI
+    const distance = Math.hypot(dx, dy)
+    const facing = (step.positions[element.id].rotation ?? 0) + view.rotation
+    if (kind === 'tip') {
+      const snapped = Math.round(pointer / 15) * 15
+      const screenAngle = Math.abs(pointer - snapped) < 6 ? snapped : pointer
+      const length = Math.min(
+        VISION.length.max,
+        Math.max(VISION.length.min, distance / view.scale),
+      )
+      const rotation =
+        ((Math.round(screenAngle - view.rotation) % 360) + 360) % 360
+      return {
+        position: polar(center, screenAngle, length * view.scale),
+        changes: { rotation, length },
+      }
+    }
+    // Apertura: el doble de lo que se separa el puntero de hacia dónde mira, de a 5°.
+    const half = Math.abs(((pointer - facing + 540) % 360) - 180)
+    const angle = Math.min(
+      VISION.angle.max,
+      Math.max(VISION.angle.min, Math.round((half * 2) / 5) * 5),
+    )
+    return {
+      position: polar(
+        center,
+        facing + angle / 2,
+        element.vision.length * view.scale,
+      ),
+      changes: { angle },
+    }
+  }
+
   /** Distancia en píxeles de la pantalla entre dos puntos en metros. */
   function screenDistance(a, b) {
     const p = toScreen(view, a)
@@ -628,6 +676,19 @@ export function Board({ sport, ref }) {
                 />
               )}
 
+              {animation.elements.map(
+                (element) =>
+                  element.vision &&
+                  step.positions[element.id] && (
+                    <VisionShape
+                      key={element.id}
+                      view={view}
+                      vision={element.vision}
+                      position={step.positions[element.id]}
+                    />
+                  ),
+              )}
+
               <Trails
                 animation={animation}
                 stepIndex={stepIndex}
@@ -821,6 +882,61 @@ export function Board({ sport, ref }) {
                     </Group>
                   )
                 })}
+              {selected?.vision &&
+                tool === 'move' &&
+                !picking &&
+                step.positions[selected.id] &&
+                (() => {
+                  const geometry = visionGeometry(
+                    view,
+                    selected.vision,
+                    step.positions[selected.id],
+                  )
+                  const handles = {
+                    tip: polar(
+                      geometry.center,
+                      geometry.direction,
+                      geometry.radius,
+                    ),
+                    edge: polar(
+                      geometry.center,
+                      geometry.direction + geometry.angle / 2,
+                      geometry.radius,
+                    ),
+                  }
+                  return Object.entries(handles).map(([kind, position]) => (
+                    <Group
+                      key={kind}
+                      x={position.x}
+                      y={position.y}
+                      draggable
+                      dragBoundFunc={(point) =>
+                        visionDrag(kind, selected, point).position
+                      }
+                      onPointerDown={(event) => {
+                        event.cancelBubble = true
+                      }}
+                      onDragStart={() => store().beginChange()}
+                      onDragMove={(event) =>
+                        store().updateVisionLive(
+                          selected.id,
+                          visionDrag(kind, selected, event.target.position())
+                            .changes,
+                        )
+                      }
+                      onDragEnd={() => store().endChange()}
+                    >
+                      {/* Zona invisible más grande para el dedo */}
+                      <Circle radius={18} fill="transparent" />
+                      <Circle
+                        radius={kind === 'tip' ? 8 : 6}
+                        fill={kind === 'tip' ? VISION_COLOR : '#0F1510'}
+                        stroke={kind === 'tip' ? '#0F1510' : VISION_COLOR}
+                        strokeWidth={2}
+                      />
+                    </Group>
+                  ))
+                })()}
               {selectedZone &&
                 tool === 'move' &&
                 (() => {
@@ -899,6 +1015,15 @@ export function Board({ sport, ref }) {
       </div>
     </div>
   )
+}
+
+/** Punto a `distance` píxeles desde `center` en la dirección `degrees` (0 = derecha, horario). */
+function polar(center, degrees, distance) {
+  const radians = (degrees * Math.PI) / 180
+  return {
+    x: center.x + Math.cos(radians) * distance,
+    y: center.y + Math.sin(radians) * distance,
+  }
 }
 
 /** Punto a `distance` píxeles desde `point` hacia `target`. */

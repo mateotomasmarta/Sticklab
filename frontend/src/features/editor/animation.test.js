@@ -23,6 +23,9 @@ import {
   stepTimings,
   totalDuration,
   updateStep,
+  setFacing,
+  toggleVision,
+  updateVision,
 } from './animation'
 
 /** Animación con un jugador del equipo A y `count` pasos (copiados del primero). */
@@ -325,5 +328,47 @@ describe('posesión de la bocha', () => {
   it('al borrar al jugador la bocha queda suelta', () => {
     const animation = removeElement(withBall(2), 'p1')
     expect(animation.steps[0].holders).toEqual({})
+  })
+})
+
+describe('visión del jugador', () => {
+  it('al prenderla mira hacia el arco rival en todos los pasos', () => {
+    let animation = addElement(
+      withPlayer(2),
+      { id: 'p2', type: 'player', team: 'B', number: 1 },
+      { x: 20, y: 5 },
+    )
+    animation = toggleVision(animation, 'p2', 'ROLLER')
+    const p2 = animation.elements.find((element) => element.id === 'p2')
+    expect(p2.vision).toEqual({ angle: 70, length: 6 })
+    expect(animation.steps.map((step) => step.positions.p2.rotation)).toEqual([
+      180, 180,
+    ])
+    expect(toggleVision(animation, 'p2', 'ROLLER').elements[1].vision).toBe(
+      undefined,
+    )
+  })
+
+  it('apertura y largo quedan dentro de los límites y se leen al cargar', () => {
+    let animation = toggleVision(withPlayer(1), 'p1', 'FIELD')
+    animation = updateVision(animation, 'p1', { angle: 400, length: 1 })
+    expect(animation.elements[0].vision).toEqual({ angle: 180, length: 2 })
+    const parsed = parseAnimation(
+      JSON.parse(JSON.stringify(animation)),
+      'FIELD',
+    )
+    expect(parsed.elements[0].vision).toEqual({ angle: 180, length: 2 })
+  })
+
+  it('hacia dónde mira sigue en los pasos siguientes aunque se haya movido', () => {
+    let animation = toggleVision(withPlayer(4), 'p1', 'FIELD')
+    animation = placeElement(animation, animation.steps[2].id, 'p1', { x: 20 })
+    animation = placeElement(animation, animation.steps[3].id, 'p1', {
+      rotation: 90,
+    })
+    animation = setFacing(animation, animation.steps[0].id, 'p1', 300)
+    expect(animation.steps.map((step) => step.positions.p1.rotation)).toEqual([
+      300, 300, 300, 90,
+    ])
   })
 })

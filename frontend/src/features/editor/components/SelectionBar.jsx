@@ -57,7 +57,7 @@ const ZONE_CHOICES = [
 /**
  * Barra flotante sobre la pizarra con los datos del elemento seleccionado:
  * equipo y número (jugadores), equipo (arquero), texto del paso actual (textos), "Pasar a…" (bocha),
- * "Mover a…" y "Soltar bocha" si la tiene (jugadores y arqueros), eliminar y cerrar. Mientras se elige el destino de un movimiento,
+ * "Mover a…", "Visión" (cono de visión) y "Soltar bocha" si la tiene (jugadores y arqueros), eliminar y cerrar. Mientras se elige el destino de un movimiento,
  * muestra qué tocar (y, en una zona, a qué parte va).
  * Escribir en un campo es un solo paso de deshacer (desde que se entra hasta que se sale del campo).
  */
@@ -161,6 +161,20 @@ export function SelectionBar() {
           onClick={() => store().startPicking('move')}
         >
           Mover a…
+        </SecondaryButton>
+      )}
+      {hasTeam && (
+        <SecondaryButton
+          size="sm"
+          icon={element.vision ? 'visibility_off' : 'visibility'}
+          title={
+            element.vision
+              ? 'Quita el cono de visión'
+              : 'Muestra hacia dónde mira: se gira y se ajusta con las manijas amarillas'
+          }
+          onClick={() => store().toggleVision(element.id)}
+        >
+          {element.vision ? 'Sin visión' : 'Visión'}
         </SecondaryButton>
       )}
       {holdsBall && (

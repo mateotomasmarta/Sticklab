@@ -6,11 +6,12 @@
 //   framing: 'full',                                  // cancha que se ve: 'full', 'half' o 'line23' (césped)
 //   elementSize: 'medium',                            // tamaño de jugadores y bocha: 'small', 'medium', 'large'
 //   teams: { A: { color: 'green' }, B: { color: 'blue' } },
-//   elements: [{ id, type, team?, number? }],          // existen en todos los pasos
+//   elements: [{ id, type, team?, number?, vision? }], // existen en todos los pasos; vision: { angle, length }
 //   zones: [{ id, shape, color, x, y, width, height }], // fijas: se ven en todos los pasos
 //   steps: [{
 //     id, name, instruction, speed, pauseSeconds,       // pauseSeconds null = sin pausa
-//     positions: { [elementId]: { x, y, rotation, via? } }, // "foto" completa; via: curva del recorrido
+//     positions: { [elementId]: { x, y, rotation, via? } }, // "foto" completa; via: curva del recorrido;
+//                                                        // en jugadores y arqueros, rotation es hacia dónde miran
 //     texts: { [elementId]: 'texto' },                  // contenido de los textos en este paso
 //     holders: { [ballId]: elementId },                 // quién tiene cada bocha en este paso (jugador o arquero)
 //     arrows: [{ id, kind, team?, from: { x, y }, to: { x, y }, via? }],  // solo dibujo, de este paso
@@ -290,6 +291,113 @@ export function addElement(
       texts:
         element.type === 'text' ? { ...step.texts, [id]: text } : step.texts,
     })),
+  }
+}
+
+/**
+ * Cono de visión de jugadores y arqueros: `vision` del elemento ({ angle: apertura en grados, length: largo
+ * en metros }) es igual en todos los pasos; hacia dónde mira es el `rotation` de su posición en cada paso
+ * (0 = hacia la derecha, donde ataca el Equipo A; se interpola como el giro).
+ */
+export const VISION = {
+  angle: { min: 20, max: 180, default: 70 },
+  length: { min: 2, max: 40 },
+  defaultLength: { FIELD: 10, ROLLER: 6 },
+}
+
+function cleanVision(vision) {
+  return {
+    angle: Math.round(clamp(vision.angle, VISION.angle.min, VISION.angle.max)),
+    length: round(clamp(vision.length, VISION.length.min, VISION.length.max)),
+  }
+}
+
+/**
+ * Prende o apaga el cono de visión de un jugador o arquero. Al prenderlo mira hacia el arco rival en todos
+ * los pasos (A a la derecha, B a la izquierda).
+ */
+export function toggleVision(animation, elementId, sport) {
+  const element = animation.elements.find((item) => item.id === elementId)
+  if (!element || !HOLDER_TYPES.has(element.type)) return animation
+  if (element.vision) {
+    const rest = { ...element }
+    delete rest.vision
+    return {
+      ...animation,
+      elements: animation.elements.map((item) =>
+        item.id === elementId ? rest : item,
+      ),
+    }
+  }
+  const facing = element.team === 'B' ? 180 : 0
+  return {
+    ...animation,
+    elements: animation.elements.map((item) =>
+      item.id === elementId
+        ? {
+            ...item,
+            vision: {
+              angle: VISION.angle.default,
+              length: VISION.defaultLength[sport] ?? VISION.defaultLength.FIELD,
+            },
+          }
+        : item,
+    ),
+    steps: animation.steps.map((step) =>
+      step.positions[elementId]
+        ? {
+            ...step,
+            positions: {
+              ...step.positions,
+              [elementId]: { ...step.positions[elementId], rotation: facing },
+            },
+          }
+        : step,
+    ),
+  }
+}
+
+/**
+ * Hacia dónde mira un jugador o arquero en un paso (grados). Sigue en los pasos siguientes donde miraba
+ * igual, aunque se haya movido (a diferencia de placeElement, no mira la posición).
+ */
+export function setFacing(animation, stepId, elementId, rotation) {
+  const index = animation.steps.findIndex((step) => step.id === stepId)
+  const before = animation.steps[index]?.positions[elementId]
+  if (!before) return animation
+  const old = before.rotation ?? 0
+  const value = ((Math.round(rotation) % 360) + 360) % 360
+  let last = index
+  while (
+    last + 1 < animation.steps.length &&
+    (animation.steps[last + 1].positions[elementId]?.rotation ?? 0) === old
+  )
+    last++
+  return {
+    ...animation,
+    steps: animation.steps.map((step, stepIndex) =>
+      stepIndex < index || stepIndex > last || !step.positions[elementId]
+        ? step
+        : {
+            ...step,
+            positions: {
+              ...step.positions,
+              [elementId]: { ...step.positions[elementId], rotation: value },
+            },
+          },
+    ),
+  }
+}
+
+/** Cambia la apertura o el largo del cono de visión: `changes` con angle o length. */
+export function updateVision(animation, elementId, changes) {
+  return {
+    ...animation,
+    elements: animation.elements.map((element) =>
+      element.id === elementId && element.vision
+        ? { ...element, vision: cleanVision({ ...element.vision, ...changes }) }
+        : element,
+    ),
   }
 }
 
@@ -736,6 +844,17 @@ export function scaleToSport(animation, fromSport, toSport) {
   return {
     ...animation,
     framing: framingFor(toSport, animation.framing),
+    elements: animation.elements.map((element) =>
+      element.vision
+        ? {
+            ...element,
+            vision: cleanVision({
+              ...element.vision,
+              length: element.vision.length * sx,
+            }),
+          }
+        : element,
+    ),
     zones: animation.zones.map((zone) => ({
       ...zone,
       ...point(zone),
@@ -799,6 +918,13 @@ export function parseAnimation(data, sport) {
         parsed.team = TEAMS.includes(element.team) ? element.team : 'A'
       if (kind.number && Number.isInteger(element.number))
         parsed.number = clamp(element.number, 0, 99)
+      if (
+        HOLDER_TYPES.has(element.type) &&
+        isObject(element.vision) &&
+        Number.isFinite(element.vision.angle) &&
+        Number.isFinite(element.vision.length)
+      )
+        parsed.vision = cleanVision(element.vision)
       return parsed
     })
 
