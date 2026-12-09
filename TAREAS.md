@@ -55,7 +55,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 ## Fase 6 · Exportaciones
 - [x] **6.1** Video MP4 con WebCodecs + Mediabunny desde "Exportar video" de la tarjeta: 1280×720 a 30 fps, velocidad 1x, franja con título y "Paso N de M", consigna en las pausas; ventana con progreso y Cancelar, al terminar Descargar y Compartir (si el dispositivo puede)
 - [x] **6.2** Plan B con MediaRecorder (sin WebCodecs o sin códec para MP4): graba en tiempo real con aviso y pantalla prendida; MP4 si el navegador puede, si no WebM avisando antes que puede no abrirse en iPhone ni WhatsApp. En desarrollo se fuerza con `?video=grabar` o `?video=webm`
-- [ ] **6.3** PDF/imagen con un dibujo por paso 🔸 diseño de la hoja (sin diseño en Stitch)
+- [x] **6.3** "Exportar PDF" (A4 vertical, ficha arriba y 2 columnas, hasta 6 pasos por hoja) y "Exportar imagen" (una lámina PNG larga) desde la tarjeta: hoja blanca, dibujos con los colores de la app; cada paso quieto al llegar con sus flechas y el recorrido desde el anterior (con fantasma), número, nombre y consigna. Descargar y Compartir como el video
 
 ## Fase 7 · Despliegue
 - [ ] **7.1** Servicios y variables de entorno 🔸 Vercel/Netlify, Render/Koyeb; base en Neon (decidido)

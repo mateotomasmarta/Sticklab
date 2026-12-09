@@ -9,6 +9,7 @@ import { LogoMark } from '../../../components/Logo'
 import { SearchField } from '../../../components/SearchField'
 import { SecondaryButton } from '../../../components/SecondaryButton'
 import { toast } from '../../../lib/toast'
+import { ExportSheetDialog } from '../../export/ExportSheetDialog'
 import { ExportVideoDialog } from '../../export/ExportVideoDialog'
 import { useDeleteExercise, useDuplicateExercise, useExercises } from '../api'
 import { ExerciseCard, ExerciseCardSkeleton } from '../components/ExerciseCard'
@@ -49,6 +50,8 @@ export function LibraryPage() {
   const remove = useDeleteExercise()
   const [toDelete, setToDelete] = useState(null)
   const [toExport, setToExport] = useState(null)
+  // PDF o imagen: { exercise, format }.
+  const [sheetRequest, setSheetRequest] = useState(null)
 
   function setParam(name, value) {
     setSearchParams((params) => withParam(params, name, value), {
@@ -180,6 +183,9 @@ export function LibraryPage() {
           onClearFilters={clearFilters}
           onDuplicate={handleDuplicate}
           onExportVideo={setToExport}
+          onExportSheet={(exercise, format) =>
+            setSheetRequest({ exercise, format })
+          }
           onDelete={setToDelete}
         />
       </main>
@@ -187,6 +193,10 @@ export function LibraryPage() {
       <ExportVideoDialog
         exercise={toExport}
         onClose={() => setToExport(null)}
+      />
+      <ExportSheetDialog
+        request={sheetRequest}
+        onClose={() => setSheetRequest(null)}
       />
 
       <ConfirmDialog
@@ -217,6 +227,7 @@ function ExerciseResults({
   onClearFilters,
   onDuplicate,
   onExportVideo,
+  onExportSheet,
   onDelete,
 }) {
   if (exercises.isPending) {
@@ -280,6 +291,7 @@ function ExerciseResults({
           exercise={exercise}
           onDuplicate={onDuplicate}
           onExportVideo={onExportVideo}
+          onExportSheet={onExportSheet}
           onDelete={onDelete}
         />
       ))}

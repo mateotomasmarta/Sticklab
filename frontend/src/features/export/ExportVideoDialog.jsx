@@ -6,6 +6,7 @@ import { PrimaryButton } from '../../components/PrimaryButton'
 import { SecondaryButton } from '../../components/SecondaryButton'
 import { apiFetch } from '../../lib/api'
 import { useWakeLock } from '../../lib/useWakeLock'
+import { ExportDone, ProgressBar } from './ExportParts'
 import { exercisesQueryKey } from '../exercises/api'
 
 /**
@@ -150,7 +151,6 @@ function ExportProgress({ exercise, onRetry, onClose }) {
     )
 
   if (state.status === 'working') {
-    const percent = Math.round(state.progress * 100)
     return (
       <div className="flex flex-col gap-gutter-md">
         <p className="font-body text-body-lg text-pretty text-dark-on-surface-variant">
@@ -161,24 +161,7 @@ function ExportProgress({ exercise, onRetry, onClose }) {
         {state.method.kind === 'recorder' && (
           <RealTimeNotice seconds={state.seconds} />
         )}
-        <div className="flex items-center gap-3">
-          <div
-            role="progressbar"
-            aria-label="Progreso del video"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="h-2.5 flex-1 overflow-hidden rounded-full bg-dark-surface-container-highest"
-          >
-            <div
-              className="h-full rounded-full bg-verde-cesped transition-[width] duration-150"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
-          <span className="w-12 text-right font-mono text-mono-md text-dark-on-surface tabular-nums">
-            {percent}%
-          </span>
-        </div>
+        <ProgressBar progress={state.progress} />
         <div className="flex justify-end">
           <SecondaryButton onClick={onClose}>Cancelar</SecondaryButton>
         </div>
@@ -205,7 +188,14 @@ function ExportProgress({ exercise, onRetry, onClose }) {
       </div>
     )
 
-  return <ExportDone file={state.file} url={state.url} onClose={onClose} />
+  return (
+    <ExportDone
+      file={state.file}
+      url={state.url}
+      message="El video está listo"
+      onClose={onClose}
+    />
+  )
 }
 
 /** Plan B: aviso de que se graba en tiempo real ("tarda 0:28"). */
@@ -222,65 +212,4 @@ function RealTimeNotice({ seconds }) {
       </span>
     </p>
   )
-}
-
-function ExportDone({ file, url, onClose }) {
-  const canShare =
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [file] })
-
-  async function share() {
-    try {
-      await navigator.share({ files: [file], title: file.name })
-    } catch {
-      // El usuario cerró el menú de compartir: no pasa nada.
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-gutter-md">
-      <div className="flex items-start gap-3">
-        <Icon
-          name="check_circle"
-          className="mt-0.5 text-[24px] text-dark-primary"
-        />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="font-title text-title-md text-dark-on-surface">
-            El video está listo
-          </p>
-          <p className="font-mono text-mono-sm break-all text-dark-on-surface-variant">
-            {file.name} · {formatSize(file.size)}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-end">
-        <SecondaryButton onClick={onClose}>Cerrar</SecondaryButton>
-        {canShare && (
-          <SecondaryButton icon="share" onClick={share}>
-            Compartir
-          </SecondaryButton>
-        )}
-        <PrimaryButton
-          icon="download"
-          onClick={() => {
-            // Se descarga con un link armado en el momento.
-            const link = document.createElement('a')
-            link.href = url
-            link.download = file.name
-            link.click()
-          }}
-        >
-          Descargar
-        </PrimaryButton>
-      </div>
-    </div>
-  )
-}
-
-/** 2134567 → "2,1 MB" */
-function formatSize(bytes) {
-  const megabytes = bytes / (1024 * 1024)
-  return megabytes >= 1
-    ? `${megabytes.toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }

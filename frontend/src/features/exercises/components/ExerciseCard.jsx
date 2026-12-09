@@ -9,12 +9,13 @@ import { CourtThumbnail } from './CourtThumbnail'
 /**
  * Tarjeta de un ejercicio en la biblioteca (Stitch: card-action).
  * Tocar el título o la miniatura abre el editor. El menú de tres puntos tiene Ver (reproductor), Editar, Duplicar,
- * Exportar video, Exportar PDF (deshabilitado hasta la 6.3) y Eliminar.
+ * Exportar video, Exportar PDF, Exportar imagen y Eliminar.
  */
 export function ExerciseCard({
   exercise,
   onDuplicate,
   onExportVideo,
+  onExportSheet,
   onDelete,
 }) {
   const editorPath = `/ejercicios/${exercise.id}`
@@ -38,7 +39,6 @@ export function ExerciseCard({
           </p>
         </div>
         <Menu
-          // Más ancho que el estándar para que entre "Exportar video · Próximamente".
           menuClassName="right-0 top-full mt-1 w-64"
           renderTrigger={({ toggle, triggerProps }) => (
             <GhostIconButton
@@ -64,8 +64,14 @@ export function ExerciseCard({
           <MenuItem icon="movie" onClick={() => onExportVideo(exercise)}>
             Exportar video
           </MenuItem>
-          <MenuItem icon="picture_as_pdf" disabled hint="Próximamente">
+          <MenuItem
+            icon="picture_as_pdf"
+            onClick={() => onExportSheet(exercise, 'pdf')}
+          >
             Exportar PDF
+          </MenuItem>
+          <MenuItem icon="image" onClick={() => onExportSheet(exercise, 'png')}>
+            Exportar imagen
           </MenuItem>
           <MenuItem icon="delete" danger onClick={() => onDelete(exercise)}>
             Eliminar
