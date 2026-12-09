@@ -1,6 +1,13 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Circle, Group, Layer, Rect, Stage, Transformer } from 'react-konva'
-import { clampToCourt, MIN_ZONE_SIZE, placeElement } from '../animation'
+import { toast } from '../../../lib/toast'
+import {
+  clampToCourt,
+  insideZone,
+  MAX_STEPS,
+  MIN_ZONE_SIZE,
+  placeElement,
+} from '../animation'
 import { selectStep, useEditorStore } from '../editorStore'
 import { frameAt } from '../playback'
 import { isArrowTool, ROTATABLE, TRAIL_TYPES } from '../tools'
@@ -8,7 +15,7 @@ import { ArrowShape } from './ArrowShape'
 import { controlPoint, midPoint, snapRadius } from './arrows'
 import { Court } from './Court'
 import { Trails } from './Trails'
-import { courtView, toScreen, toWorld } from './courtView'
+import { courtView, elementRadius, toScreen, toWorld } from './courtView'
 import { ElementShape } from './ElementShape'
 import { FrameContent } from './FrameContent'
 import { keepInside, rectFromPoints, screenRect, worldRect } from './zones'
@@ -23,6 +30,8 @@ const MIN_ARROW_LENGTH = 16
 const MIN_ZONE_PIXELS = 12
 /** Distancia (en píxeles) a la que la manija del medio vuelve a dejar la flecha recta. */
 const STRAIGHTEN_DISTANCE = 8
+/** Radio mínimo (en píxeles) de la zona para tocar un elemento. */
+const TOUCH_RADIUS = 16
 
 /**
  * Pizarra: la cancha del deporte escalada al espacio disponible, con los elementos del paso actual.
@@ -58,6 +67,7 @@ export function Board({ sport, ref }) {
   const stepIndex = useEditorStore((state) => state.stepIndex)
   const trails = useEditorStore((state) => state.trails)
   const previewTime = useEditorStore((state) => state.previewTime)
+  const picking = useEditorStore((state) => state.picking)
 
   useEffect(() => {
     const container = containerRef.current
@@ -75,7 +85,8 @@ export function Board({ sport, ref }) {
     document.fonts?.ready.then(() => setFontsReady(true))
   }, [])
 
-  const view = size && courtView(sport, size.width, size.height)
+  const framing = animation.framing
+  const view = size && courtView(sport, size.width, size.height, framing)
   const viewRef = useRef(view)
   useEffect(() => {
     viewRef.current = view
@@ -90,7 +101,7 @@ export function Board({ sport, ref }) {
       const x = clientX - rect.left
       const y = clientY - rect.top
       if (x < 0 || y < 0 || x > rect.width || y > rect.height) return null
-      return clampToCourt(toWorld(current, { x, y }), sport)
+      return clampToCourt(toWorld(current, { x, y }), sport, current.framing)
     },
   }))
 
@@ -111,8 +122,12 @@ export function Board({ sport, ref }) {
     return <div ref={containerRef} className="absolute inset-0" />
   }
 
-  // Tamaño de un jugador: un poco más chico si la pizarra es chica.
-  const elementSize = Math.min(view.width, view.height) < 420 ? 15 : 18
+  // Radio de un jugador: según el tamaño elegido, un poco más chico si la pizarra es chica.
+  const elementSize = elementRadius(
+    Math.min(view.width, view.height) < 420 ? 15 : 18,
+    view,
+    animation.elementSize,
+  )
   // Vista previa: el cuadro de la animación en ese segundo (solo para mirar).
   const frame = previewTime === null ? null : frameAt(animation, previewTime)
   const store = useEditorStore.getState
@@ -175,7 +190,8 @@ export function Board({ sport, ref }) {
   function arrowPoint(screenPoint) {
     const snap = snapAt(screenPoint)
     return {
-      point: snap?.point ?? clampToCourt(toWorld(view, screenPoint), sport),
+      point:
+        snap?.point ?? clampToCourt(toWorld(view, screenPoint), sport, framing),
       element: snap?.element ?? null,
     }
   }
@@ -211,12 +227,16 @@ export function Board({ sport, ref }) {
 
   /** Con Zona: apretar marca una esquina y soltar crea la zona hasta la esquina opuesta. */
   function startZone(toStage, domEvent) {
-    const start = clampToCourt(toWorld(view, toStage(domEvent)), sport)
+    const start = clampToCourt(toWorld(view, toStage(domEvent)), sport, framing)
     let current = rectFromPoints(start, start)
     setZoneDraft(current)
     trackPointer(
       (moveEvent) => {
-        const point = clampToCourt(toWorld(view, toStage(moveEvent)), sport)
+        const point = clampToCourt(
+          toWorld(view, toStage(moveEvent)),
+          sport,
+          framing,
+        )
         current = rectFromPoints(start, point)
         setZoneDraft(current)
       },
@@ -282,6 +302,7 @@ export function Board({ sport, ref }) {
     return keepInside(
       { ...moved, width: zone.width, height: zone.height },
       sport,
+      framing,
     )
   }
 
@@ -325,7 +346,9 @@ export function Board({ sport, ref }) {
           screen.y - (from.y + to.y) / 2,
         ) < 1
       store().updateArrowLive(arrow.id, {
-        via: straight ? null : clampToCourt(toWorld(view, screen), sport),
+        via: straight
+          ? null
+          : clampToCourt(toWorld(view, screen), sport, framing),
       })
       return
     }
@@ -336,23 +359,166 @@ export function Board({ sport, ref }) {
     store().updateArrowLive(arrow.id, changes)
   }
 
+  /** Distancia en píxeles de la pantalla entre dos puntos en metros. */
+  function screenDistance(a, b) {
+    const p = toScreen(view, a)
+    const q = toScreen(view, b)
+    return Math.hypot(p.x - q.x, p.y - q.y)
+  }
+
+  /** El elemento tocado en un punto de la pantalla (el más cercano), que cumpla `accept`, o null. */
+  function elementAt(screenPoint, accept) {
+    let best = null
+    for (const element of animation.elements) {
+      const position = step.positions[element.id]
+      if (!position || !accept(element)) continue
+      const screen = toScreen(view, position)
+      const distance = Math.hypot(
+        screen.x - screenPoint.x,
+        screen.y - screenPoint.y,
+      )
+      const radius = snapRadius(element.type, elementSize) ?? elementSize
+      if (
+        distance <= Math.max(radius + 8, TOUCH_RADIUS) &&
+        (!best || distance < best.distance)
+      )
+        best = { element, distance }
+    }
+    return best?.element ?? null
+  }
+
+  /** El elemento de tipo `types` más cerca de `point` (metros) a menos de `pixels`, o null. */
+  function nearest(point, types, pixels) {
+    let best = null
+    for (const element of animation.elements) {
+      const position = step.positions[element.id]
+      if (!position || !types.includes(element.type)) continue
+      const distance = screenDistance(point, position)
+      if (distance <= pixels && (!best || distance < best.distance))
+        best = { element, distance }
+    }
+    return best?.element ?? null
+  }
+
+  /**
+   * Eligiendo el destino de "Pasar a…" o "Mover a…": arma el movimiento según lo tocado.
+   * - Pase: a un jugador o arquero (la bocha queda pegada adelante de él) o a un punto.
+   * - Mover: al lado de un elemento (cono, valla, otro jugador…), a una zona (falta elegir principio, medio
+   *   o final) o a un punto. Si lleva la bocha, la lleva con él.
+   */
+  function pickAt(screenPoint) {
+    const { picking: current } = store()
+    const source = animation.elements.find(
+      (element) => element.id === current.elementId,
+    )
+    const from = source && step.positions[source.id]
+    if (!from) {
+      store().cancelPicking()
+      return
+    }
+    const world = clampToCourt(toWorld(view, screenPoint), sport, framing)
+    const ballRadius = elementSize * 0.42
+    let done
+
+    if (current.kind === 'pass') {
+      const receiver = elementAt(
+        screenPoint,
+        (element) => element.type === 'player' || element.type === 'goalkeeper',
+      )
+      const at = receiver ? step.positions[receiver.id] : world
+      // Pegada al receptor, del lado hacia donde ataca su equipo.
+      const forward = receiver?.team === 'B' ? -1 : 1
+      const ballTo = receiver
+        ? clampToCourt(
+            {
+              x: at.x + (forward * (elementSize + ballRadius)) / view.scale,
+              y: at.y,
+            },
+            sport,
+            framing,
+          )
+        : world
+      const passer = nearest(
+        from,
+        ['player', 'goalkeeper'],
+        elementSize + ballRadius + 10,
+      )
+      done = store().playMove(
+        {
+          kind: 'pass',
+          team: passer?.team ?? null,
+          from: { x: from.x, y: from.y },
+          to: { x: at.x, y: at.y },
+        },
+        [{ elementId: source.id, ...ballTo }],
+      )
+    } else {
+      const ball = nearest(from, ['ball'], elementSize + ballRadius + 8)
+      const ballAt = ball && step.positions[ball.id]
+      const carry = ballAt && {
+        ballId: ball.id,
+        dx: ballAt.x - from.x,
+        dy: ballAt.y - from.y,
+      }
+      const other = elementAt(
+        screenPoint,
+        (element) =>
+          element.id !== source.id &&
+          element.type !== 'ball' &&
+          element.type !== 'text',
+      )
+      if (other) {
+        // Al lado del elemento, del lado de donde viene.
+        const a = toScreen(view, step.positions[other.id])
+        const b = toScreen(view, from)
+        const length = Math.hypot(b.x - a.x, b.y - a.y)
+        const [ux, uy] =
+          length < 1 ? [0, 1] : [(b.x - a.x) / length, (b.y - a.y) / length]
+        const gap =
+          (snapRadius(other.type, elementSize) ?? elementSize) + elementSize + 2
+        done = store().moveElementTo(
+          source.id,
+          toWorld(view, { x: a.x + ux * gap, y: a.y + uy * gap }),
+          carry,
+        )
+      } else {
+        const zone = animation.zones.findLast((item) => insideZone(item, world))
+        if (zone) {
+          store().pickZone({ zoneId: zone.id, point: world, carry })
+          return
+        }
+        done = store().moveElementTo(source.id, world, carry)
+      }
+    }
+    if (!done)
+      toast.error(`Ya hay ${MAX_STEPS} pasos: no se pueden agregar más.`)
+  }
+
   function handleStageClick(event) {
+    if (store().picking) {
+      if (!store().picking.zone)
+        pickAt(event.target.getStage().getPointerPosition())
+      return
+    }
     const { tool: currentTool, addFromTool, select } = store()
     if (isArrowTool(currentTool) || currentTool === 'zone') return
     if (currentTool !== 'move') {
       const pointer = event.target.getStage().getPointerPosition()
-      addFromTool(currentTool, clampToCourt(toWorld(view, pointer), sport))
+      addFromTool(
+        currentTool,
+        clampToCourt(toWorld(view, pointer), sport, framing),
+      )
       return
     }
     if (event.target === event.target.getStage()) select(null)
   }
 
   function dragBound(position) {
-    return toScreen(view, clampToCourt(toWorld(view, position), sport))
+    return toScreen(view, clampToCourt(toWorld(view, position), sport, framing))
   }
 
   function moveLive(elementId, node) {
-    const world = clampToCourt(toWorld(view, node.position()), sport)
+    const world = clampToCourt(toWorld(view, node.position()), sport, framing)
     store().changeLive((current) =>
       placeElement(current, selectStep(store()).id, elementId, world),
     )
@@ -378,7 +544,9 @@ export function Board({ sport, ref }) {
         role="img"
         aria-label={`Pizarra: cancha de hockey sobre ${sport === 'ROLLER' ? 'patines' : 'césped'}, ${animation.elements.length} elementos`}
         className="touch-none overflow-hidden rounded-lg"
-        style={{ cursor: tool === 'move' ? 'default' : 'crosshair' }}
+        style={{
+          cursor: tool === 'move' && !picking ? 'default' : 'crosshair',
+        }}
       >
         <Stage
           ref={stageRef}
@@ -421,12 +589,13 @@ export function Board({ sport, ref }) {
                   zone={zone}
                   rect={screenRect(view, zone)}
                   selected={zone.id === selectedId}
-                  draggable={tool === 'move'}
+                  draggable={tool === 'move' && !picking}
                   dragBoundFunc={(position) =>
                     screenRect(view, zoneAt(zone, position))
                   }
                   onPointerDown={() => {
-                    if (store().tool === 'move') store().select(zone.id)
+                    if (store().tool === 'move' && !store().picking)
+                      store().select(zone.id)
                   }}
                   onDragStart={() => {
                     store().select(zone.id)
@@ -467,7 +636,8 @@ export function Board({ sport, ref }) {
                   trimEnd={trimAt(arrow.to, 2)}
                   selected={arrow.id === selectedId}
                   onPointerDown={() => {
-                    if (store().tool === 'move') store().select(arrow.id)
+                    if (store().tool === 'move' && !store().picking)
+                      store().select(arrow.id)
                   }}
                 />
               ))}
@@ -499,10 +669,11 @@ export function Board({ sport, ref }) {
                     x={screen.x}
                     y={screen.y}
                     rotation={screenRotation(element, position.rotation)}
-                    draggable={!arrowTool && tool !== 'zone'}
+                    draggable={!arrowTool && tool !== 'zone' && !picking}
                     dragBoundFunc={dragBound}
                     onPointerDown={() => {
-                      if (store().tool === 'move') store().select(element.id)
+                      if (store().tool === 'move' && !store().picking)
+                        store().select(element.id)
                     }}
                     onDragStart={() => {
                       store().select(element.id)
@@ -522,6 +693,15 @@ export function Board({ sport, ref }) {
                         dash={[5, 4]}
                       />
                     )}
+                    {/* Zona invisible para el dedo: los elementos chicos se tocan igual. La bocha no
+                        (tiene la suya): suele estar pegada a un jugador y lo taparía. */}
+                    {!ROTATABLE.has(element.type) &&
+                      element.type !== 'ball' && (
+                        <Circle
+                          radius={Math.max(elementSize + 4, TOUCH_RADIUS)}
+                          fill="transparent"
+                        />
+                      )}
                     <ElementShape
                       element={element}
                       teams={animation.teams}
@@ -531,7 +711,7 @@ export function Board({ sport, ref }) {
                   </Group>
                 )
               })}
-              {pathHandle && (
+              {pathHandle && !picking && (
                 <Group
                   x={pathHandle.position.x}
                   y={pathHandle.position.y}
@@ -558,7 +738,7 @@ export function Board({ sport, ref }) {
                       selectedId,
                       straight
                         ? null
-                        : clampToCourt(toWorld(view, screen), sport),
+                        : clampToCourt(toWorld(view, screen), sport, framing),
                     )
                   }}
                   onDragEnd={() => store().endChange()}

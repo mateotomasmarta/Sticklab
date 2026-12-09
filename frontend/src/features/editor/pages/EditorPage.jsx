@@ -18,6 +18,7 @@ import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { useExercise, useSaveExercise } from '../../exercises/api'
 import { ExerciseSheetFields } from '../../exercises/components/ExerciseSheetFields'
 import { sheetToRequest, validateSheet } from '../../exercises/sheet'
+import { countOutside } from '../animation'
 import { Board } from '../board/Board'
 import { renderThumbnail } from '../board/thumbnail'
 import { PreviewInstruction } from '../components/PreviewInstruction'
@@ -204,6 +205,10 @@ function ExerciseEditor({ exercise }) {
       if (event.target.closest('dialog')) return
       const editor = useEditorStore.getState()
       if (event.key === 'Escape') {
+        if (editor.picking) {
+          editor.cancelPicking()
+          return
+        }
         editor.setTool('move')
         editor.select(null)
         return
@@ -231,8 +236,24 @@ function ExerciseEditor({ exercise }) {
   }, [])
 
   function changeField(field, value) {
-    // El deporte escala la pizarra y se puede deshacer.
+    // El deporte, la cancha y el tamaño cambian la pizarra y se pueden deshacer.
     if (field === 'sport') setSport(value)
+    else if (field === 'framing') {
+      useEditorStore.getState().setFraming(value)
+      const outside = countOutside(
+        useEditorStore.getState().animation,
+        sheet.sport,
+        value,
+      )
+      if (outside > 0)
+        toast.error(
+          outside === 1
+            ? 'Hay 1 elemento fuera de la vista: no se ve hasta volver a la cancha entera.'
+            : `Hay ${outside} elementos fuera de la vista: no se ven hasta volver a la cancha entera.`,
+          { action: { label: 'Deshacer', onClick: () => undo() } },
+        )
+    } else if (field === 'elementSize')
+      useEditorStore.getState().setElementSize(value)
     else setField(field, value)
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
@@ -360,7 +381,13 @@ function ExerciseEditor({ exercise }) {
   const playerState = savedId && { from: `/ejercicios/${savedId}` }
 
   const sheetFields = (
-    <ExerciseSheetFields sheet={sheet} errors={errors} onChange={changeField} />
+    <ExerciseSheetFields
+      sheet={sheet}
+      framing={animation.framing}
+      elementSize={animation.elementSize}
+      errors={errors}
+      onChange={changeField}
+    />
   )
 
   return (

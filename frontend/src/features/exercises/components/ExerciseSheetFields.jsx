@@ -4,17 +4,38 @@ import { SegmentedControl } from '../../../components/SegmentedControl'
 import { SelectField } from '../../../components/SelectField'
 import { TextArea } from '../../../components/TextArea'
 import { TextField } from '../../../components/TextField'
+import { ELEMENT_SIZES, FRAMINGS } from '../../editor/animation'
 import { CATEGORIES, OBJECTIVES, SPORTS, toOptions } from '../labels'
 import { DESCRIPTION_MAX_LENGTH } from '../sheet'
 
 const sportOptions = toOptions(SPORTS)
 
+const sizeOptions = Object.entries(ELEMENT_SIZES).map(([value, { label }]) => ({
+  value,
+  label,
+}))
+
+/** Encuadres de la cancha que tiene el deporte (en patines no hay línea de 23). */
+function framingOptions(sport) {
+  return Object.entries(FRAMINGS)
+    .filter(([, framing]) => framing.sports.includes(sport))
+    .map(([value, { label }]) => ({ value, label }))
+}
+
 /**
  * Campos de la ficha técnica (Stitch: panel "Ficha técnica" del editor), en tamaño compacto:
- * título, deporte (Césped / Patines), objetivo, categoría, duración y descripción.
- * Props: `sheet` (ver sheet.js), `errors` (campo → mensaje) y `onChange(campo, valor)`.
+ * título, deporte (Césped / Patines), cancha (qué parte se ve), tamaño de jugadores y bocha, objetivo,
+ * categoría, duración y descripción.
+ * Props: `sheet` (ver sheet.js), `framing` y `elementSize` (de la animación), `errors` (campo → mensaje) y
+ * `onChange(campo, valor)` (también con 'framing' y 'elementSize').
  */
-export function ExerciseSheetFields({ sheet, errors, onChange }) {
+export function ExerciseSheetFields({
+  sheet,
+  framing,
+  elementSize,
+  errors,
+  onChange,
+}) {
   const bind = (field) => ({
     value: sheet[field],
     onChange: (event) => onChange(field, event.target.value),
@@ -35,6 +56,30 @@ export function ExerciseSheetFields({ sheet, errors, onChange }) {
           options={sportOptions}
           value={sheet.sport}
           onChange={(sport) => onChange('sport', sport)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span className={labelClasses.sm}>Cancha</span>
+        <SegmentedControl
+          label="Cancha"
+          size="sm"
+          fullWidth
+          options={framingOptions(sheet.sport)}
+          value={framing}
+          onChange={(value) => onChange('framing', value)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span className={labelClasses.sm}>Tamaño de jugadores y bocha</span>
+        <SegmentedControl
+          label="Tamaño de jugadores y bocha"
+          size="sm"
+          fullWidth
+          options={sizeOptions}
+          value={elementSize}
+          onChange={(value) => onChange('elementSize', value)}
         />
       </div>
 

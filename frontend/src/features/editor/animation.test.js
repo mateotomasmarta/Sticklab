@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_STEPS,
   addElement,
+  addMoveStep,
+  clampToCourt,
+  countOutside,
+  zoneTarget,
   addStep,
   createAnimation,
   duplicateStep,
@@ -188,5 +192,64 @@ describe('parseAnimation', () => {
       'FIELD',
     )
     expect(parsed).toEqual(animation)
+  })
+})
+
+describe('encuadre y tamaño', () => {
+  it('se leen, y en patines la línea de 23 pasa a mitad', () => {
+    expect(parseAnimation({ steps: [{}] }, 'FIELD')).toMatchObject({
+      framing: 'full',
+      elementSize: 'medium',
+    })
+    const data = { steps: [{}], framing: 'line23', elementSize: 'small' }
+    expect(parseAnimation(data, 'FIELD').framing).toBe('line23')
+    expect(parseAnimation(data, 'ROLLER').framing).toBe('half')
+    expect(parseAnimation(data, 'ROLLER').elementSize).toBe('small')
+    expect(
+      scaleToSport(parseAnimation(data, 'FIELD'), 'FIELD', 'ROLLER').framing,
+    ).toBe('half')
+  })
+
+  it('con media cancha no se puede poner nada del otro lado', () => {
+    expect(clampToCourt({ x: 5, y: 10 }, 'ROLLER', 'half')).toEqual({
+      x: 18,
+      y: 10,
+    })
+    expect(clampToCourt({ x: 5, y: 10 }, 'ROLLER')).toEqual({ x: 5, y: 10 })
+    // Un jugador en x = 10: fuera de la mitad.
+    expect(countOutside(withPlayer(2), 'ROLLER', 'half')).toBe(1)
+    expect(countOutside(withPlayer(2), 'ROLLER', 'full')).toBe(0)
+  })
+})
+
+describe('movimientos armados', () => {
+  const zone = { x: 10, y: 4, width: 10, height: 6, shape: 'rect' }
+
+  it('principio y final según hacia dónde ataca el equipo', () => {
+    expect(zoneTarget(zone, 'start', 'A', 5)).toEqual({ x: 11.5, y: 5 })
+    expect(zoneTarget(zone, 'end', 'A', 5)).toEqual({ x: 18.5, y: 5 })
+    expect(zoneTarget(zone, 'start', 'B', 5)).toEqual({ x: 18.5, y: 5 })
+    expect(zoneTarget(zone, 'middle', 'A', 50)).toEqual({ x: 15, y: 9.1 })
+  })
+
+  it('agrega un paso con la flecha en el actual y el elemento en el destino', () => {
+    const animation = withPlayer(2)
+    const result = addMoveStep(
+      animation,
+      0,
+      {
+        id: 'a1',
+        kind: 'run',
+        team: 'A',
+        from: { x: 10, y: 5 },
+        to: { x: 20, y: 8 },
+      },
+      [{ elementId: 'p1', x: 20, y: 8 }],
+    )
+    expect(result.steps).toHaveLength(3)
+    expect(result.steps[0].arrows).toHaveLength(1)
+    expect(result.steps[1].positions.p1).toMatchObject({ x: 20, y: 8 })
+    // Sigue en el paso de después, donde estaba igual.
+    expect(result.steps[2].positions.p1).toMatchObject({ x: 20, y: 8 })
   })
 })

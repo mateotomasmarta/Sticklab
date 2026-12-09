@@ -1,7 +1,7 @@
 import Konva from 'konva'
 import { Group, Layer, Line, Rect, Stage, Text } from 'react-konva'
 import { Court } from '../editor/board/Court'
-import { courtView } from '../editor/board/courtView'
+import { courtView, elementRadius } from '../editor/board/courtView'
 import { FrameContent } from '../editor/board/FrameContent'
 
 /** Tamaño del video: 720p, cancha acostada. */
@@ -41,7 +41,7 @@ const CALLOUT = {
 export function VideoStage({ animation, sport, title, frame, stageRef }) {
   const boardWidth = VIDEO_WIDTH - PADDING * 2
   const boardHeight = VIDEO_HEIGHT - HEADER_HEIGHT - PADDING * 2
-  const view = courtView(sport, boardWidth, boardHeight)
+  const view = courtView(sport, boardWidth, boardHeight, animation.framing)
   const offsetX = PADDING + (boardWidth - view.width) / 2
   const offsetY = HEADER_HEIGHT + PADDING + (boardHeight - view.height) / 2
 
@@ -68,21 +68,33 @@ export function VideoStage({ animation, sport, title, frame, stageRef }) {
           fill={COLORS.margin}
         />
         <Group
-          x={offsetX + view.x}
-          y={offsetY + view.y}
-          rotation={view.rotation}
-          scaleX={view.scale}
-          scaleY={view.scale}
+          clipX={offsetX}
+          clipY={offsetY}
+          clipWidth={view.width}
+          clipHeight={view.height}
         >
-          <Court sport={sport} />
+          <Group
+            x={offsetX + view.x}
+            y={offsetY + view.y}
+            rotation={view.rotation}
+            scaleX={view.scale}
+            scaleY={view.scale}
+          >
+            <Court sport={sport} />
+          </Group>
         </Group>
       </Layer>
-      <Layer x={offsetX} y={offsetY}>
+      <Layer
+        x={offsetX}
+        y={offsetY}
+        clipWidth={view.width}
+        clipHeight={view.height}
+      >
         <FrameContent
           animation={animation}
           frame={frame}
           view={view}
-          size={ELEMENT_SIZE}
+          size={elementRadius(ELEMENT_SIZE, view, animation.elementSize)}
         />
       </Layer>
       {instruction && (

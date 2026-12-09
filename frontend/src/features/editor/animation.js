@@ -3,6 +3,8 @@
 //
 // {
 //   version: 1,
+//   framing: 'full',                                  // cancha que se ve: 'full', 'half' o 'line23' (césped)
+//   elementSize: 'medium',                            // tamaño de jugadores y bocha: 'small', 'medium', 'large'
 //   teams: { A: { color: 'green' }, B: { color: 'blue' } },
 //   elements: [{ id, type, team?, number? }],          // existen en todos los pasos
 //   zones: [{ id, shape, color, x, y, width, height }], // fijas: se ven en todos los pasos
@@ -27,6 +29,80 @@ export const ANIMATION_VERSION = 1
 export const COURTS = {
   ROLLER: { length: 40, width: 20, margin: 2 },
   FIELD: { length: 91.4, width: 55, margin: 3 },
+}
+
+/**
+ * Qué parte de la cancha se ve (se guarda con el ejercicio): entera, la mitad derecha (donde ataca el
+ * Equipo A) o, en césped, de la línea de 23 m de la derecha al fondo. Siempre con el margen alrededor.
+ */
+export const FRAMINGS = {
+  full: { label: 'Entera', sports: ['FIELD', 'ROLLER'] },
+  half: { label: 'Mitad', sports: ['FIELD', 'ROLLER'] },
+  line23: { label: 'Línea de 23', sports: ['FIELD'] },
+}
+
+/** Distancia de la línea de 23 m al fondo, en metros (22,9 m reglamentarios). */
+export const LINE_23 = 22.9
+
+/** Tamaños de jugadores y bocha (se guarda la clave): `factor` sobre el tamaño de siempre. */
+export const ELEMENT_SIZES = {
+  small: { label: 'Chico', factor: 0.55 },
+  medium: { label: 'Mediano', factor: 0.75 },
+  large: { label: 'Grande', factor: 1 },
+}
+
+/** El encuadre válido para el deporte (en patines no hay línea de 23: queda la mitad). */
+export function framingFor(sport, framing) {
+  if (!FRAMINGS[framing]) return 'full'
+  return FRAMINGS[framing].sports.includes(sport) ? framing : 'half'
+}
+
+/**
+ * Rectángulo visible de la cancha en metros ({ x0, y0, x1, y1 }) según el encuadre, con el margen.
+ * Afuera de esto no se ve nada ni se puede poner nada.
+ */
+export function courtBounds(sport, framing = 'full') {
+  const { length, width, margin } = COURTS[sport] ?? COURTS.FIELD
+  const bounds = {
+    x0: -margin,
+    y0: -margin,
+    x1: length + margin,
+    y1: width + margin,
+  }
+  switch (framingFor(sport, framing)) {
+    case 'half':
+      return { ...bounds, x0: length / 2 - margin }
+    case 'line23':
+      return { ...bounds, x0: length - LINE_23 - margin }
+    default:
+      return bounds
+  }
+}
+
+/** true si el punto (metros) está dentro de lo visible con ese encuadre. */
+export function insideBounds(bounds, { x, y }) {
+  return x >= bounds.x0 && x <= bounds.x1 && y >= bounds.y0 && y <= bounds.y1
+}
+
+/** Cuántos elementos quedan fuera de lo visible en algún paso con ese encuadre. */
+export function countOutside(animation, sport, framing) {
+  const bounds = courtBounds(sport, framing)
+  return animation.elements.filter((element) =>
+    animation.steps.some((step) => {
+      const position = step.positions[element.id]
+      return position && !insideBounds(bounds, position)
+    }),
+  ).length
+}
+
+/** Cambia el encuadre (clave de FRAMINGS). */
+export function setFraming(animation, framing) {
+  return FRAMINGS[framing] ? { ...animation, framing } : animation
+}
+
+/** Cambia el tamaño de jugadores y bocha (clave de ELEMENT_SIZES). */
+export function setElementSize(animation, elementSize) {
+  return ELEMENT_SIZES[elementSize] ? { ...animation, elementSize } : animation
 }
 
 /** Cuánto dura el movimiento de un paso a velocidad 1x, en segundos. */
@@ -107,6 +183,8 @@ export function newId(prefix) {
 export function createAnimation() {
   return {
     version: ANIMATION_VERSION,
+    framing: 'full',
+    elementSize: 'medium',
     teams: structuredClone(DEFAULT_TEAMS),
     elements: [],
     zones: [],
@@ -436,6 +514,72 @@ export function setElementVia(animation, stepId, elementId, via) {
   })
 }
 
+/**
+ * Punto de una zona adonde va un jugador del equipo `team` que está a la altura `fromY`:
+ * `choice` 'start' (el borde más cerca de su arco), 'middle' o 'end' (el más cerca del arco rival).
+ * El Equipo A ataca hacia la derecha y el B hacia la izquierda. Queda un poco adentro de la zona y,
+ * a lo ancho, a la altura del jugador si entra.
+ */
+export function zoneTarget(zone, choice, team, fromY) {
+  const forward = team === 'B' ? -1 : 1
+  const insetX = Math.min(zone.width * 0.15, 2)
+  const insetY = Math.min(zone.height * 0.15, 2)
+  const left = zone.x + insetX
+  const right = zone.x + zone.width - insetX
+  const centerX = zone.x + zone.width / 2
+  const centerY = zone.y + zone.height / 2
+  const x =
+    choice === 'middle'
+      ? centerX
+      : (choice === 'start') === (forward === 1)
+        ? left
+        : right
+  // Alto disponible a esa x (en la elipse se angosta hacia los costados).
+  let half = zone.height / 2 - insetY
+  if (zone.shape === 'ellipse') {
+    const t = (x - centerX) / (zone.width / 2)
+    half = (zone.height / 2) * Math.sqrt(Math.max(0, 1 - t * t)) * 0.85
+  }
+  return {
+    x: round(x),
+    y: round(clamp(fromY, centerY - half, centerY + half)),
+  }
+}
+
+/** true si el punto (metros) cae dentro de la zona (rectángulo o elipse). */
+export function insideZone(zone, { x, y }) {
+  if (zone.shape === 'ellipse') {
+    const dx = (x - (zone.x + zone.width / 2)) / (zone.width / 2)
+    const dy = (y - (zone.y + zone.height / 2)) / (zone.height / 2)
+    return dx * dx + dy * dy <= 1
+  }
+  return (
+    x >= zone.x &&
+    x <= zone.x + zone.width &&
+    y >= zone.y &&
+    y <= zone.y + zone.height
+  )
+}
+
+/**
+ * Agrega un paso con un movimiento después del paso `index`: la flecha `arrow` en ese paso (anuncia lo que
+ * viene) y, en el paso nuevo, cada elemento de `moves` ([{ elementId, x, y }]) en su destino. Como al mover
+ * a mano, el destino sigue en los pasos siguientes donde el elemento estaba igual.
+ * Devuelve la animación sin cambios si ya hay MAX_STEPS pasos.
+ */
+export function addMoveStep(animation, index, arrow, moves) {
+  if (animation.steps.length >= MAX_STEPS) return animation
+  let result = addArrow(animation, animation.steps[index].id, arrow)
+  result = addStep(result, index)
+  const stepId = result.steps[index + 1].id
+  for (const { elementId, x, y } of moves)
+    result = placeElement(result, stepId, elementId, {
+      x: round(x),
+      y: round(y),
+    })
+  return result
+}
+
 /** Cambia el contenido de un texto en un paso (y en los siguientes donde decía lo mismo). */
 export function setElementText(animation, stepId, elementId, text) {
   return forward(
@@ -520,6 +664,7 @@ export function scaleToSport(animation, fromSport, toSport) {
 
   return {
     ...animation,
+    framing: framingFor(toSport, animation.framing),
     zones: animation.zones.map((zone) => ({
       ...zone,
       ...point(zone),
@@ -679,6 +824,8 @@ export function parseAnimation(data, sport) {
 
   return {
     version: ANIMATION_VERSION,
+    framing: framingFor(sport, data.framing),
+    elementSize: ELEMENT_SIZES[data.elementSize] ? data.elementSize : 'medium',
     teams,
     elements,
     zones,
@@ -701,10 +848,16 @@ function clampPoint(point, court) {
   }
 }
 
-/** Lleva una posición a la cancha de `sport` o su margen (para arrastrar y soltar). */
-export function clampToCourt({ x, y }, sport) {
-  const court = COURTS[sport] ?? COURTS.FIELD
-  return { x: round(clampX(x, court)), y: round(clampY(y, court)) }
+/**
+ * Lleva una posición a lo visible de la cancha de `sport` (con su margen y el encuadre), para arrastrar y
+ * soltar.
+ */
+export function clampToCourt({ x, y }, sport, framing = 'full') {
+  const bounds = courtBounds(sport, framing)
+  return {
+    x: round(clamp(x, bounds.x0, bounds.x1)),
+    y: round(clamp(y, bounds.y0, bounds.y1)),
+  }
 }
 
 /** Dentro de la cancha o de su margen. */

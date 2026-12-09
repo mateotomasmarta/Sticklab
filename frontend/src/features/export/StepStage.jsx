@@ -1,6 +1,6 @@
 import { Group, Layer, Rect, Stage } from 'react-konva'
 import { Court } from '../editor/board/Court'
-import { courtView } from '../editor/board/courtView'
+import { courtView, elementRadius } from '../editor/board/courtView'
 import { FrameContent } from '../editor/board/FrameContent'
 import { Trails } from '../editor/board/Trails'
 
@@ -20,7 +20,8 @@ export function StepStage({
   elementSize,
   stageRef,
 }) {
-  const view = courtView(sport, width, height)
+  const view = courtView(sport, width, height, animation.framing)
+  const size = elementRadius(elementSize, view, animation.elementSize)
   const offsetX = (width - view.width) / 2
   const offsetY = (height - view.height) / 2
 
@@ -29,28 +30,40 @@ export function StepStage({
       <Layer>
         <Rect width={width} height={height} fill={MARGIN_COLOR} />
         <Group
-          x={offsetX + view.x}
-          y={offsetY + view.y}
-          rotation={view.rotation}
-          scaleX={view.scale}
-          scaleY={view.scale}
+          clipX={offsetX}
+          clipY={offsetY}
+          clipWidth={view.width}
+          clipHeight={view.height}
         >
-          <Court sport={sport} />
+          <Group
+            x={offsetX + view.x}
+            y={offsetY + view.y}
+            rotation={view.rotation}
+            scaleX={view.scale}
+            scaleY={view.scale}
+          >
+            <Court sport={sport} />
+          </Group>
         </Group>
       </Layer>
-      <Layer x={offsetX} y={offsetY}>
+      <Layer
+        x={offsetX}
+        y={offsetY}
+        clipWidth={view.width}
+        clipHeight={view.height}
+      >
         <Trails
           animation={animation}
           stepIndex={stepIndex}
           mode="step"
           view={view}
-          size={elementSize}
+          size={size}
         />
         <FrameContent
           animation={animation}
           frame={frame}
           view={view}
-          size={elementSize}
+          size={size}
         />
       </Layer>
     </Stage>

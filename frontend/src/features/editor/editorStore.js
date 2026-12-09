@@ -7,6 +7,9 @@ import {
 import {
   addArrow,
   addElement,
+  addMoveStep,
+  clampToCourt,
+  MAX_STEPS,
   addStep,
   duplicateStep,
   moveStep,
@@ -19,8 +22,11 @@ import {
   removeStep,
   removeZone,
   scaleToSport,
+  zoneTarget,
+  setElementSize,
   setElementVia,
   setElementText,
+  setFraming,
   setTeamColor,
   updateArrow,
   updateElement,
@@ -66,6 +72,13 @@ export const useEditorStore = create((set, get) => ({
    * está editando. Cualquier cambio, elegir un paso o una herramienta, o seleccionar la corta.
    */
   previewTime: null,
+  /**
+   * Eligiendo el destino de un movimiento armado desde la barra flotante, o null:
+   * `{ kind: 'pass', elementId }` (la bocha: a qué jugador o punto pasa) o `{ kind: 'move', elementId }`
+   * (un jugador: adónde va). Al tocar una zona se suma `zone` ({ zoneId, point, carry }) hasta elegir
+   * principio, medio o final.
+   */
+  picking: null,
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
   load(exercise) {
@@ -84,12 +97,103 @@ export const useEditorStore = create((set, get) => ({
       tool: 'move',
       selectedId: null,
       previewTime: null,
+      picking: null,
     })
+  },
+
+  /** Empieza a elegir el destino del elemento seleccionado: `kind` 'pass' (bocha) o 'move' (jugador). */
+  startPicking(kind) {
+    const { selectedId } = get()
+    if (selectedId)
+      set({
+        picking: { kind, elementId: selectedId },
+        tool: 'move',
+        previewTime: null,
+      })
+  },
+
+  /** Al tocar una zona eligiendo adónde va un jugador: falta elegir principio, medio o final. */
+  pickZone(zone) {
+    const { picking } = get()
+    if (picking) set({ picking: { ...picking, zone } })
+  },
+
+  cancelPicking() {
+    set({ picking: null })
+  },
+
+  /**
+   * Arma el movimiento: la flecha en el paso actual y un paso nuevo con `moves` en su destino, y pasa a ese
+   * paso con el elemento movido seleccionado. Devuelve false si ya hay demasiados pasos.
+   */
+  playMove(arrow, moves) {
+    const { stepIndex, animation } = get()
+    set({ picking: null })
+    if (animation.steps.length >= MAX_STEPS) return false
+    get().change((current) =>
+      addMoveStep(current, stepIndex, { ...arrow, id: newId('a') }, moves),
+    )
+    set({ stepIndex: stepIndex + 1, selectedId: moves[0].elementId })
+    return true
+  },
+
+  /**
+   * Mueve un elemento (jugador o arquero) a `target` en un paso nuevo, con flecha de desplazamiento; si
+   * lleva la bocha (`carry`: { ballId, dx, dy }), de conducción y la bocha va con él.
+   */
+  moveElementTo(elementId, target, carry = null) {
+    const state = get()
+    const element = state.animation.elements.find(
+      (item) => item.id === elementId,
+    )
+    const from = selectStep(state).positions[elementId]
+    if (!element || !from) return true
+    const { sport } = state.sheet
+    const { framing } = state.animation
+    const to = clampToCourt(target, sport, framing)
+    const moves = [{ elementId, ...to }]
+    if (carry)
+      moves.push({
+        elementId: carry.ballId,
+        ...clampToCourt(
+          { x: to.x + carry.dx, y: to.y + carry.dy },
+          sport,
+          framing,
+        ),
+      })
+    const arrow = {
+      kind: carry ? 'dribble' : 'run',
+      team: element.team,
+      from: { x: from.x, y: from.y },
+      to,
+    }
+    return get().playMove(arrow, moves)
+  },
+
+  /** Termina un movimiento a una zona: `choice` 'start', 'middle', 'end' o 'point' (donde se tocó). */
+  finishZoneMove(choice) {
+    const state = get()
+    const { picking, animation } = state
+    if (!picking?.zone) return true
+    const zone = animation.zones.find((item) => item.id === picking.zone.zoneId)
+    const element = animation.elements.find(
+      (item) => item.id === picking.elementId,
+    )
+    const from = selectStep(state).positions[picking.elementId]
+    if (!zone || !element || !from) {
+      set({ picking: null })
+      return true
+    }
+    const target =
+      choice === 'point'
+        ? picking.zone.point
+        : zoneTarget(zone, choice, element.team, from.y)
+    return get().moveElementTo(element.id, target, picking.zone.carry)
   },
 
   /** Empieza la vista previa desde el segundo `time` (sin selección y con "Mover"). */
   startPreview(time) {
-    set({ previewTime: time, selectedId: null, tool: 'move' })
+    set({ previewTime: time, selectedId: null, tool: 'move', picking: null })
   },
 
   /** Avanza la vista previa (lo llama el bucle de reproducción en cada cuadro). */
@@ -116,6 +220,7 @@ export const useEditorStore = create((set, get) => ({
       stepIndex: clamped,
       selectedId: isArrow && !keep ? null : selectedId,
       previewTime: null,
+      picking: null,
     })
   },
 
@@ -189,12 +294,12 @@ export const useEditorStore = create((set, get) => ({
 
   /** Elige herramienta. No entra en el historial. */
   setTool(tool) {
-    set({ tool, previewTime: null })
+    set({ tool, previewTime: null, picking: null })
   },
 
   /** Selecciona un elemento (o ninguno con null). */
   select(elementId) {
-    set({ selectedId: elementId, previewTime: null })
+    set({ selectedId: elementId, previewTime: null, picking: null })
   },
 
   /**
@@ -307,7 +412,7 @@ export const useEditorStore = create((set, get) => ({
     } else {
       get().change((animation) => removeElement(animation, selectedId))
     }
-    set({ selectedId: null })
+    set({ selectedId: null, picking: null })
   },
 
   /** Cambia equipo o número de un elemento (un paso de historial). */
@@ -332,6 +437,17 @@ export const useEditorStore = create((set, get) => ({
   /** Cambia un campo de la ficha (no el deporte). No entra en el historial. */
   setField(field, value) {
     set((state) => ({ sheet: { ...state.sheet, [field]: value } }))
+  },
+
+  /** Cambia qué parte de la cancha se ve (clave de FRAMINGS). Se puede deshacer. */
+  setFraming(framing) {
+    get().change((animation) => setFraming(animation, framing))
+    set({ selectedId: null })
+  },
+
+  /** Cambia el tamaño de jugadores y bocha (clave de ELEMENT_SIZES). Se puede deshacer. */
+  setElementSize(elementSize) {
+    get().change((animation) => setElementSize(animation, elementSize))
   },
 
   /** Cambia el deporte y escala todo a la cancha nueva. Se puede deshacer. */
@@ -387,6 +503,7 @@ export const useEditorStore = create((set, get) => ({
       animation: previous.animation,
       stepIndex: followStep(get(), previous.animation),
       previewTime: null,
+      picking: null,
     })
   },
 
@@ -401,6 +518,7 @@ export const useEditorStore = create((set, get) => ({
       animation: next.animation,
       stepIndex: followStep(get(), next.animation),
       previewTime: null,
+      picking: null,
     })
   },
 

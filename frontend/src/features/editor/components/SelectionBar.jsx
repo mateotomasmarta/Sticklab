@@ -1,6 +1,13 @@
 import { GhostIconButton } from '../../../components/GhostIconButton'
+import { SecondaryButton } from '../../../components/SecondaryButton'
+import { toast } from '../../../lib/toast'
 import { SegmentedControl } from '../../../components/SegmentedControl'
-import { MAX_TEXT_LENGTH, updateElement, ZONE_COLORS } from '../animation'
+import {
+  MAX_STEPS,
+  MAX_TEXT_LENGTH,
+  updateElement,
+  ZONE_COLORS,
+} from '../animation'
 import {
   selectSelected,
   selectSelectedArrow,
@@ -42,9 +49,18 @@ const barClass =
 const inputClass =
   'min-h-9 rounded-md border border-dark-outline-variant bg-dark-surface-container px-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-0'
 
+const ZONE_CHOICES = [
+  { value: 'start', label: 'Principio' },
+  { value: 'middle', label: 'Medio' },
+  { value: 'end', label: 'Final' },
+  { value: 'point', label: 'Donde toqué' },
+]
+
 /**
  * Barra flotante sobre la pizarra con los datos del elemento seleccionado:
- * equipo y número (jugadores), equipo (arquero), texto del paso actual (textos), eliminar y cerrar.
+ * equipo y número (jugadores), equipo (arquero), texto del paso actual (textos), "Pasar a…" (bocha),
+ * "Mover a…" (jugadores y arqueros), eliminar y cerrar. Mientras se elige el destino de un movimiento,
+ * muestra qué tocar (y, en una zona, a qué parte va).
  * Escribir en un campo es un solo paso de deshacer (desde que se entra hasta que se sale del campo).
  */
 export function SelectionBar() {
@@ -52,11 +68,13 @@ export function SelectionBar() {
   const arrow = useEditorStore(selectSelectedArrow)
   const zone = useEditorStore(selectSelectedZone)
   const step = useEditorStore(selectStep)
+  const picking = useEditorStore((state) => state.picking)
   const curved = useEditorStore(
     (state) =>
       state.stepIndex > 0 &&
       Boolean(selectStep(state).positions[state.selectedId]?.via),
   )
+  if (picking) return <PickBar picking={picking} />
   if (arrow) return <ArrowBar arrow={arrow} />
   if (zone) return <ZoneBar zone={zone} />
   if (!element) return null
@@ -127,6 +145,27 @@ export function SelectionBar() {
         />
       )}
 
+      {element.type === 'ball' && (
+        <SecondaryButton
+          size="sm"
+          icon="call_made"
+          title="Tocá después el jugador que recibe"
+          onClick={() => store().startPicking('pass')}
+        >
+          Pasar a…
+        </SecondaryButton>
+      )}
+      {hasTeam && (
+        <SecondaryButton
+          size="sm"
+          icon="directions_run"
+          title="Tocá después adónde va: un cono, una zona o un punto"
+          onClick={() => store().startPicking('move')}
+        >
+          Mover a…
+        </SecondaryButton>
+      )}
+
       <div className="flex shrink-0 items-center">
         {curved && (
           <GhostIconButton
@@ -150,6 +189,61 @@ export function SelectionBar() {
           onClick={() => store().select(null)}
         />
       </div>
+    </div>
+  )
+}
+
+/**
+ * Mientras se elige el destino de "Pasar a…" o "Mover a…": qué tocar y Cancelar (también Escape).
+ * Si se tocó una zona, a qué parte de la zona va.
+ */
+function PickBar({ picking }) {
+  const store = useEditorStore.getState
+  const message =
+    picking.kind === 'pass'
+      ? 'Tocá el jugador que recibe (o un punto de la cancha)'
+      : 'Tocá adónde va: un cono, una zona o cualquier punto'
+
+  return (
+    <div
+      role="toolbar"
+      aria-label={picking.kind === 'pass' ? 'Pasar a' : 'Mover a'}
+      className={barClass}
+    >
+      {picking.zone ? (
+        <>
+          <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
+            ¿A qué parte de la zona?
+          </span>
+          {ZONE_CHOICES.map((choice) => (
+            <SecondaryButton
+              key={choice.value}
+              size="sm"
+              onClick={() => {
+                if (!store().finishZoneMove(choice.value))
+                  toast.error(
+                    `Ya hay ${MAX_STEPS} pasos: no se pueden agregar más.`,
+                  )
+              }}
+            >
+              {choice.label}
+            </SecondaryButton>
+          ))}
+        </>
+      ) : (
+        <span
+          role="status"
+          className="font-label text-label-md text-dark-on-surface"
+        >
+          {message}
+        </span>
+      )}
+      <GhostIconButton
+        icon="close"
+        label="Cancelar"
+        title="Cancelar (Esc)"
+        onClick={() => store().cancelPicking()}
+      />
     </div>
   )
 }

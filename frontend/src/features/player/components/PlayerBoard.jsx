@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Group, Layer, Rect, Stage } from 'react-konva'
 import { Court } from '../../editor/board/Court'
-import { courtView } from '../../editor/board/courtView'
+import { courtView, elementRadius } from '../../editor/board/courtView'
 import { FrameContent } from '../../editor/board/FrameContent'
 
 const MARGIN_COLOR = '#0A100A'
@@ -30,12 +30,17 @@ export function PlayerBoard({ animation, sport, frame }) {
     document.fonts?.ready.then(() => setFontsReady(true))
   }, [])
 
-  const view = size && courtView(sport, size.width, size.height)
+  const view =
+    size && courtView(sport, size.width, size.height, animation.framing)
   if (!view || view.width <= 0 || view.height <= 0)
     return <div ref={containerRef} className="absolute inset-0" />
 
-  // Tamaño de un jugador: como en el editor, un poco más chico si la pizarra es chica.
-  const elementSize = Math.min(view.width, view.height) < 420 ? 15 : 18
+  // Radio de un jugador: como en el editor (tamaño elegido, más chico si la pizarra es chica).
+  const elementSize = elementRadius(
+    Math.min(view.width, view.height) < 420 ? 15 : 18,
+    view,
+    animation.elementSize,
+  )
 
   return (
     <div

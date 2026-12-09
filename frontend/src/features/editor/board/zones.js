@@ -1,4 +1,4 @@
-import { COURTS } from '../animation'
+import { courtBounds } from '../animation'
 import { toScreen, toWorld } from './courtView'
 
 // Cuentas de las zonas: pasar de metros a la pantalla y vuelta (la cancha puede estar parada).
@@ -31,13 +31,13 @@ export function worldRect(view, rect) {
   )
 }
 
-/** Mueve la zona (sin cambiar su tamaño) para que quede dentro de la cancha o su margen. */
-export function keepInside(zone, sport) {
-  const court = COURTS[sport] ?? COURTS.FIELD
+/** Mueve la zona (sin cambiar su tamaño) para que quede dentro de lo visible de la cancha (con su margen). */
+export function keepInside(zone, sport, framing = 'full') {
+  const bounds = courtBounds(sport, framing)
   return {
     ...zone,
-    x: clamp(zone.x, -court.margin, court.length + court.margin - zone.width),
-    y: clamp(zone.y, -court.margin, court.width + court.margin - zone.height),
+    x: clamp(zone.x, bounds.x0, bounds.x1 - zone.width),
+    y: clamp(zone.y, bounds.y0, bounds.y1 - zone.height),
   }
 }
 
