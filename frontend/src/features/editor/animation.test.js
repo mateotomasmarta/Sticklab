@@ -23,6 +23,8 @@ import {
   stepTimings,
   totalDuration,
   updateStep,
+  elementSizeFactor,
+  setElementSize,
   setFacing,
   toggleVision,
   updateVision,
@@ -370,5 +372,20 @@ describe('visión del jugador', () => {
     expect(animation.steps.map((step) => step.positions.p1.rotation)).toEqual([
       300, 300, 300, 90,
     ])
+  })
+})
+
+describe('tamaño de jugadores y bocha', () => {
+  it('chico, mediano y grande, o un número personalizado dentro del rango', () => {
+    expect(['small', 'medium', 'large'].map(elementSizeFactor)).toEqual([
+      0.4, 0.55, 0.75,
+    ])
+    const animation = createAnimation()
+    expect(setElementSize(animation, 0.62).elementSize).toBe(0.6)
+    expect(setElementSize(animation, 3).elementSize).toBe(1)
+    expect(setElementSize(animation, 'large').elementSize).toBe('large')
+    expect(
+      parseAnimation({ ...animation, elementSize: 'raro' }).elementSize,
+    ).toBe('medium')
   })
 })

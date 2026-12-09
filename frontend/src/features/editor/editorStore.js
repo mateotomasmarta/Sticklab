@@ -550,9 +550,14 @@ export const useEditorStore = create((set, get) => ({
     set({ selectedId: null })
   },
 
-  /** Cambia el tamaño de jugadores y bocha (clave de ELEMENT_SIZES). Se puede deshacer. */
+  /** Cambia el tamaño de jugadores y bocha (clave de ELEMENT_SIZES o un número). Se puede deshacer. */
   setElementSize(elementSize) {
     get().change((animation) => setElementSize(animation, elementSize))
+  },
+
+  /** Igual, mientras se desliza la barra de Personalizado (entre beginChange y endChange). */
+  setElementSizeLive(elementSize) {
+    get().changeLive((animation) => setElementSize(animation, elementSize))
   },
 
   /** Cambia el deporte y escala todo a la cancha nueva. Se puede deshacer. */

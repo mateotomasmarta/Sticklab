@@ -47,6 +47,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.15** Panel del editor en dos secciones (Pizarra: deporte, cancha y tamaño; Ficha técnica) y 23 objetivos agrupados (Técnica, Táctica, Otros), con la migración V3
 - [x] **3.16** Barra flotante de la selección que se arrastra desde una manija; el lugar se recuerda en el navegador y doble clic la vuelve arriba
 - [x] **3.17** Visión del jugador: cono amarillo que se prende por jugador, con manijas para girarlo, alargarlo y abrirlo, y que gira en la animación
+- [x] **3.18** Tamaños de jugadores y bocha: Chico 40 %, Mediano 55 %, Grande 75 % y Personalizado con barra
 
 ## Fase 4 · Reproductor
 - [x] **4.1** Motor de interpolación compartido (`playback.js`): arranque y frenada suaves, curvas por `via`, flechas que anuncian y se desvanecen, textos al llegar; vista previa con Reproducir en la pizarra del editor

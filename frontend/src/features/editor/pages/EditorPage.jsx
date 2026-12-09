@@ -255,6 +255,11 @@ function ExerciseEditor({ exercise }) {
         )
     } else if (field === 'elementSize')
       useEditorStore.getState().setElementSize(value)
+    else if (field === 'elementSizeLive')
+      useEditorStore.getState().setElementSizeLive(value)
+    else if (field === 'elementSizeStart')
+      useEditorStore.getState().beginChange()
+    else if (field === 'elementSizeEnd') useEditorStore.getState().endChange()
     else setField(field, value)
     setErrors((current) => ({ ...current, [field]: undefined }))
   }

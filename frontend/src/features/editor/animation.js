@@ -4,7 +4,7 @@
 // {
 //   version: 1,
 //   framing: 'full',                                  // cancha que se ve: 'full', 'half' o 'line23' (césped)
-//   elementSize: 'medium',                            // tamaño de jugadores y bocha: 'small', 'medium', 'large'
+//   elementSize: 'medium',                            // tamaño de jugadores y bocha: 'small', 'medium', 'large' o un número (personalizado)
 //   teams: { A: { color: 'green' }, B: { color: 'blue' } },
 //   elements: [{ id, type, team?, number?, vision? }], // existen en todos los pasos; vision: { angle, length }
 //   zones: [{ id, shape, color, x, y, width, height }], // fijas: se ven en todos los pasos
@@ -46,11 +46,32 @@ export const FRAMINGS = {
 /** Distancia de la línea de 23 m al fondo, en metros (22,9 m reglamentarios). */
 export const LINE_23 = 22.9
 
-/** Tamaños de jugadores y bocha (se guarda la clave): `factor` sobre el tamaño de siempre. */
+/**
+ * Tamaños de jugadores y bocha: `factor` sobre el tamaño de base. Se guarda la clave o, si es
+ * personalizado, el factor como número (de CUSTOM_SIZE.min a CUSTOM_SIZE.max, de a CUSTOM_SIZE.step).
+ */
 export const ELEMENT_SIZES = {
-  small: { label: 'Chico', factor: 0.55 },
-  medium: { label: 'Mediano', factor: 0.75 },
-  large: { label: 'Grande', factor: 1 },
+  small: { label: 'Chico', factor: 0.4 },
+  medium: { label: 'Mediano', factor: 0.55 },
+  large: { label: 'Grande', factor: 0.75 },
+}
+
+export const CUSTOM_SIZE = { min: 0.3, max: 1, step: 0.05 }
+
+/** Factor de un tamaño guardado (clave o número). */
+export function elementSizeFactor(elementSize) {
+  if (typeof elementSize === 'number') return elementSize
+  return (ELEMENT_SIZES[elementSize] ?? ELEMENT_SIZES.medium).factor
+}
+
+/** Un tamaño válido: la clave o un número dentro del rango (redondeado al paso); si no, Mediano. */
+function cleanElementSize(elementSize) {
+  if (ELEMENT_SIZES[elementSize]) return elementSize
+  if (!Number.isFinite(elementSize)) return 'medium'
+  const steps = Math.round(
+    clamp(elementSize, CUSTOM_SIZE.min, CUSTOM_SIZE.max) / CUSTOM_SIZE.step,
+  )
+  return Math.round(steps * CUSTOM_SIZE.step * 100) / 100
 }
 
 /** El encuadre válido para el deporte (en patines no hay línea de 23: queda la mitad). */
@@ -102,9 +123,9 @@ export function setFraming(animation, framing) {
   return FRAMINGS[framing] ? { ...animation, framing } : animation
 }
 
-/** Cambia el tamaño de jugadores y bocha (clave de ELEMENT_SIZES). */
+/** Cambia el tamaño de jugadores y bocha (clave de ELEMENT_SIZES o un factor personalizado). */
 export function setElementSize(animation, elementSize) {
-  return ELEMENT_SIZES[elementSize] ? { ...animation, elementSize } : animation
+  return { ...animation, elementSize: cleanElementSize(elementSize) }
 }
 
 /** Cuánto dura el movimiento de un paso a velocidad 1x, en segundos. */
@@ -1032,7 +1053,7 @@ export function parseAnimation(data, sport) {
   return {
     version: ANIMATION_VERSION,
     framing: framingFor(sport, data.framing),
-    elementSize: ELEMENT_SIZES[data.elementSize] ? data.elementSize : 'medium',
+    elementSize: cleanElementSize(data.elementSize),
     teams,
     elements,
     zones,

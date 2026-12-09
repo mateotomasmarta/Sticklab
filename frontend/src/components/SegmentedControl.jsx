@@ -30,7 +30,7 @@ export function SegmentedControl({
       className={`${fullWidth ? 'grid w-full' : 'inline-flex'} rounded-full border border-dark-outline-variant bg-dark-surface-container-high p-1 ${className}`}
       style={
         fullWidth
-          ? { gridTemplateColumns: `repeat(${options.length}, 1fr)` }
+          ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }
           : undefined
       }
     >
@@ -43,7 +43,7 @@ export function SegmentedControl({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className={`inline-flex items-center justify-center rounded-full font-label transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-dark-primary ${sizes[size]} ${
+            className={`inline-flex items-center justify-center rounded-full text-center font-label leading-tight transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-dark-primary ${sizes[size]} ${
               selected
                 ? 'bg-verde-cesped text-on-verde-cesped'
                 : 'text-dark-on-surface-variant hover:text-dark-on-surface'

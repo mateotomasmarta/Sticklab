@@ -4,16 +4,25 @@ import { SegmentedControl } from '../../../components/SegmentedControl'
 import { SelectField } from '../../../components/SelectField'
 import { TextArea } from '../../../components/TextArea'
 import { TextField } from '../../../components/TextField'
-import { ELEMENT_SIZES, FRAMINGS } from '../../editor/animation'
+import {
+  CUSTOM_SIZE,
+  ELEMENT_SIZES,
+  elementSizeFactor,
+  FRAMINGS,
+} from '../../editor/animation'
 import { CATEGORIES, objectiveOptions, SPORTS, toOptions } from '../labels'
 import { DESCRIPTION_MAX_LENGTH } from '../sheet'
 
 const sportOptions = toOptions(SPORTS)
 
-const sizeOptions = Object.entries(ELEMENT_SIZES).map(([value, { label }]) => ({
-  value,
-  label,
-}))
+const sizeOptions = [
+  ...Object.entries(ELEMENT_SIZES).map(([value, { label }]) => ({
+    value,
+    label,
+  })),
+  // Con guion opcional: en el panel angosto se corta en dos renglones.
+  { value: 'custom', label: 'Persona­lizado' },
+]
 
 /** Encuadres de la cancha que tiene el deporte (en patines no hay línea de 23). */
 function framingOptions(sport) {
@@ -24,11 +33,13 @@ function framingOptions(sport) {
 
 /**
  * Ajustes de la pizarra (sección "Pizarra" del panel del editor): deporte (Césped / Patines), cancha (qué
- * parte se ve) y tamaño de jugadores y bocha.
+ * parte se ve) y tamaño de jugadores y bocha (Chico, Mediano, Grande o Personalizado con una barra).
  * Props: `sport` (de la ficha), `framing` y `elementSize` (de la animación) y `onChange(campo, valor)` con
- * 'sport', 'framing' o 'elementSize'.
+ * 'sport', 'framing', 'elementSize' (clave o número) y, para la barra, 'elementSizeStart', 'elementSizeLive'
+ * y 'elementSizeEnd' (deslizar es un solo paso de deshacer).
  */
 export function BoardSettingsFields({ sport, framing, elementSize, onChange }) {
+  const custom = typeof elementSize === 'number'
   return (
     <div className="flex flex-col gap-gutter-md">
       <Segmented
@@ -43,12 +54,41 @@ export function BoardSettingsFields({ sport, framing, elementSize, onChange }) {
         value={framing}
         onChange={(value) => onChange('framing', value)}
       />
-      <Segmented
-        label="Tamaño de jugadores y bocha"
-        options={sizeOptions}
-        value={elementSize}
-        onChange={(value) => onChange('elementSize', value)}
-      />
+      <div className="flex flex-col gap-2">
+        <Segmented
+          label="Tamaño de jugadores y bocha"
+          options={sizeOptions}
+          value={custom ? 'custom' : elementSize}
+          // Personalizado arranca en el tamaño que se ve.
+          onChange={(value) =>
+            onChange(
+              'elementSize',
+              value === 'custom' ? elementSizeFactor(elementSize) : value,
+            )
+          }
+        />
+        {custom && (
+          <label className="flex items-center gap-3">
+            <span className="sr-only">Tamaño personalizado</span>
+            <input
+              type="range"
+              min={CUSTOM_SIZE.min}
+              max={CUSTOM_SIZE.max}
+              step={CUSTOM_SIZE.step}
+              value={elementSize}
+              onFocus={() => onChange('elementSizeStart')}
+              onBlur={() => onChange('elementSizeEnd')}
+              onChange={(event) =>
+                onChange('elementSizeLive', Number(event.target.value))
+              }
+              className="h-2 min-w-0 flex-1 cursor-pointer accent-verde-cesped"
+            />
+            <span className="w-11 shrink-0 text-right font-mono text-label-md text-dark-on-surface">
+              {Math.round(elementSize * 100)} %
+            </span>
+          </label>
+        )}
+      </div>
     </div>
   )
 }

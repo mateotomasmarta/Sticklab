@@ -1,4 +1,4 @@
-import { courtBounds, ELEMENT_SIZES } from '../animation'
+import { courtBounds, elementSizeFactor } from '../animation'
 
 /**
  * Cómo se ve la cancha en un espacio de `width × height` píxeles, con el encuadre `framing`
@@ -43,8 +43,7 @@ function fit(bounds, width, height) {
  * con un encuadre más chico que la cancha entera, un poco más grande (hasta 1,4 veces).
  */
 export function elementRadius(base, view, elementSize = 'medium') {
-  const factor =
-    ELEMENT_SIZES[elementSize]?.factor ?? ELEMENT_SIZES.medium.factor
+  const factor = elementSizeFactor(elementSize)
   const zoom = Math.min(Math.sqrt(view.zoom ?? 1), 1.4)
   return base * factor * zoom
 }
