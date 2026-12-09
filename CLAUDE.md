@@ -52,7 +52,8 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 - **Carpetas por funcionalidad:** `src/features/<auth|exercises|sessions|editor|player|export>/` (páginas, componentes y API de cada una), `src/components/` (compartidos: `Icon`, `LogoMark`…), `src/layouts/` (`AppLayout`, `ProfileMenu`), `src/lib/` (utilidades)
 - Layout: barra lateral de 240px desde `lg` (1024px) y barra inferior fija de 64px por debajo, como en Stitch. "Perfil" abre un menú con nombre, email y "Cerrar sesión" (no hay pantalla de perfil). La tarjeta de usuario muestra nombre y email (no se guarda el club)
 - **Logo** (`components/Logo.jsx`): PNG con fondo transparente recortados de `docs/diseno/logo_original.jpg` (en `src/assets/`). `LogoMark` es solo el dibujo, para los lugares chicos (barra lateral, celular), con el nombre en texto al lado; `LogoFull` es el logo completo con "StickLab" y va en el login en lugar del título. Favicon: el dibujo en `public/favicon.png`
-- Oxlint (`npm run lint`) y Prettier con orden de clases de Tailwind (`npm run format`)
+- Oxlint (`npm run lint`, con `no-undef`) y Prettier con orden de clases de Tailwind (`npm run format`)
+- **Tests** (tarea 7.3): Vitest (`npm test`) para el formato de la animación y el motor (`animation.test.js`, `playback.test.js`, al lado del archivo que prueban)
 - react-konva para la pizarra (canvas 2D, drag & drop, mouse y touch)
 - **Pizarra** (`features/editor/board/`, tarea 3.3): `Board` mide su contenedor (ResizeObserver) y dibuja con Konva la cancha entera, lo más grande posible. `courtView` decide la vista: acostada, o **parada si el espacio es más alto que ancho** (el arco de la izquierda queda abajo: se ataca hacia arriba); solo se gira el dibujo, los datos no cambian. `Court` dibuja en metros con las medidas reglamentarias (césped FIH; patines World Skate: esquinas de 3 m, línea de gol a 3 m del fondo, área 9 × 5,40 m, penal 5,40 m, tiro libre directo 7,40 m, círculo central de 3 m) y los colores de Stitch; grosores en píxeles (`strokeScaleEnabled={false}`). Alrededor hay un margen (`COURTS[sport].margin`: 3 m césped, 2 m patines) donde también se pueden poner elementos. Sin zoom por ahora. Césped: líneas de 23 m lisas y marcas del córner corto (las de afuera, a 10 m de cada palo, cortas)
 - **Elementos en la pizarra** (tarea 3.4): `courtView.toScreen/toWorld` pasan de metros a píxeles y vuelta. Los elementos se dibujan en píxeles (`ElementShape`; un jugador mide 36 px, 30 px si la pizarra es chica), así no dependen de la escala. Jugadores, arqueros (color del equipo, 'ARQ' y borde grueso), bocha y conos quedan siempre derechos; vallas y mini arcos giran con la cancha; los textos, derechos con su giro
@@ -115,18 +116,21 @@ App web para que entrenadores de **hockey sobre patines** y **hockey sobre césp
 ### Base de datos
 - PostgreSQL
 - El contenido de la animación de cada ejercicio (elementos, keyframes) se guarda como JSONB
-- Postgres 17. Las tablas las crea y actualiza Hibernate (`ddl-auto=update`); se revisa antes del deploy (Fase 7)
+- PostgreSQL 18 (la versión de Neon). Las tablas las maneja **Flyway** (tarea 7.2) con `backend/src/main/resources/db/migration` (`V1__tablas_iniciales.sql`, `V2__...`): cada cambio del modelo es un archivo nuevo y nunca se edita uno que ya corrió. Hibernate solo valida (`ddl-auto: validate`). En `dev`, `baseline-on-migrate` toma la V1 como aplicada en las bases que ya tenían las tablas
 
 ### Desarrollo local
 - **Sin Docker** (decidido el 4/12): se levanta con comandos. `npm run dev` en la raíz levanta backend (`.\mvnw.cmd spring-boot:run`) y frontend (Vite) juntos con `concurrently` (`package.json` de la raíz; la primera vez `npm install` en la raíz y en `frontend/`). Frenar con Ctrl+C. El frontend recarga solo; los cambios del backend necesitan volver a correr el comando
 - Base de desarrollo: **Neon** (decidido el 6/12), con los datos en `backend/.env` (`DB_URL` JDBC sin usuario ni contraseña, `DB_USERNAME`, `DB_PASSWORD`; no se sube, guía en `backend/.env.example`). `application-dev.yml` lo importa (`spring.config.import: optional:file:.env[.properties]`). Se usa la conexión directa (host sin `-pooler`, sin `channel_binding`). Sin `.env`, usa un PostgreSQL de la PC en `localhost:5432` con base y usuario `sticklab` (contraseña `sticklab`)
 - Frontend: http://localhost:5173; Backend: http://localhost:8080 (salud: `/actuator/health`)
-- Solo queda `backend/Dockerfile`, para el deploy del backend (Render arma Java con Docker en sus servidores; no hace falta Docker en la PC)
+- Solo queda `backend/Dockerfile`, para el deploy del backend (Render arma Java con Docker en sus servidores)
+- **Tests del backend** (tarea 7.3): de integración de la API (`src/test/.../api/`: auth, ejercicios y sesiones, con MockMvc y la seguridad real) sobre PostgreSQL 18 con **Testcontainers** (`TestcontainersConfiguration`), que corre las migraciones de Flyway y valida las entidades. `.\mvnw.cmd test` necesita Docker Desktop prendido (solo para los tests; la app se sigue levantando sin Docker)
+- **CI** (`.github/workflows/ci.yml`): en cada push y pull request a `main`, backend (`mvnw verify`) y frontend (lint, `format:check`, tests y build)
 
 ### Hosting (planes gratuitos)
-- Frontend: Vercel o Netlify
-- Backend: Render o Koyeb
-- DB: **Neon** (decidido el 4/12)
+- Decidido el 9/12 (tarea 7.1). Guía paso a paso en [docs/deploy.md](docs/deploy.md)
+- Frontend: **Vercel**, raíz `frontend/`, `VITE_API_URL` con la dirección del backend (sin `/api`). `frontend/vercel.json` manda todas las rutas a `index.html`
+- Backend: **Render** (plan gratis, se duerme a los 15 min), con el blueprint `render.yaml` (Docker, región Virginia, salud en `/actuator/health`). Variables: `SPRING_PROFILES_ACTIVE=prod`, `JWT_SECRET` (la genera Render), `SPRING_DATASOURCE_URL/USERNAME/PASSWORD` y `CORS_ALLOWED_ORIGINS` (la dirección de Vercel). El `Dockerfile` limita la memoria de Java para los 512 MB del plan
+- DB: **Neon** (decidido el 4/12). Producción en la rama `production`, base `sticklab` vacía (Flyway crea las tablas al primer arranque); desarrollo en la rama `main`, base `neondb`
 
 ## Funcionalidades del MVP
 

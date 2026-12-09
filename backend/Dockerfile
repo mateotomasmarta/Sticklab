@@ -21,5 +21,8 @@ USER sticklab
 
 COPY --from=build /app/target/*.jar app.jar
 
+# El plan gratis de Render tiene 512 MB: Java usa hasta el 75 % para el heap y deja el resto.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -Xss512k"
+
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

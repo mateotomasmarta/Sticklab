@@ -1,0 +1,30 @@
+# Blueprint de Render para el backend (ver docs/deploy.md).
+# Render arma la imagen con backend/Dockerfile en sus servidores.
+services:
+  - type: web
+    name: sticklab-api
+    runtime: docker
+    rootDir: backend
+    # Relativos a rootDir.
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # Virginia es la región de Render más cerca de la base de Neon (San Pablo).
+    region: virginia
+    branch: main
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Render genera un secreto al azar la primera vez.
+      - key: JWT_SECRET
+        generateValue: true
+      # Se completan a mano en el panel de Render (sync: false = no se guardan en el repo).
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false

@@ -1,6 +1,8 @@
 import { useAuthStore } from '../features/auth/authStore'
 
-const API_BASE = import.meta.env.VITE_API_URL ?? ''
+// En producción, la dirección del backend, por ejemplo https://sticklab-api.onrender.com
+// (sin /api; si trae barra al final se le saca). En desarrollo va vacía y pasa por el proxy de Vite.
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
 /**
  * Error de la API con los datos del ProblemDetail del backend.

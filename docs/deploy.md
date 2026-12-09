@@ -1,0 +1,61 @@
+# Publicar StickLab
+
+Frontend en **Vercel**, backend en **Render** y base en **Neon**, todo con planes gratuitos.
+Se hace una sola vez, en este orden: base → backend → frontend → CORS. Después cada push a `main`
+publica solo (Vercel y Render miran el repositorio de GitHub).
+
+## 1. Base de producción en Neon
+
+Producción usa una rama aparte de la de desarrollo, con una base vacía: así los datos de prueba no se mezclan
+y Flyway crea las tablas desde cero.
+
+1. En [console.neon.tech](https://console.neon.tech), abrí el proyecto de StickLab → **Branches** →
+   **New branch**. Nombre: `production`, a partir de `main`.
+2. En la rama `production`, **Databases** → **New database**. Nombre: `sticklab`, dueño: `neondb_owner`.
+   (La rama trae una copia de `neondb` con los datos de desarrollo; esa no se usa.)
+3. **Connect** → rama `production`, base `sticklab`, **sin** "Connection pooling". Anotá el host
+   (termina en `.neon.tech`, sin `-pooler`), el usuario y la contraseña.
+4. Armá la URL JDBC (sin usuario ni contraseña):
+   `jdbc:postgresql://<host>/sticklab?sslmode=require`
+
+## 2. Backend en Render
+
+1. En [render.com](https://render.com), entrá con tu cuenta de GitHub → **New** → **Blueprint** → elegí el
+   repositorio `Sticklab`. Render lee `render.yaml` y propone el servicio `sticklab-api`.
+2. Te pide las variables marcadas para completar a mano:
+   - `SPRING_DATASOURCE_URL`: la URL JDBC del paso 1.4
+   - `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`: los del paso 1.3
+   - `CORS_ALLOWED_ORIGINS`: por ahora `https://sticklab.vercel.app` (se corrige en el paso 4 si Vercel da otra)
+   - `JWT_SECRET` y `SPRING_PROFILES_ACTIVE` ya vienen resueltos.
+3. **Apply**. El primer build tarda unos minutos (arma la imagen con `backend/Dockerfile`). En los logs tiene
+   que aparecer `Successfully applied 2 migrations` y `Started StickLabApplication`.
+4. Anotá la dirección del servicio (por ejemplo `https://sticklab-api.onrender.com`) y probá
+   `https://sticklab-api.onrender.com/actuator/health`: tiene que responder `{"status":"UP"}`.
+
+El plan gratis se duerme después de 15 minutos sin uso: la primera visita después tarda cerca de un minuto
+en responder y después anda normal.
+
+## 3. Frontend en Vercel
+
+1. En [vercel.com](https://vercel.com), entrá con GitHub → **Add New** → **Project** → importá `Sticklab`.
+2. **Root Directory**: `frontend` (Vercel detecta Vite solo: build `npm run build`, salida `dist`).
+3. **Environment Variables**: `VITE_API_URL` = la dirección de Render del paso 2.4, sin `/api` ni barra final.
+4. **Deploy**. Anotá la dirección que te da (por ejemplo `https://sticklab.vercel.app`).
+
+`frontend/vercel.json` hace que cualquier ruta (`/biblioteca`, `/ejercicios/...`) abra la app, así se puede
+recargar la página o compartir un link.
+
+## 4. CORS final
+
+Si la dirección de Vercel no es la que pusiste en el paso 2.2: en Render → `sticklab-api` → **Environment**,
+cambiá `CORS_ALLOWED_ORIGINS` por la dirección exacta (con `https://`, sin barra final; si son varias,
+separadas por coma) y guardá: Render vuelve a arrancar el backend.
+
+Probá entrar, crear una cuenta y un ejercicio desde la dirección de Vercel.
+
+## Cambios en la base de ahora en adelante
+
+Las tablas las maneja Flyway con los archivos de `backend/src/main/resources/db/migration`. Si cambia una
+entidad, se agrega un archivo nuevo (`V3__que_cambia.sql`) con el SQL del cambio; nunca se edita uno que ya
+corrió. Al arrancar, Hibernate revisa que las tablas coincidan con las entidades (`ddl-auto: validate`) y,
+si no, el backend no arranca: los tests de CI lo detectan antes del deploy.
