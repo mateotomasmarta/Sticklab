@@ -14,6 +14,8 @@ import { EditorPage } from './features/editor/pages/EditorPage'
 import { LibraryPage } from './features/exercises/pages/LibraryPage'
 import { PlayerPage } from './features/player/pages/PlayerPage'
 import { SessionsPage } from './features/sessions/pages/SessionsPage'
+import { PrivacyPage } from './features/legal/PrivacyPage'
+import { TermsPage } from './features/legal/TermsPage'
 import { AppLayout } from './layouts/AppLayout'
 
 // Catálogo de componentes: solo en desarrollo. En el build de producción
@@ -44,6 +46,9 @@ const router = createBrowserRouter(
           }
         />
       )}
+      {/* Páginas legales: con o sin sesión. */}
+      <Route path="/privacidad" element={<PrivacyPage />} />
+      <Route path="/terminos" element={<TermsPage />} />
       <Route element={<GuestOnly />}>
         <Route path="/ingresar" element={<LoginPage />} />
       </Route>

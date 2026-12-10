@@ -72,3 +72,6 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **7.1** Configuración para publicar: Vercel (`frontend/vercel.json`, `VITE_API_URL`), Render (`render.yaml` con Docker, memoria de Java para 512 MB) y Neon (rama `production` con base vacía). Guía en `docs/deploy.md`; crear las cuentas y cargar las variables queda a mano
 - [x] **7.2** Flyway: `V1` con las tablas actuales, `V2` con índices de los ejercicios de una sesión, Hibernate en `validate`; en desarrollo la V1 se toma como aplicada. CORS de producción con la dirección de Vercel por variable
 - [x] **7.3** Tests de integración del backend (auth, ejercicios, sesiones; Testcontainers con PostgreSQL 18), Vitest para la animación y el motor, regla `no-undef` en oxlint y GitHub Actions en cada push y pull request a `main`
+
+## Fase 8 · Privacidad, cuenta y accesibilidad
+- [x] **8.1** Páginas `/privacidad` (Ley 25.326, con sección de cookies) y `/terminos`, con los datos del responsable para completar en `legalInfo.js`
