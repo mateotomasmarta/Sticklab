@@ -10,7 +10,7 @@ import {
   moveWithBall,
   placeElement,
 } from '../animation'
-import { selectStep, useEditorStore } from '../editorStore'
+import { selectGroup, selectStep, useEditorStore } from '../editorStore'
 import { frameAt } from '../playback'
 import { isArrowTool, ROTATABLE, TRAIL_TYPES } from '../tools'
 import { ArrowShape } from './ArrowShape'
@@ -29,6 +29,8 @@ const MARGIN_COLOR = '#0A100A'
 const SELECTED_COLOR = '#6ADD8D'
 /** Píxeles que hay que arrastrar para que sea un rectángulo de selección (menos es un toque). */
 const MARQUEE_MIN = 6
+/** Margen del recuadro de la selección múltiple alrededor de los elementos (píxeles). */
+const GROUP_BOX_GAP = 8
 const ROTATION_SNAPS = Array.from({ length: 24 }, (_, index) => index * 15)
 /** Una flecha más corta que esto (en píxeles) no se crea: fue un toque. */
 const MIN_ARROW_LENGTH = 16
@@ -156,6 +158,35 @@ export function Board({ sport, ref }) {
     view,
     animation.elementSize,
   )
+  /**
+   * Recuadro de la selección múltiple en la pantalla: abarca los elementos (con su tamaño) y las flechas
+   * elegidas, con un margen. null si no hay grupo.
+   */
+  function groupBox(state) {
+    const group = selectGroup(state)
+    if (group.elementIds.length + group.arrowIds.length < 2) return null
+    const current = selectStep(state)
+    const points = [
+      ...group.elementIds.map((id) => current.positions[id]),
+      ...current.arrows
+        .filter((arrow) => group.arrowIds.includes(arrow.id))
+        .flatMap((arrow) => [arrow.from, arrow.to, arrow.via].filter(Boolean)),
+    ].map((point) => toScreen(view, point))
+    const pad = elementSize + GROUP_BOX_GAP
+    const xs = points.map((point) => point.x)
+    const ys = points.map((point) => point.y)
+    const x = Math.min(...xs) - pad
+    const y = Math.min(...ys) - pad
+    return {
+      x,
+      y,
+      width: Math.max(...xs) + pad - x,
+      height: Math.max(...ys) + pad - y,
+    }
+  }
+  const box =
+    tool === 'move' && !picking ? groupBox(useEditorStore.getState()) : null
+
   // Quién tiene la bocha en este paso (llevan un aro naranja).
   const holderIds = new Set(Object.values(step.holders ?? {}))
   // Vista previa: el cuadro de la animación en ese segundo (solo para mirar).
@@ -831,6 +862,48 @@ export function Board({ sport, ref }) {
                   trimStart={trimAt(drawing.from, 3)}
                   trimEnd={trimAt(drawing.to, 2)}
                   opacity={0.75}
+                />
+              )}
+
+              {/* Recuadro de la selección múltiple: arrastrándolo desde cualquier parte de adentro (también un
+                  lugar vacío) se mueve todo el grupo. Va debajo de los elementos: tocarlos sigue andando. */}
+              {box && (
+                <Rect
+                  {...box}
+                  fill="rgba(106, 221, 141, 0.06)"
+                  stroke={SELECTED_COLOR}
+                  strokeWidth={1.5}
+                  dash={[6, 4]}
+                  cornerRadius={6}
+                  draggable
+                  onMouseEnter={(event) => {
+                    event.target.getStage().container().style.cursor = 'move'
+                  }}
+                  onMouseLeave={(event) => {
+                    event.target.getStage().container().style.cursor = ''
+                  }}
+                  onDragStart={(event) => {
+                    groupDrag.current = {
+                      start: toWorld(view, event.target.position()),
+                    }
+                    store().beginGroupMove()
+                  }}
+                  onDragMove={(event) => {
+                    const { start } = groupDrag.current ?? {}
+                    if (!start) return
+                    const world = toWorld(view, event.target.position())
+                    store().moveGroupLive(
+                      { x: world.x - start.x, y: world.y - start.y },
+                      (point) => clampToCourt(point, sport, framing),
+                    )
+                  }}
+                  onDragEnd={(event) => {
+                    groupDrag.current = null
+                    store().endGroupMove()
+                    // Si algo quedó frenado en el borde, el recuadro vuelve a abarcar el grupo.
+                    const latest = groupBox(store())
+                    if (latest) event.target.position(latest)
+                  }}
                 />
               )}
 
