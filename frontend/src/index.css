@@ -1,10 +1,3 @@
-/*
- * Íconos Material Symbols, el mismo CSS de Google Fonts que usan los diseños de Stitch.
- * Va en la capa "base" para que las clases de Tailwind (text-[20px]…) puedan cambiar el tamaño:
- * cargado con un <link> fijaba todos los íconos en 24px.
- */
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block')
-layer(base);
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 
@@ -157,6 +150,35 @@ layer(base);
 }
 
 @layer base {
+  /*
+   * Íconos Material Symbols Outlined, instalados con la app (Fontsource, ejes de peso y relleno): no se
+   * conecta a Google. La misma clase que usan los diseños de Stitch. Va en la capa "base" para que las
+   * clases de Tailwind (text-[20px]…) cambien el tamaño. `block`: mientras carga no se ve el nombre.
+   */
+  @font-face {
+    font-family: 'Material Symbols Outlined';
+    font-style: normal;
+    font-weight: 100 700;
+    font-display: block;
+    src: url('@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-fill-normal.woff2')
+      format('woff2-variations');
+  }
+  .material-symbols-outlined {
+    display: inline-block;
+    font-family: 'Material Symbols Outlined';
+    font-size: 24px;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+  }
+
   /* Mismo fondo y tipografía que el <body> de las vistas de Stitch, para que no haya destello blanco al cargar. */
   html {
     color-scheme: dark;

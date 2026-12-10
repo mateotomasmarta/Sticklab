@@ -17,6 +17,7 @@ import { SessionsPage } from './features/sessions/pages/SessionsPage'
 import { PrivacyPage } from './features/legal/PrivacyPage'
 import { TermsPage } from './features/legal/TermsPage'
 import { AppLayout } from './layouts/AppLayout'
+import { RootLayout } from './layouts/RootLayout'
 
 // Catálogo de componentes: solo en desarrollo. En el build de producción
 // import.meta.env.DEV es false, así que esta página ni se incluye.
@@ -35,7 +36,7 @@ const ComponentsPage = import.meta.env.DEV
  */
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route element={<RootLayout />}>
       {ComponentsPage && (
         <Route
           path="/componentes"
@@ -72,7 +73,7 @@ const router = createBrowserRouter(
           />
         </Route>
       </Route>
-    </>,
+    </Route>,
   ),
 )
 

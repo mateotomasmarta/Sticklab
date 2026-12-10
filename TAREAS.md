@@ -75,3 +75,4 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 
 ## Fase 8 · Privacidad, cuenta y accesibilidad
 - [x] **8.1** Páginas `/privacidad` (Ley 25.326, con sección de cookies) y `/terminos`, con los datos del responsable para completar en `legalInfo.js`
+- [x] **8.2** Aviso de cookies informativo (la app no usa cookies, solo localStorage necesario) e íconos instalados con la app (sin Google Fonts)
