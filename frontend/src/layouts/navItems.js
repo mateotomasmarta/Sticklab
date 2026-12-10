@@ -19,4 +19,10 @@ export const navItems = [
     shortLabel: 'Nuevo',
     accent: true,
   },
+  {
+    to: '/perfil',
+    icon: 'person',
+    label: 'Perfil',
+    shortLabel: 'Perfil',
+  },
 ]

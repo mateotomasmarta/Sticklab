@@ -14,13 +14,14 @@ class AuthApiTest extends ApiTest {
     @Test
     void registerLoginAndMe() throws Exception {
         String register = """
-                {"name": "  Ana  ", "email": " Ana.Auth@StickLab.test ", "password": "clave-de-prueba"}
+                {"name": "  Ana  ", "email": " Ana.Auth@StickLab.test ", "password": "clave-de-prueba", "acceptTerms": true}
                 """;
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(register))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token", notNullValue()))
                 .andExpect(jsonPath("$.user.name").value("Ana"))
-                .andExpect(jsonPath("$.user.email").value("ana.auth@sticklab.test"));
+                .andExpect(jsonPath("$.user.email").value("ana.auth@sticklab.test"))
+                .andExpect(jsonPath("$.user.termsAccepted").value(true));
 
         // El email no distingue mayúsculas al ingresar.
         String login = """
@@ -39,7 +40,7 @@ class AuthApiTest extends ApiTest {
     @Test
     void repeatedEmailIsConflict() throws Exception {
         String body = """
-                {"name": "Beto", "email": "beto.auth@sticklab.test", "password": "clave-de-prueba"}
+                {"name": "Beto", "email": "beto.auth@sticklab.test", "password": "clave-de-prueba", "acceptTerms": true}
                 """;
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
@@ -51,7 +52,7 @@ class AuthApiTest extends ApiTest {
     @Test
     void wrongPasswordIsUnauthorized() throws Exception {
         String register = """
-                {"name": "Caro", "email": "caro.auth@sticklab.test", "password": "clave-de-prueba"}
+                {"name": "Caro", "email": "caro.auth@sticklab.test", "password": "clave-de-prueba", "acceptTerms": true}
                 """;
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(register))
                 .andExpect(status().isCreated());
@@ -65,13 +66,15 @@ class AuthApiTest extends ApiTest {
     @Test
     void invalidRegisterReturnsFieldErrors() throws Exception {
         String body = """
-                {"name": "", "email": "no-es-email", "password": "corta"}
+                {"name": "", "email": "no-es-email", "password": "corta", "acceptTerms": false}
                 """;
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.name").value("Ingresá tu nombre."))
                 .andExpect(jsonPath("$.errors.email").value("El email no es válido."))
-                .andExpect(jsonPath("$.errors.password").value("La contraseña tiene que tener entre 8 y 72 caracteres."));
+                .andExpect(jsonPath("$.errors.password").value("La contraseña tiene que tener entre 8 y 72 caracteres."))
+                .andExpect(jsonPath("$.errors.acceptTerms")
+                        .value("Para crear la cuenta tenés que aceptar los términos y la política de privacidad."));
     }
 
     @Test

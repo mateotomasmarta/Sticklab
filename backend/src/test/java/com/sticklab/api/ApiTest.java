@@ -32,7 +32,7 @@ abstract class ApiTest {
     protected String registerUser() throws Exception {
         String email = "entrenador-" + UUID.randomUUID() + "@sticklab.test";
         String body = """
-                {"name": "Entrenador", "email": "%s", "password": "clave-de-prueba"}
+                {"name": "Entrenador", "email": "%s", "password": "clave-de-prueba", "acceptTerms": true}
                 """.formatted(email);
         String response = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())

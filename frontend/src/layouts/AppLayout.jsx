@@ -4,7 +4,6 @@ import { Icon } from '../components/Icon'
 import { LogoMark } from '../components/Logo'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { navItems } from './navItems'
-import { ProfileMenu } from './ProfileMenu'
 
 /*
  * Layout de las pantallas con navegación (biblioteca, sesiones).
@@ -56,20 +55,6 @@ export function AppLayout() {
                 <span>{item.label}</span>
               </NavLink>
             ))}
-            <ProfileMenu
-              menuClassName="left-0 top-full mt-gutter-xs"
-              renderTrigger={({ open, toggle, triggerProps }) => (
-                <button
-                  type="button"
-                  onClick={toggle}
-                  {...triggerProps}
-                  className={`${sideItemBase} ${open ? sideItemActive : sideItemIdle}`}
-                >
-                  <Icon name="person" className="text-[22px]" />
-                  <span>Perfil</span>
-                </button>
-              )}
-            />
           </nav>
         </div>
 
@@ -108,20 +93,6 @@ export function AppLayout() {
             <span className="font-label text-label-sm">{item.shortLabel}</span>
           </NavLink>
         ))}
-        <ProfileMenu
-          menuClassName="right-2 bottom-full mb-gutter-sm"
-          renderTrigger={({ open, toggle, triggerProps }) => (
-            <button
-              type="button"
-              onClick={toggle}
-              {...triggerProps}
-              className={`${bottomItemBase} w-full ${open ? 'text-dark-primary' : 'text-dark-on-surface-variant'}`}
-            >
-              <Icon name="person" className="text-[22px]" />
-              <span className="font-label text-label-sm">Perfil</span>
-            </button>
-          )}
-        />
       </nav>
     </div>
   )

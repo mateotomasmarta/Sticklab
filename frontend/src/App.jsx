@@ -12,6 +12,7 @@ import { LoginPage } from './features/auth/pages/LoginPage'
 import { GuestOnly, RequireAuth } from './features/auth/RequireAuth'
 import { EditorPage } from './features/editor/pages/EditorPage'
 import { LibraryPage } from './features/exercises/pages/LibraryPage'
+import { ProfilePage } from './features/profile/ProfilePage'
 import { PlayerPage } from './features/player/pages/PlayerPage'
 import { SessionsPage } from './features/sessions/pages/SessionsPage'
 import { PrivacyPage } from './features/legal/PrivacyPage'
@@ -61,6 +62,7 @@ const router = createBrowserRouter(
           <Route path="/" element={<Navigate to="/biblioteca" replace />} />
           <Route path="/biblioteca" element={<LibraryPage />} />
           <Route path="/sesiones" element={<SessionsPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
           <Route
             path="*"
             element={

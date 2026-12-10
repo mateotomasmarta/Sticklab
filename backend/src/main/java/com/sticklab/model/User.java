@@ -32,6 +32,13 @@ public class User {
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
+    /** Cuándo aceptó los términos y la política de privacidad, y qué versión (null si nunca). */
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
+    @Column(name = "terms_version", length = 20)
+    private String termsVersion;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -64,5 +71,32 @@ public class User {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getTermsAcceptedAt() {
+        return termsAcceptedAt;
+    }
+
+    public String getTermsVersion() {
+        return termsVersion;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    /** Ya normalizado (minúsculas, sin espacios). */
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    /** Registra que aceptó la versión indicada, ahora. */
+    public void acceptTerms(String version) {
+        this.termsVersion = version;
+        this.termsAcceptedAt = Instant.now();
     }
 }

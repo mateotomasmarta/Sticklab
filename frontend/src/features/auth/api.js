@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { apiFetch } from '../../lib/api'
+import { queryClient } from '../../lib/queryClient'
 import { useAuthStore } from './authStore'
 
 export const meQueryKey = ['users', 'me']
@@ -33,5 +34,61 @@ export function useMe(enabled) {
     queryFn: ({ signal }) => apiFetch('/api/users/me', { signal }),
     enabled,
     staleTime: 5 * 6e4,
+  })
+}
+
+/** Después de cambiar algo de la cuenta: el usuario nuevo queda en la sesión y en la consulta de /me. */
+function useSaveUser() {
+  const setUser = useAuthStore((state) => state.setUser)
+  return (user) => {
+    setUser(user)
+    queryClient.setQueryData(meQueryKey, user)
+  }
+}
+
+/** Cambiar el nombre ({ name }). */
+export function useUpdateProfile() {
+  const saveUser = useSaveUser()
+  return useMutation({
+    mutationFn: (request) =>
+      apiFetch('/api/users/me', { method: 'PUT', body: request }),
+    onSuccess: saveUser,
+  })
+}
+
+/** Cambiar el email ({ email, currentPassword }). */
+export function useChangeEmail() {
+  const saveUser = useSaveUser()
+  return useMutation({
+    mutationFn: (request) =>
+      apiFetch('/api/users/me/email', { method: 'PUT', body: request }),
+    onSuccess: saveUser,
+  })
+}
+
+/** Cambiar la contraseña ({ currentPassword, newPassword }). */
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (request) =>
+      apiFetch('/api/users/me/password', { method: 'PUT', body: request }),
+  })
+}
+
+/** Aceptar la versión vigente de los términos y la política (cuentas que no la aceptaron). */
+export function useAcceptTerms() {
+  const saveUser = useSaveUser()
+  return useMutation({
+    mutationFn: () => apiFetch('/api/users/me/terms', { method: 'POST' }),
+    onSuccess: saveUser,
+  })
+}
+
+/** Dar de baja la cuenta ({ password }): se borra todo y se cierra la sesión. */
+export function useDeleteAccount() {
+  const logout = useAuthStore((state) => state.logout)
+  return useMutation({
+    mutationFn: (request) =>
+      apiFetch('/api/users/me', { method: 'DELETE', body: request }),
+    onSuccess: logout,
   })
 }

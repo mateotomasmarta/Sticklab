@@ -12,6 +12,7 @@ import com.sticklab.dto.RegisterRequest;
 import com.sticklab.exception.ConflictException;
 import com.sticklab.exception.UnauthorizedException;
 import com.sticklab.mapper.UserMapper;
+import com.sticklab.model.LegalTerms;
 import com.sticklab.model.User;
 import com.sticklab.repository.UserRepository;
 import com.sticklab.security.TokenService;
@@ -46,6 +47,7 @@ public class AuthService {
             throw new ConflictException("Ya existe una cuenta con ese email.");
         }
         User user = new User(request.name(), email, passwordEncoder.encode(request.password()));
+        user.acceptTerms(LegalTerms.CURRENT_VERSION);
         userRepository.save(user);
         return buildResponse(user);
     }
@@ -66,7 +68,7 @@ public class AuthService {
         return new AuthResponse(token.value(), token.expiresAt(), userMapper.toResponse(user));
     }
 
-    private static String normalizeEmail(String email) {
+    static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }

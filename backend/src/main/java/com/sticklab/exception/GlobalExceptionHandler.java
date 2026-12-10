@@ -35,6 +35,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleBusiness(BusinessException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
         problem.setTitle(ex.getTitle());
+        if (ex instanceof InvalidFieldException invalid) {
+            problem.setProperty("errors", invalid.getErrors());
+        }
         return problem;
     }
 

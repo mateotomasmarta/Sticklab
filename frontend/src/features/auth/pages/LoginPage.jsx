@@ -6,6 +6,7 @@ import { TextField } from '../../../components/TextField'
 import { useLogin, useRegister } from '../api'
 import { useAuthStore } from '../authStore'
 import { CourtBackground } from '../components/CourtBackground'
+import { TermsCheckbox } from '../components/TermsCheckbox'
 import { validateAuthForm } from '../validation'
 
 /**
@@ -18,6 +19,8 @@ export function LoginPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Casilla de los términos: arranca sin marcar y sin ella no se crea la cuenta.
+  const [acceptTerms, setAcceptTerms] = useState(false)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
 
@@ -37,7 +40,12 @@ export function LoginPage() {
     event.preventDefault()
     setFormError(null)
 
-    const fieldErrors = validateAuthForm(mode, { name, email, password })
+    const fieldErrors = validateAuthForm(mode, {
+      name,
+      email,
+      password,
+      acceptTerms,
+    })
     setErrors(fieldErrors)
     if (Object.keys(fieldErrors).length > 0) return
 
@@ -52,7 +60,7 @@ export function LoginPage() {
 
     if (isRegister) {
       register.mutate(
-        { name: name.trim(), email: email.trim(), password },
+        { name: name.trim(), email: email.trim(), password, acceptTerms },
         { onError },
       )
     } else {
@@ -129,6 +137,22 @@ export function LoginPage() {
               isRegister ? 'Entre 8 y 72 caracteres' : 'Ingresá tu contraseña'
             }
           />
+
+          {isRegister && (
+            <TermsCheckbox
+              checked={acceptTerms}
+              onChange={(checked) => {
+                setAcceptTerms(checked)
+                if (checked)
+                  setErrors((current) => {
+                    const rest = { ...current }
+                    delete rest.acceptTerms
+                    return rest
+                  })
+              }}
+              error={errors.acceptTerms}
+            />
+          )}
 
           {formError && (
             <p

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useMe } from './api'
 import { hasValidSession, useAuthStore } from './authStore'
+import { TermsGate } from './components/TermsGate'
 
 /**
  * Rutas que necesitan sesión. Sin sesión manda a /ingresar recordando la página pedida.
@@ -33,7 +34,13 @@ export function RequireAuth() {
     return <Navigate to="/ingresar" replace state={state} />
   }
 
-  return <Outlet />
+  return (
+    <>
+      <Outlet />
+      {/* Cuenta sin la versión vigente de los términos aceptada: se piden antes de seguir. */}
+      {user.termsAccepted === false && <TermsGate />}
+    </>
+  )
 }
 
 /**
