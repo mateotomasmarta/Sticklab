@@ -216,7 +216,7 @@ function ExerciseEditor({ exercise }) {
       }
       if (
         (event.key === 'Delete' || event.key === 'Backspace') &&
-        editor.selectedId
+        (editor.selectedId || editor.selectedIds.length)
       ) {
         event.preventDefault()
         editor.removeSelected()

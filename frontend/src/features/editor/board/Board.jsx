@@ -27,6 +27,8 @@ import { ZoneShape } from './ZoneShape'
 
 const MARGIN_COLOR = '#0A100A'
 const SELECTED_COLOR = '#6ADD8D'
+/** Píxeles que hay que arrastrar para que sea un rectángulo de selección (menos es un toque). */
+const MARQUEE_MIN = 6
 const ROTATION_SNAPS = Array.from({ length: 24 }, (_, index) => index * 15)
 /** Una flecha más corta que esto (en píxeles) no se crea: fue un toque. */
 const MIN_ARROW_LENGTH = 16
@@ -63,6 +65,12 @@ export function Board({ sport, ref }) {
   const [drawing, setDrawing] = useState(null)
   /** Zona que se está dibujando ({ x, y, width, height }, en metros), o null. */
   const [zoneDraft, setZoneDraft] = useState(null)
+  /** Rectángulo de selección (en la pantalla) mientras se arrastra en un lugar vacío con Mover. */
+  const [marquee, setMarquee] = useState(null)
+  /** Para que el clic que termina un rectángulo no limpie la selección recién hecha. */
+  const marqueeDone = useRef(false)
+  /** Elemento que se arrastra con el grupo y dónde estaba al empezar (metros). */
+  const groupDrag = useRef(null)
   /** Esquina opuesta (en la pantalla) mientras se arrastra una manija de zona. */
   const resizing = useRef(null)
 
@@ -70,6 +78,7 @@ export function Board({ sport, ref }) {
   const step = useEditorStore(selectStep)
   const tool = useEditorStore((state) => state.tool)
   const selectedId = useEditorStore((state) => state.selectedId)
+  const selectedIds = useEditorStore((state) => state.selectedIds)
   const stepIndex = useEditorStore((state) => state.stepIndex)
   const trails = useEditorStore((state) => state.trails)
   const previewTime = useEditorStore((state) => state.previewTime)
@@ -246,6 +255,78 @@ export function Board({ sport, ref }) {
     window.addEventListener('pointercancel', end)
   }
 
+  /**
+   * Con Mover, arrastrar en un lugar vacío dibuja un rectángulo y al soltar elige los elementos y flechas
+   * del paso que toca (con Shift o Ctrl se suman a los que ya estaban). Un toque sin arrastrar no hace nada
+   * acá (el clic limpia la selección).
+   */
+  function startMarquee(event) {
+    const stage = event.target.getStage()
+    const rect = stage.container().getBoundingClientRect()
+    const toStage = (domEvent) => ({
+      x: domEvent.clientX - rect.left,
+      y: domEvent.clientY - rect.top,
+    })
+    const start = toStage(event.evt)
+    const add = event.evt.shiftKey || event.evt.ctrlKey || event.evt.metaKey
+    let current = null
+    trackPointer(
+      (domEvent) => {
+        current = rectFromPoints(start, toStage(domEvent))
+        if (current.width >= MARQUEE_MIN || current.height >= MARQUEE_MIN)
+          setMarquee(current)
+      },
+      (cancelled) => {
+        setMarquee(null)
+        if (
+          cancelled ||
+          !current ||
+          (current.width < MARQUEE_MIN && current.height < MARQUEE_MIN)
+        )
+          return
+        marqueeDone.current = true
+        const inside = (point) => {
+          const screen = toScreen(view, point)
+          return (
+            screen.x >= current.x &&
+            screen.x <= current.x + current.width &&
+            screen.y >= current.y &&
+            screen.y <= current.y + current.height
+          )
+        }
+        const { animation: latest } = store()
+        const latestStep = selectStep(store())
+        const ids = [
+          ...latest.elements
+            .filter(
+              (element) =>
+                latestStep.positions[element.id] &&
+                inside(latestStep.positions[element.id]),
+            )
+            .map((element) => element.id),
+          ...latestStep.arrows
+            .filter((arrow) =>
+              [
+                arrow.from,
+                arrow.to,
+                midPoint(arrow.from, arrow.to, arrow.via),
+              ].some(inside),
+            )
+            .map((arrow) => arrow.id),
+        ]
+        store().selectMany(ids, add)
+      },
+    )
+  }
+
+  /** Shift, Ctrl o Cmd + clic suma o saca de la selección; devuelve si lo hizo. */
+  function toggleWithModifier(event, id) {
+    const { shiftKey, ctrlKey, metaKey } = event.evt
+    if (!(shiftKey || ctrlKey || metaKey)) return false
+    store().toggleSelected(id)
+    return true
+  }
+
   /** Con Zona: apretar marca una esquina y soltar crea la zona hasta la esquina opuesta. */
   function startZone(toStage, domEvent) {
     const start = clampToCourt(toWorld(view, toStage(domEvent)), sport, framing)
@@ -278,6 +359,14 @@ export function Board({ sport, ref }) {
   function handleStagePointerDown(event) {
     const kind = store().tool
     if (event.evt.button > 0) return
+    if (
+      kind === 'move' &&
+      !store().picking &&
+      event.target === event.target.getStage()
+    ) {
+      startMarquee(event)
+      return
+    }
     if (!isArrowTool(kind) && kind !== 'zone') return
     const stage = event.target.getStage()
     const rect = stage.container().getBoundingClientRect()
@@ -555,6 +644,10 @@ export function Board({ sport, ref }) {
   }
 
   function handleStageClick(event) {
+    if (marqueeDone.current) {
+      marqueeDone.current = false
+      return
+    }
     if (store().picking) {
       if (!store().picking.zone)
         pickAt(event.target.getStage().getPointerPosition())
@@ -668,6 +761,16 @@ export function Board({ sport, ref }) {
                   onDragEnd={() => store().endChange()}
                 />
               ))}
+              {marquee && (
+                <Rect
+                  {...marquee}
+                  fill="rgba(106, 221, 141, 0.08)"
+                  stroke={SELECTED_COLOR}
+                  strokeWidth={1.5}
+                  dash={[6, 4]}
+                  listening={false}
+                />
+              )}
               {zoneDraft && (
                 <ZoneShape
                   zone={{ shape: 'rect', color: 'orange' }}
@@ -708,9 +811,13 @@ export function Board({ sport, ref }) {
                   via={arrow.via && toScreen(view, arrow.via)}
                   trimStart={trimAt(arrow.from, 3)}
                   trimEnd={trimAt(arrow.to, 2)}
-                  selected={arrow.id === selectedId}
-                  onPointerDown={() => {
-                    if (store().tool === 'move' && !store().picking)
+                  selected={
+                    arrow.id === selectedId || selectedIds.includes(arrow.id)
+                  }
+                  onPointerDown={(event) => {
+                    if (store().tool !== 'move' || store().picking) return
+                    if (toggleWithModifier(event, arrow.id)) return
+                    if (!store().selectedIds.includes(arrow.id))
                       store().select(arrow.id)
                   }}
                 />
@@ -731,7 +838,8 @@ export function Board({ sport, ref }) {
                 const position = step.positions[element.id]
                 if (!position) return null
                 const screen = toScreen(view, position)
-                const isSelected = element.id === selectedId
+                const inGroup = selectedIds.includes(element.id)
+                const isSelected = element.id === selectedId || inGroup
 
                 return (
                   <Group
@@ -745,16 +853,48 @@ export function Board({ sport, ref }) {
                     rotation={screenRotation(element, position.rotation)}
                     draggable={!arrowTool && tool !== 'zone' && !picking}
                     dragBoundFunc={dragBound}
-                    onPointerDown={() => {
-                      if (store().tool === 'move' && !store().picking)
+                    onPointerDown={(event) => {
+                      if (store().tool !== 'move' || store().picking) return
+                      if (toggleWithModifier(event, element.id)) return
+                      // Tocar uno del grupo lo deja elegido (para arrastrarlos juntos).
+                      if (!store().selectedIds.includes(element.id))
                         store().select(element.id)
                     }}
                     onDragStart={() => {
+                      if (store().selectedIds.includes(element.id)) {
+                        groupDrag.current = {
+                          id: element.id,
+                          start: selectStep(store()).positions[element.id],
+                        }
+                        store().beginGroupMove()
+                        return
+                      }
+                      groupDrag.current = null
                       store().select(element.id)
                       store().beginChange()
                     }}
-                    onDragMove={(event) => moveLive(element.id, event.target)}
+                    onDragMove={(event) => {
+                      if (!groupDrag.current) {
+                        moveLive(element.id, event.target)
+                        return
+                      }
+                      const { start } = groupDrag.current
+                      const world = clampToCourt(
+                        toWorld(view, event.target.position()),
+                        sport,
+                        framing,
+                      )
+                      store().moveGroupLive(
+                        { x: world.x - start.x, y: world.y - start.y },
+                        (point) => clampToCourt(point, sport, framing),
+                      )
+                    }}
                     onDragEnd={() => {
+                      if (groupDrag.current) {
+                        groupDrag.current = null
+                        store().endGroupMove()
+                        return
+                      }
                       // La bocha soltada sobre un jugador queda asignada a él; en otro lado, suelta.
                       if (element.type === 'ball')
                         store().attachBall(element.id)
@@ -771,14 +911,15 @@ export function Board({ sport, ref }) {
                         strokeWidth={2}
                       />
                     )}
-                    {isSelected && !ROTATABLE.has(element.type) && (
-                      <Circle
-                        radius={elementSize + 6}
-                        stroke={SELECTED_COLOR}
-                        strokeWidth={2}
-                        dash={[5, 4]}
-                      />
-                    )}
+                    {isSelected &&
+                      (inGroup || !ROTATABLE.has(element.type)) && (
+                        <Circle
+                          radius={elementSize + 6}
+                          stroke={SELECTED_COLOR}
+                          strokeWidth={2}
+                          dash={[5, 4]}
+                        />
+                      )}
                     {/* Zona invisible para el dedo: los elementos chicos se tocan igual. La bocha no
                         (tiene la suya): suele estar pegada a un jugador y lo taparía. */}
                     {!ROTATABLE.has(element.type) &&

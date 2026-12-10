@@ -40,6 +40,15 @@ import {
   updateStep,
   updateZone,
 } from './animation'
+import {
+  alignGroup,
+  distributeGroup,
+  duplicateGroup,
+  mirrorGroup,
+  moveGroup,
+  removeGroup,
+  setGroupTeam,
+} from './group'
 import { TOOLS } from './tools'
 
 /** Cuántos cambios se pueden deshacer. */
@@ -74,6 +83,9 @@ export const useEditorStore = create((set, get) => ({
   tool: 'move',
   /** Elemento, zona o flecha del paso actual seleccionado (id), o null. */
   selectedId: null,
+  /** Selección múltiple: 2 o más elementos y flechas del paso actual (con ella, selectedId es null). */
+  selectedIds: [],
+  groupStart: null, // el paso al empezar a arrastrar un grupo
   /**
    * Vista previa: segundo de la animación que se está reproduciendo en la pizarra, o null si se
    * está editando. Cualquier cambio, elegir un paso o una herramienta, o seleccionar la corta.
@@ -106,6 +118,7 @@ export const useEditorStore = create((set, get) => ({
       pending: null,
       stepIndex: 0,
       tool: 'move',
+      selectedIds: [],
       selectedId: null,
       previewTime: null,
       picking: null,
@@ -196,7 +209,7 @@ export const useEditorStore = create((set, get) => ({
       get().change((current) =>
         moveInStep(current, stepIndex, withId, moves, holders),
       )
-      set({ selectedId: moves[0].elementId })
+      set({ selectedIds: [], selectedId: moves[0].elementId })
       return true
     }
     if (animation.steps.length >= MAX_STEPS) return false
@@ -205,6 +218,7 @@ export const useEditorStore = create((set, get) => ({
     )
     set({
       stepIndex: stepIndex + 1,
+      selectedIds: [],
       selectedId: moves[0].elementId,
       moveStepId: get().animation.steps[stepIndex + 1].id,
     })
@@ -276,7 +290,13 @@ export const useEditorStore = create((set, get) => ({
 
   /** Empieza la vista previa desde el segundo `time` (sin selección y con "Mover"). */
   startPreview(time) {
-    set({ previewTime: time, selectedId: null, tool: 'move', picking: null })
+    set({
+      previewTime: time,
+      selectedIds: [],
+      selectedId: null,
+      tool: 'move',
+      picking: null,
+    })
   },
 
   /** Avanza la vista previa (lo llama el bucle de reproducción en cada cuadro). */
@@ -301,6 +321,7 @@ export const useEditorStore = create((set, get) => ({
     )
     set({
       stepIndex: clamped,
+      selectedIds: [],
       selectedId: isArrow && !keep ? null : selectedId,
       previewTime: null,
       picking: null,
@@ -380,9 +401,116 @@ export const useEditorStore = create((set, get) => ({
     set({ tool, previewTime: null, picking: null })
   },
 
+  /**
+   * Selección múltiple: elige varios elementos y flechas del paso actual (con uno solo, es una selección
+   * común; con ninguno, limpia). `add` suma a lo que ya estaba elegido (Shift o Ctrl).
+   */
+  selectMany(ids, add = false) {
+    const current = add ? selectGroupIds(get()) : []
+    const all = [...new Set([...current, ...ids])]
+    if (all.length <= 1)
+      set({ selectedIds: [], selectedId: all[0] ?? null, picking: null })
+    else
+      set({
+        selectedIds: all,
+        selectedId: null,
+        previewTime: null,
+        picking: null,
+      })
+  },
+
+  /** Shift o Ctrl + clic: suma o saca un elemento o flecha de la selección. */
+  toggleSelected(id) {
+    const current = selectGroupIds(get())
+    const next = current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current, id]
+    get().selectMany(next)
+  },
+
+  /** Empieza a arrastrar el grupo: guarda el paso como estaba (cada movimiento parte de ahí). */
+  beginGroupMove() {
+    get().beginChange()
+    set({ groupStart: selectStep(get()) })
+  },
+
+  /** Mientras se arrastra el grupo: `delta` en metros desde el principio; `clamp` lo deja en la cancha. */
+  moveGroupLive(delta, clamp) {
+    const { groupStart } = get()
+    if (!groupStart) return
+    get().changeLive((animation) =>
+      moveGroup(
+        animation,
+        groupStart.id,
+        selectGroup(get()),
+        groupStart,
+        delta,
+        clamp,
+      ),
+    )
+  },
+
+  endGroupMove() {
+    set({ groupStart: null })
+    get().endChange()
+  },
+
+  removeGroup() {
+    const stepId = selectStep(get()).id
+    const group = selectGroup(get())
+    get().change((animation) => removeGroup(animation, stepId, group))
+    set({ selectedIds: [], selectedId: null, picking: null })
+  },
+
+  /** Copia el grupo un poco corrido y elige la copia. */
+  duplicateGroup() {
+    const { sheet, animation } = get()
+    const clamp = (point) => clampToCourt(point, sheet.sport, animation.framing)
+    const stepId = selectStep(get()).id
+    const copy = duplicateGroup(
+      get().animation,
+      stepId,
+      selectGroup(get()),
+      { x: 3, y: 3 },
+      clamp,
+    )
+    get().change(() => copy.animation)
+    get().selectMany([...copy.elementIds, ...copy.arrowIds])
+  },
+
+  setGroupTeam(team) {
+    const group = selectGroup(get())
+    get().change((animation) => setGroupTeam(animation, group, team))
+  },
+
+  /** 'across' (línea a lo ancho) o 'along' (a lo largo). */
+  alignGroup(axis) {
+    const stepId = selectStep(get()).id
+    const group = selectGroup(get())
+    get().change((animation) => alignGroup(animation, stepId, group, axis))
+  },
+
+  distributeGroup() {
+    const stepId = selectStep(get()).id
+    const group = selectGroup(get())
+    get().change((animation) => distributeGroup(animation, stepId, group))
+  },
+
+  /** 'sides' (de banda a banda) o 'ends' (de arco a arco). */
+  mirrorGroup(axis) {
+    const stepId = selectStep(get()).id
+    const group = selectGroup(get())
+    get().change((animation) => mirrorGroup(animation, stepId, group, axis))
+  },
+
   /** Selecciona un elemento (o ninguno con null). */
   select(elementId) {
-    set({ selectedId: elementId, previewTime: null, picking: null })
+    set({
+      selectedIds: [],
+      selectedId: elementId,
+      previewTime: null,
+      picking: null,
+    })
   },
 
   /**
@@ -419,7 +547,7 @@ export const useEditorStore = create((set, get) => ({
       }
       return result
     })
-    set({ selectedId: null, tool: 'move' })
+    set({ selectedIds: [], selectedId: null, tool: 'move' })
   },
 
   addFromTool(toolKey, position) {
@@ -440,7 +568,7 @@ export const useEditorStore = create((set, get) => ({
     )
     // La bocha puesta sobre un jugador queda asignada a él.
     if (spec.type === 'ball') get().attachBall(id)
-    set({ selectedId: id })
+    set({ selectedIds: [], selectedId: id })
   },
 
   /** Agrega una flecha al paso actual ({ kind, from, to, team? }) y la selecciona. */
@@ -448,7 +576,7 @@ export const useEditorStore = create((set, get) => ({
     const id = newId('a')
     const stepId = selectStep(get()).id
     get().change((animation) => addArrow(animation, stepId, { ...arrow, id }))
-    set({ selectedId: id })
+    set({ selectedIds: [], selectedId: id })
   },
 
   /** Cambia una flecha del paso actual (un paso de historial). */
@@ -491,7 +619,7 @@ export const useEditorStore = create((set, get) => ({
   addZone(zone) {
     const id = newId('z')
     get().change((animation) => addZone(animation, { ...zone, id }))
-    set({ selectedId: id })
+    set({ selectedIds: [], selectedId: id })
   },
 
   /** Cambia una zona (un paso de historial). */
@@ -504,9 +632,13 @@ export const useEditorStore = create((set, get) => ({
     get().changeLive((animation) => updateZone(animation, zoneId, changes))
   },
 
-  /** Quita el elemento, la zona o la flecha seleccionada. */
+  /** Quita el elemento, la zona o la flecha seleccionada (o todo el grupo elegido). */
   removeSelected() {
     const state = get()
+    if (state.selectedIds.length) {
+      get().removeGroup()
+      return
+    }
     const { selectedId } = state
     if (!selectedId) return
     if (selectSelectedArrow(state)) {
@@ -517,7 +649,7 @@ export const useEditorStore = create((set, get) => ({
     } else {
       get().change((animation) => removeElement(animation, selectedId))
     }
-    set({ selectedId: null, picking: null })
+    set({ selectedIds: [], selectedId: null, picking: null })
   },
 
   /** Cambia equipo o número de un elemento (un paso de historial). */
@@ -547,7 +679,7 @@ export const useEditorStore = create((set, get) => ({
   /** Cambia qué parte de la cancha se ve (clave de FRAMINGS). Se puede deshacer. */
   setFraming(framing) {
     get().change((animation) => setFraming(animation, framing))
-    set({ selectedId: null })
+    set({ selectedIds: [], selectedId: null })
   },
 
   /** Cambia el tamaño de jugadores y bocha (clave de ELEMENT_SIZES o un número). Se puede deshacer. */
@@ -656,6 +788,30 @@ export function selectStep(state) {
 }
 
 /** El elemento seleccionado, o null (si se deshizo su creación, ya no existe). */
+/** Ids elegidos ahora: los del grupo o el seleccionado solo (sin zonas). */
+function selectGroupIds(state) {
+  if (state.selectedIds.length) return state.selectedIds
+  if (!state.selectedId || selectSelectedZone(state)) return []
+  return [state.selectedId]
+}
+
+/**
+ * El grupo elegido, con lo que existe en el paso actual: { elementIds, arrowIds } (vacío sin selección
+ * múltiple). Después de deshacer pueden quedar ids que ya no están: se ignoran.
+ */
+export function selectGroup(state) {
+  const step = selectStep(state)
+  const ids = new Set(state.selectedIds)
+  return {
+    elementIds: state.animation.elements
+      .filter((element) => ids.has(element.id) && step.positions[element.id])
+      .map((element) => element.id),
+    arrowIds: step.arrows
+      .filter((arrow) => ids.has(arrow.id))
+      .map((arrow) => arrow.id),
+  }
+}
+
 export function selectSelected(state) {
   return (
     state.animation.elements.find(

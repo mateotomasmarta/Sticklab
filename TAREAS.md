@@ -50,6 +50,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.18** Tamaños de jugadores y bocha: Chico 40 %, Mediano 55 %, Grande 75 % y Personalizado con barra
 - [x] **3.19** Visión para tiros: los rivales tapan el cono (sombra) y se marca cuánto del arco rival se ve, con porcentaje
 - [x] **3.20** Celular: sin zoom con doble toque (la vista se agrandaba y se corría)
+- [x] **3.21** Selección múltiple: rectángulo arrastrando en un lugar vacío y Shift/Ctrl + clic; mover juntos, eliminar, duplicar, cambiar de equipo, alinear, repartir y espejar
 
 ## Fase 4 · Reproductor
 - [x] **4.1** Motor de interpolación compartido (`playback.js`): arranque y frenada suaves, curvas por `via`, flechas que anuncian y se desvanecen, textos al llegar; vista previa con Reproducir en la pizarra del editor

@@ -9,6 +9,7 @@ import {
   ZONE_COLORS,
 } from '../animation'
 import {
+  selectGroup,
   selectSelected,
   selectSelectedArrow,
   selectSelectedZone,
@@ -57,7 +58,7 @@ const ZONE_CHOICES = [
 /**
  * Barra flotante sobre la pizarra con los datos del elemento seleccionado:
  * equipo y número (jugadores), equipo (arquero), texto del paso actual (textos), "Pasar a…" (bocha),
- * "Mover a…", "Visión" (cono de visión) y "Soltar bocha" si la tiene (jugadores y arqueros), eliminar y cerrar. Mientras se elige el destino de un movimiento,
+ * "Mover a…", "Visión" (cono de visión) y "Soltar bocha" si la tiene (jugadores y arqueros), eliminar y cerrar. Con varios elegidos, GroupBar. Mientras se elige el destino de un movimiento,
  * muestra qué tocar (y, en una zona, a qué parte va).
  * Escribir en un campo es un solo paso de deshacer (desde que se entra hasta que se sale del campo).
  */
@@ -67,6 +68,7 @@ export function SelectionBar() {
   const zone = useEditorStore(selectSelectedZone)
   const step = useEditorStore(selectStep)
   const picking = useEditorStore((state) => state.picking)
+  const grouped = useEditorStore((state) => state.selectedIds.length > 0)
   // ¿El elemento seleccionado tiene la bocha en este paso?
   const holdsBall = useEditorStore((state) =>
     Object.values(selectStep(state).holders ?? {}).includes(state.selectedId),
@@ -77,6 +79,7 @@ export function SelectionBar() {
       Boolean(selectStep(state).positions[state.selectedId]?.via),
   )
   if (picking) return <PickBar picking={picking} />
+  if (grouped) return <GroupBar />
   if (arrow) return <ArrowBar arrow={arrow} />
   if (zone) return <ZoneBar zone={zone} />
   if (!element) return null
@@ -201,6 +204,131 @@ export function SelectionBar() {
           icon="delete"
           label="Eliminar"
           title="Eliminar (Supr)"
+          onClick={() => store().removeSelected()}
+          className="text-dark-error"
+        />
+        <GhostIconButton
+          icon="close"
+          label="Quitar selección"
+          title="Quitar selección (Esc)"
+          onClick={() => store().select(null)}
+        />
+      </div>
+    </FloatingBar>
+  )
+}
+
+/**
+ * Barra de la selección múltiple: cuántos hay, equipo (si hay jugadores o arqueros), alinear a lo ancho o
+ * a lo largo, repartir (3 o más), espejar de banda a banda o de arco a arco, duplicar, eliminar y cerrar.
+ * Cada botón es un paso de deshacer.
+ */
+function GroupBar() {
+  const store = useEditorStore.getState
+  const count = useEditorStore((state) => {
+    const group = selectGroup(state)
+    return group.elementIds.length + group.arrowIds.length
+  })
+  // Los que se pueden alinear o repartir: elementos sin la bocha que lleva otro elegido.
+  const movable = useEditorStore((state) => {
+    const group = selectGroup(state)
+    const holders = selectStep(state).holders ?? {}
+    return group.elementIds.filter(
+      (id) => !(holders[id] && group.elementIds.includes(holders[id])),
+    ).length
+  })
+  // Equipo de los jugadores y arqueros elegidos: 'A', 'B', '' (mezclados) o null (no hay).
+  const team = useEditorStore((state) => {
+    const ids = new Set(selectGroup(state).elementIds)
+    const teams = new Set(
+      state.animation.elements
+        .filter(
+          (element) =>
+            ids.has(element.id) &&
+            (element.type === 'player' || element.type === 'goalkeeper'),
+        )
+        .map((element) => element.team),
+    )
+    if (teams.size === 0) return null
+    return teams.size === 1 ? [...teams][0] : ''
+  })
+
+  const tools = [
+    {
+      icon: 'align_justify_center',
+      label: 'Alinear a lo ancho',
+      title:
+        'Alinear en una línea a lo ancho de la cancha (como una línea de defensa)',
+      onClick: () => store().alignGroup('across'),
+      disabled: movable < 2,
+    },
+    {
+      icon: 'align_vertical_center',
+      label: 'Alinear a lo largo',
+      title: 'Alinear en una línea a lo largo de la cancha',
+      onClick: () => store().alignGroup('along'),
+      disabled: movable < 2,
+    },
+    {
+      icon: 'horizontal_distribute',
+      label: 'Repartir',
+      title: 'Repartir a la misma distancia (3 o más)',
+      onClick: () => store().distributeGroup(),
+      disabled: movable < 3,
+    },
+    {
+      icon: 'flip',
+      label: 'Espejar de banda a banda',
+      title: 'Espejar de banda a banda',
+      onClick: () => store().mirrorGroup('sides'),
+      className: 'rotate-90',
+    },
+    {
+      icon: 'flip',
+      label: 'Espejar de arco a arco',
+      title: 'Espejar de arco a arco',
+      onClick: () => store().mirrorGroup('ends'),
+    },
+    {
+      icon: 'content_copy',
+      label: 'Duplicar',
+      title: 'Duplicar',
+      onClick: () => store().duplicateGroup(),
+    },
+  ]
+
+  return (
+    <FloatingBar label="Varios seleccionados">
+      <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
+        {count} elegidos
+      </span>
+
+      {team !== null && (
+        <SegmentedControl
+          label="Equipo"
+          size="sm"
+          options={TEAM_OPTIONS}
+          value={team}
+          onChange={(value) => store().setGroupTeam(value)}
+        />
+      )}
+
+      <div className="flex shrink-0 items-center">
+        {tools.map((tool) => (
+          <GhostIconButton
+            key={tool.label}
+            icon={tool.icon}
+            label={tool.label}
+            title={tool.title}
+            onClick={tool.onClick}
+            disabled={tool.disabled}
+            className={tool.className ?? ''}
+          />
+        ))}
+        <GhostIconButton
+          icon="delete"
+          label="Eliminar"
+          title="Eliminar todos (Supr)"
           onClick={() => store().removeSelected()}
           className="text-dark-error"
         />
