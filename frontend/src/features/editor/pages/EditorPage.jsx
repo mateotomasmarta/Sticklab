@@ -564,7 +564,9 @@ function ExerciseEditor({ exercise }) {
 
         {/* Pizarra */}
         <main
-          className={`flex min-w-0 flex-1 flex-col ${isLandscape ? 'gap-1.5 p-1.5 pr-[max(0.375rem,env(safe-area-inset-right))]' : 'gap-gutter-sm p-gutter-sm sm:p-gutter-md'}`}
+          id="contenido"
+          tabIndex={-1}
+          className={`flex min-w-0 flex-1 flex-col outline-none ${isLandscape ? 'gap-1.5 p-1.5 pr-[max(0.375rem,env(safe-area-inset-right))]' : 'gap-gutter-sm p-gutter-sm sm:p-gutter-md'}`}
         >
           <div className="relative min-h-0 w-full flex-1">
             <Board sport={sheet.sport} ref={boardRef} />

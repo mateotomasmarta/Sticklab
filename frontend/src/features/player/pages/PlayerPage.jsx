@@ -268,7 +268,11 @@ function Player({ exercise }) {
   if (isLandscape)
     return (
       <div className="flex h-dvh bg-dark-surface-container-lowest font-body text-dark-on-surface">
-        <main className="flex min-w-0 flex-1 flex-col p-2 pl-[max(0.5rem,env(safe-area-inset-left))]">
+        <main
+          id="contenido"
+          tabIndex={-1}
+          className="flex min-w-0 flex-1 flex-col p-2 pl-[max(0.5rem,env(safe-area-inset-left))] outline-none"
+        >
           {board}
         </main>
         <aside
@@ -339,7 +343,11 @@ function Player({ exercise }) {
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col gap-3 bg-dark-surface-container-lowest p-2 sm:p-3 lg:gap-gutter-md lg:p-gutter-md">
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col gap-3 bg-dark-surface-container-lowest p-2 outline-none sm:p-3 lg:gap-gutter-md lg:p-gutter-md"
+      >
         {board}
         {controls}
       </main>

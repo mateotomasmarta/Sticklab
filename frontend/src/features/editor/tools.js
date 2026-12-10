@@ -49,3 +49,27 @@ export const ARROW_TOOLS = {
 export function isArrowTool(tool) {
   return tool in ARROW_TOOLS
 }
+
+const ELEMENT_NAMES = {
+  player: 'Jugador',
+  goalkeeper: 'Arquero',
+  ball: 'Bocha',
+  cone: 'Cono',
+  hurdle: 'Valla',
+  miniGoal: 'Mini arco',
+  text: 'Texto',
+}
+
+/** Nombre de un tipo de elemento ("Jugador", "Bocha"…). */
+export function elementTypeName(type) {
+  return ELEMENT_NAMES[type] ?? 'Elemento'
+}
+
+/** Nombre de un elemento para leer en voz alta: "Jugador 3 del Equipo A", "Bocha"… */
+export function elementLabel(element) {
+  let label = elementTypeName(element.type)
+  if (element.type === 'player' && element.number != null)
+    label += ` ${element.number}`
+  if (element.team) label += ` del Equipo ${element.team}`
+  return label
+}

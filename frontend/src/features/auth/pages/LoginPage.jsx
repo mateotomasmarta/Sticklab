@@ -72,7 +72,11 @@ export function LoginPage() {
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden p-4 sm:p-gutter-lg">
       <CourtBackground />
 
-      <main className="relative z-10 flex w-full max-w-md flex-col gap-6 rounded-xl border border-dark-outline-variant bg-dark-surface-container p-6 sm:gap-gutter-lg sm:p-gutter-xl">
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="relative z-10 flex w-full max-w-md flex-col gap-6 rounded-xl border border-dark-outline-variant bg-dark-surface-container p-6 outline-none sm:gap-gutter-lg sm:p-gutter-xl"
+      >
         <header className="flex flex-col items-center gap-2 text-center sm:gap-gutter-sm">
           <h1>
             <LogoFull className="w-48 sm:w-60" />

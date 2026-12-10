@@ -4,6 +4,7 @@ import { GhostIconButton } from '../../../components/GhostIconButton'
 import { Menu, MenuItem } from '../../../components/Menu'
 import { Tag } from '../../../components/Tag'
 import { CATEGORIES, OBJECTIVES, SPORTS } from '../labels'
+import { thumbnailAlt } from '../thumbnailAlt'
 import { CourtThumbnail } from './CourtThumbnail'
 
 /**
@@ -79,20 +80,23 @@ export function ExerciseCard({
         </Menu>
       </header>
 
+      {/* Sale del orden del Tab (el título ya es el link), pero los lectores leen el dibujo. */}
       <Link
         to={editorPath}
         tabIndex={-1}
-        aria-hidden="true"
         className="block rounded-md border border-dark-outline-variant bg-dark-surface-container-lowest p-2"
       >
         {exercise.thumbnail ? (
           <img
             src={exercise.thumbnail}
-            alt=""
+            alt={thumbnailAlt(exercise)}
             className="h-36 w-full object-contain"
           />
         ) : (
-          <CourtThumbnail sport={exercise.sport} />
+          <CourtThumbnail
+            sport={exercise.sport}
+            label={thumbnailAlt(exercise)}
+          />
         )}
       </Link>
 

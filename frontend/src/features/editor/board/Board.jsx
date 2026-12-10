@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import { Circle, Group, Layer, Rect, Stage, Transformer } from 'react-konva'
 import { toast } from '../../../lib/toast'
 import {
@@ -12,7 +12,7 @@ import {
 } from '../animation'
 import { selectGroup, selectStep, useEditorStore } from '../editorStore'
 import { frameAt } from '../playback'
-import { isArrowTool, ROTATABLE, TRAIL_TYPES } from '../tools'
+import { elementLabel, isArrowTool, ROTATABLE, TRAIL_TYPES } from '../tools'
 import { ArrowShape } from './ArrowShape'
 import { controlPoint, midPoint, snapRadius } from './arrows'
 import { Court } from './Court'
@@ -29,6 +29,9 @@ const MARGIN_COLOR = '#0A100A'
 const SELECTED_COLOR = '#6ADD8D'
 /** Píxeles que hay que arrastrar para que sea un rectángulo de selección (menos es un toque). */
 const MARQUEE_MIN = 6
+/** Metros que mueve una flecha del teclado (con Shift, KEY_STEP_FAR). */
+const KEY_STEP = 0.5
+const KEY_STEP_FAR = 2
 /** Margen del recuadro de la selección múltiple alrededor de los elementos (píxeles). */
 const GROUP_BOX_GAP = 8
 const ROTATION_SNAPS = Array.from({ length: 24 }, (_, index) => index * 15)
@@ -63,6 +66,7 @@ export function Board({ sport, ref }) {
   const transformerRef = useRef(null)
   const nodes = useRef(new Map())
   const [size, setSize] = useState(null)
+  const hintId = useId()
   /** Flecha que se está dibujando ({ kind, from, to, team }, en metros), o null. */
   const [drawing, setDrawing] = useState(null)
   /** Zona que se está dibujando ({ x, y, width, height }, en metros), o null. */
@@ -186,6 +190,19 @@ export function Board({ sport, ref }) {
   }
   const box =
     tool === 'move' && !picking ? groupBox(useEditorStore.getState()) : null
+
+  // Para los lectores de pantalla: qué quedó elegido.
+  const selectedElement = animation.elements.find(
+    (element) => element.id === selectedId,
+  )
+  const groupSize = selectedIds.length
+    ? Object.values(selectGroup(useEditorStore.getState())).flat().length
+    : 0
+  const announcement = groupSize
+    ? `${groupSize} elegidos`
+    : selectedElement
+      ? `${elementLabel(selectedElement)} elegido`
+      : ''
 
   // Quién tiene la bocha en este paso (llevan un aro naranja).
   const holderIds = new Set(Object.values(step.holders ?? {}))
@@ -719,19 +736,82 @@ export function Board({ sport, ref }) {
     )
   }
 
+  /**
+   * Teclado en la pizarra (con el foco en ella): Tab / Shift+Tab eligen el elemento siguiente o anterior
+   * del paso (pasado el último, el Tab sigue a lo que viene después en la página: no queda atrapado) y las
+   * flechas mueven lo elegido, en la dirección de la pantalla aunque la cancha esté parada.
+   */
+  function handleKeyDown(event) {
+    if (frame || store().picking) return
+    if (event.key === 'Tab') {
+      const ids = animation.elements
+        .filter((element) => step.positions[element.id])
+        .map((element) => element.id)
+      const current = ids.indexOf(store().selectedId)
+      const next =
+        current === -1
+          ? event.shiftKey
+            ? ids.length - 1
+            : 0
+          : current + (event.shiftKey ? -1 : 1)
+      if (next < 0 || next >= ids.length) {
+        store().select(null)
+        return
+      }
+      event.preventDefault()
+      store().setTool('move')
+      store().select(ids[next])
+      return
+    }
+    const directions = {
+      ArrowLeft: { x: -1, y: 0 },
+      ArrowRight: { x: 1, y: 0 },
+      ArrowUp: { x: 0, y: -1 },
+      ArrowDown: { x: 0, y: 1 },
+    }
+    const direction = directions[event.key]
+    if (!direction || event.ctrlKey || event.metaKey || event.altKey) return
+    // De la pantalla a la cancha (con la cancha parada, "arriba" es otro eje), en metros.
+    const origin = toWorld(view, { x: 0, y: 0 })
+    const moved = toWorld(view, direction)
+    const length = Math.hypot(moved.x - origin.x, moved.y - origin.y) || 1
+    const meters = event.shiftKey ? KEY_STEP_FAR : KEY_STEP
+    const delta = {
+      x: ((moved.x - origin.x) / length) * meters,
+      y: ((moved.y - origin.y) / length) * meters,
+    }
+    if (
+      store().nudgeSelected(delta, (point) =>
+        clampToCourt(point, sport, framing),
+      )
+    )
+      event.preventDefault()
+  }
+
   return (
     <div
       ref={containerRef}
       className="absolute inset-0 flex items-center justify-center"
     >
       <div
-        role="img"
+        role="application"
+        tabIndex={0}
         aria-label={`Pizarra: cancha de hockey sobre ${sport === 'ROLLER' ? 'patines' : 'césped'}, ${animation.elements.length} elementos`}
-        className="touch-none overflow-hidden rounded-lg"
+        aria-describedby={hintId}
+        onKeyDown={handleKeyDown}
+        className="touch-none overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
         style={{
           cursor: tool === 'move' && !picking ? 'default' : 'crosshair',
         }}
       >
+        <p id={hintId} className="sr-only">
+          Tab y Shift más Tab eligen los elementos del paso, las flechas los
+          mueven (con Shift, más lejos), Suprimir los borra y Escape quita la
+          selección.
+        </p>
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
         <Stage
           ref={stageRef}
           width={view.width}

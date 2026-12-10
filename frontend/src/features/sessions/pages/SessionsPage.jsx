@@ -121,7 +121,7 @@ export function SessionsPage() {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col p-4 sm:p-gutter-lg">
+      <div className="flex flex-1 flex-col p-4 sm:p-gutter-lg">
         {sessions.isPending ? (
           <LoadingState />
         ) : sessions.isError && list.length === 0 ? (
@@ -162,7 +162,7 @@ export function SessionsPage() {
             />
           </div>
         )}
-      </main>
+      </div>
 
       <SessionFormDialog
         open={creating}

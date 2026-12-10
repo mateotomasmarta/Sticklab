@@ -175,7 +175,6 @@ function ExerciseRow({
           state={playerState}
           draggable={false}
           tabIndex={-1}
-          aria-hidden="true"
         >
           <ExerciseThumbnail exercise={exercise} />
         </Link>

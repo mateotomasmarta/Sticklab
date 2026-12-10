@@ -16,18 +16,8 @@ import {
   selectStep,
   useEditorStore,
 } from '../editorStore'
-import { ARROW_TOOLS } from '../tools'
+import { ARROW_TOOLS, elementTypeName } from '../tools'
 import { FloatingBar } from './FloatingBar'
-
-const TYPE_LABELS = {
-  player: 'Jugador',
-  goalkeeper: 'Arquero',
-  ball: 'Bocha',
-  cone: 'Cono',
-  hurdle: 'Valla',
-  miniGoal: 'Mini arco',
-  text: 'Texto',
-}
 
 const TEAM_OPTIONS = [
   { value: 'A', label: 'A' },
@@ -93,9 +83,9 @@ export function SelectionBar() {
   }
 
   return (
-    <FloatingBar label={`${TYPE_LABELS[element.type]} seleccionado`}>
+    <FloatingBar label={`${elementTypeName(element.type)} seleccionado`}>
       <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
-        {TYPE_LABELS[element.type]}
+        {elementTypeName(element.type)}
       </span>
 
       {hasTeam && (

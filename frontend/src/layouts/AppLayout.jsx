@@ -72,7 +72,11 @@ export function AppLayout() {
       </aside>
 
       {/* --- Contenido de la pantalla --- */}
-      <main className="min-w-0 flex-1 pb-24 lg:pb-0">
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="min-w-0 flex-1 pb-24 outline-none lg:pb-0"
+      >
         <Outlet />
       </main>
 

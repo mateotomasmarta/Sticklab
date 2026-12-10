@@ -1,15 +1,18 @@
 /**
  * Cancha vacía del deporte, para la tarjeta de un ejercicio que todavía no tiene miniatura.
  * Dibujos tomados de las tarjetas de Stitch, sin los jugadores.
+ * Con `label` es una imagen con ese texto alternativo; sin él, decorativa.
  */
-export function CourtThumbnail({ sport, className = 'h-36 w-full' }) {
+export function CourtThumbnail({ sport, label, className = 'h-36 w-full' }) {
   return (
     <svg
       viewBox="0 0 320 170"
       className={className}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
+      {...(label
+        ? { role: 'img', 'aria-label': label }
+        : { 'aria-hidden': 'true' })}
     >
       {sport === 'ROLLER' ? (
         // Patines: pista con esquinas redondeadas y arcos con vallas.

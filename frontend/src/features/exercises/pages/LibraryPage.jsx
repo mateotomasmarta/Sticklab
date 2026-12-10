@@ -128,7 +128,7 @@ export function LibraryPage() {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-4 p-4 sm:gap-gutter-lg sm:p-gutter-lg">
+      <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-gutter-lg sm:p-gutter-lg">
         <section
           aria-label="Buscador y filtros"
           className="flex flex-col gap-3 sm:gap-gutter-md"
@@ -189,7 +189,7 @@ export function LibraryPage() {
           }
           onDelete={setToDelete}
         />
-      </main>
+      </div>
 
       <ExportVideoDialog
         exercise={toExport}

@@ -12,6 +12,7 @@ import {
   clampToCourt,
   HOLDER_TYPES,
   moveInStep,
+  moveWithBall,
   setHolder,
   MAX_STEPS,
   addStep,
@@ -501,6 +502,32 @@ export const useEditorStore = create((set, get) => ({
     const stepId = selectStep(get()).id
     const group = selectGroup(get())
     get().change((animation) => mirrorGroup(animation, stepId, group, axis))
+  },
+
+  /**
+   * Teclado: corre la selección (un elemento o el grupo) `delta` metros; `clamp` la deja en la cancha.
+   * Cada toque es un paso de deshacer. Devuelve si había algo para mover.
+   */
+  nudgeSelected(delta, clamp) {
+    const state = get()
+    const step = selectStep(state)
+    if (state.selectedIds.length) {
+      const group = selectGroup(state)
+      get().change((animation) =>
+        moveGroup(animation, step.id, group, step, delta, clamp),
+      )
+      return true
+    }
+    const position = step.positions[state.selectedId]
+    if (!position) return false
+    const to = clamp({ x: position.x + delta.x, y: position.y + delta.y })
+    get().change((animation) =>
+      moveWithBall(animation, step.id, state.selectedId, {
+        x: Math.round(to.x * 100) / 100,
+        y: Math.round(to.y * 100) / 100,
+      }),
+    )
+    return true
   },
 
   /** Selecciona un elemento (o ninguno con null). */

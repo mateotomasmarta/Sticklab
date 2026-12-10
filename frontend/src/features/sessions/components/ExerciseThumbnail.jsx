@@ -1,4 +1,5 @@
 import { CourtThumbnail } from '../../exercises/components/CourtThumbnail'
+import { thumbnailAlt } from '../../exercises/thumbnailAlt'
 
 /** Miniatura chica de un ejercicio (la guardada o la cancha vacía del deporte), para las listas de sesiones. */
 export function ExerciseThumbnail({
@@ -12,12 +13,16 @@ export function ExerciseThumbnail({
       {exercise.thumbnail ? (
         <img
           src={exercise.thumbnail}
-          alt=""
+          alt={thumbnailAlt(exercise)}
           draggable={false}
           className="h-full w-full object-contain"
         />
       ) : (
-        <CourtThumbnail sport={exercise.sport} className="h-full w-full" />
+        <CourtThumbnail
+          sport={exercise.sport}
+          label={thumbnailAlt(exercise)}
+          className="h-full w-full"
+        />
       )}
     </span>
   )
