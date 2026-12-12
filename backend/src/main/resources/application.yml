@@ -24,6 +24,10 @@ management:
         include: health
 
 sticklab:
+  google:
+    # Id de cliente OAuth de Google Cloud (el mismo que VITE_GOOGLE_CLIENT_ID del frontend).
+    # Vacío: "Continuar con Google" responde que no está disponible.
+    client-id: ${GOOGLE_CLIENT_ID:}
   jwt:
     # El token dura 7 días; no hay refresh token.
     expiration: 7d

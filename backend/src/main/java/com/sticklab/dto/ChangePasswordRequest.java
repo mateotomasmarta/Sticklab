@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Size;
 
 /** Cambio de contraseña: pide la actual. */
 public record ChangePasswordRequest(
-        @NotBlank(message = "Ingresá tu contraseña actual.")
+        /** Obligatoria si la cuenta ya tiene contraseña; una cuenta solo con Google la crea sin ella. */
         String currentPassword,
 
         @NotBlank(message = "Ingresá una contraseña.")

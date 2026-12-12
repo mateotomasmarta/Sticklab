@@ -27,6 +27,20 @@ export function useRegister() {
   })
 }
 
+/**
+ * Ingresar o crear la cuenta con Google ({ credential } del botón de Google). Una cuenta nueva
+ * no aceptó los términos: se los pide TermsGate al entrar.
+ */
+export function useGoogleLogin() {
+  const startSession = useAuthStore((state) => state.startSession)
+
+  return useMutation({
+    mutationFn: (request) =>
+      apiFetch('/api/auth/google', { method: 'POST', body: request }),
+    onSuccess: startSession,
+  })
+}
+
 /** Datos del usuario logueado; sirve también para verificar que el token guardado sigue siendo válido. */
 export function useMe(enabled) {
   return useQuery({
@@ -66,11 +80,17 @@ export function useChangeEmail() {
   })
 }
 
-/** Cambiar la contraseña ({ currentPassword, newPassword }). */
+/**
+ * Cambiar la contraseña ({ currentPassword, newPassword }), o crearla en una cuenta solo con Google
+ * ({ newPassword }). Después la cuenta tiene contraseña.
+ */
 export function useChangePassword() {
+  const saveUser = useSaveUser()
+  const user = useAuthStore((state) => state.user)
   return useMutation({
     mutationFn: (request) =>
       apiFetch('/api/users/me/password', { method: 'PUT', body: request }),
+    onSuccess: () => saveUser({ ...user, hasPassword: true }),
   })
 }
 
@@ -83,7 +103,10 @@ export function useAcceptTerms() {
   })
 }
 
-/** Dar de baja la cuenta ({ password }): se borra todo y se cierra la sesión. */
+/**
+ * Dar de baja la cuenta: se confirma con { password } o, si la cuenta es solo con Google, con { email }.
+ * Se borra todo y se cierra la sesión.
+ */
 export function useDeleteAccount() {
   const logout = useAuthStore((state) => state.logout)
   return useMutation({

@@ -28,3 +28,6 @@ services:
         sync: false
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+      # Opcional: id de cliente de Google para "Continuar con Google" (ver docs/deploy.md).
+      - key: GOOGLE_CLIENT_ID
+        sync: false

@@ -3,9 +3,11 @@ import { Icon } from '../../../components/Icon'
 import { LogoFull } from '../../../components/Logo'
 import { PrimaryButton } from '../../../components/PrimaryButton'
 import { TextField } from '../../../components/TextField'
-import { useLogin, useRegister } from '../api'
+import { useGoogleLogin, useLogin, useRegister } from '../api'
 import { useAuthStore } from '../authStore'
 import { CourtBackground } from '../components/CourtBackground'
+import { GoogleButton } from '../components/GoogleButton'
+import { googleEnabled } from '../google'
 import { TermsCheckbox } from '../components/TermsCheckbox'
 import { validateAuthForm } from '../validation'
 
@@ -27,8 +29,17 @@ export function LoginPage() {
   const sessionExpired = useAuthStore((state) => state.sessionExpired)
   const login = useLogin()
   const register = useRegister()
+  const google = useGoogleLogin()
   const isRegister = mode === 'register'
-  const submitting = login.isPending || register.isPending
+  const submitting = login.isPending || register.isPending || google.isPending
+
+  const loginWithGoogle = (credential) => {
+    setFormError(null)
+    google.mutate(
+      { credential },
+      { onError: (error) => setFormError(error.message) },
+    )
+  }
 
   const switchMode = () => {
     setMode(isRegister ? 'login' : 'register')
@@ -96,6 +107,23 @@ export function LoginPage() {
           >
             <Icon name="schedule" className="text-[20px] text-dark-tertiary" />
             Tu sesión venció, ingresá de nuevo.
+          </div>
+        )}
+
+        {googleEnabled && (
+          <div className="flex flex-col gap-4 sm:gap-gutter-md">
+            <GoogleButton
+              onCredential={loginWithGoogle}
+              text={isRegister ? 'signup_with' : 'continue_with'}
+            />
+            <div
+              aria-hidden="true"
+              className="flex items-center gap-gutter-sm font-body text-body-md text-dark-on-surface-variant"
+            >
+              <span className="h-px flex-1 bg-dark-outline-variant" />o con tu
+              email
+              <span className="h-px flex-1 bg-dark-outline-variant" />
+            </div>
           </div>
         )}
 

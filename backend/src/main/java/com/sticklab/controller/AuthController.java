@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sticklab.dto.AuthResponse;
+import com.sticklab.dto.GoogleLoginRequest;
 import com.sticklab.dto.LoginRequest;
 import com.sticklab.dto.RegisterRequest;
 import com.sticklab.service.AuthService;
@@ -33,5 +34,11 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    /** Registro o ingreso con el botón de Google: devuelve el mismo token que el login. */
+    @PostMapping("/google")
+    public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
+        return authService.loginWithGoogle(request);
     }
 }

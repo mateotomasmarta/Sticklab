@@ -26,6 +26,8 @@ import { useSessions } from '../sessions/api'
 /**
  * /perfil: la cuenta del usuario. Tus datos (nombre), email y contraseña (los dos piden la contraseña
  * actual), cerrar sesión, links a los textos legales y, al final, dar de baja la cuenta.
+ * Una cuenta creada con Google no tiene contraseña: puede crearla, el email no se cambia hasta tenerla
+ * y la baja se confirma escribiendo el email.
  */
 export function ProfilePage() {
   return (
@@ -66,6 +68,11 @@ function ProfileSection({ id, title, description, children }) {
       {children}
     </section>
   )
+}
+
+/** Si la cuenta tiene contraseña (las sesiones guardadas antes de Google no traen el dato: sí tienen). */
+function useHasPassword() {
+  return useCurrentUser().hasPassword !== false
 }
 
 /** Errores del backend: por campo debajo de cada uno; el resto, en un aviso. */
@@ -128,6 +135,7 @@ function NameSection() {
 
 function EmailSection() {
   const user = useCurrentUser()
+  const hasPassword = useHasPassword()
   const [email, setEmail] = useState(user.email)
   const [currentPassword, setCurrentPassword] = useState('')
   const [errors, setErrors] = useState({})
@@ -154,11 +162,32 @@ function EmailSection() {
     )
   }
 
+  if (!hasPassword)
+    return (
+      <ProfileSection
+        id="perfil-email"
+        title="Email"
+        description="Es el de tu cuenta de Google. Para cambiarlo, primero creá una contraseña."
+      >
+        <p className="flex items-center gap-gutter-sm font-body text-body-lg text-dark-on-surface">
+          <Icon
+            name="mail"
+            className="text-[20px] text-dark-on-surface-variant"
+          />
+          {user.email}
+        </p>
+      </ProfileSection>
+    )
+
   return (
     <ProfileSection
       id="perfil-email"
       title="Email"
-      description="Es con el que ingresás. Para cambiarlo te pedimos tu contraseña."
+      description={
+        user.google
+          ? 'Ingresás con este email y tu contraseña, o con Google. Para cambiarlo te pedimos tu contraseña.'
+          : 'Es con el que ingresás. Para cambiarlo te pedimos tu contraseña.'
+      }
     >
       <form
         noValidate
@@ -201,6 +230,7 @@ function EmailSection() {
 }
 
 function PasswordSection() {
+  const hasPassword = useHasPassword()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [errors, setErrors] = useState({})
@@ -209,18 +239,25 @@ function PasswordSection() {
   const submit = (event) => {
     event.preventDefault()
     const found = onlyErrors({
-      currentPassword: currentPassword ? null : 'Ingresá tu contraseña actual.',
+      currentPassword:
+        !hasPassword || currentPassword
+          ? null
+          : 'Ingresá tu contraseña actual.',
       newPassword: newPasswordError(newPassword),
     })
     setErrors(found)
     if (Object.keys(found).length) return
     change.mutate(
-      { currentPassword, newPassword },
+      hasPassword ? { currentPassword, newPassword } : { newPassword },
       {
         onSuccess: () => {
           setCurrentPassword('')
           setNewPassword('')
-          toast.success('Cambiamos tu contraseña.')
+          toast.success(
+            hasPassword
+              ? 'Cambiamos tu contraseña.'
+              : 'Creaste tu contraseña. Ya podés ingresar también con tu email.',
+          )
         },
         onError: (error) => handleApiError(error, setErrors),
       },
@@ -228,24 +265,34 @@ function PasswordSection() {
   }
 
   return (
-    <ProfileSection id="perfil-contrasena" title="Contraseña">
+    <ProfileSection
+      id="perfil-contrasena"
+      title="Contraseña"
+      description={
+        hasPassword
+          ? undefined
+          : 'Ingresás con Google. Creá una contraseña para poder ingresar también con tu email.'
+      }
+    >
       <form
         noValidate
         onSubmit={submit}
         className="flex flex-col gap-gutter-md"
       >
+        {hasPassword && (
+          <TextField
+            label="Contraseña actual"
+            icon="lock"
+            size="sm"
+            type="password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            error={errors.currentPassword}
+            autoComplete="current-password"
+          />
+        )}
         <TextField
-          label="Contraseña actual"
-          icon="lock"
-          size="sm"
-          type="password"
-          value={currentPassword}
-          onChange={(event) => setCurrentPassword(event.target.value)}
-          error={errors.currentPassword}
-          autoComplete="current-password"
-        />
-        <TextField
-          label="Contraseña nueva"
+          label={hasPassword ? 'Contraseña nueva' : 'Contraseña'}
           icon="key"
           size="sm"
           type="password"
@@ -261,7 +308,7 @@ function PasswordSection() {
           loading={change.isPending}
           className="self-start"
         >
-          Cambiar contraseña
+          {hasPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
         </PrimaryButton>
       </form>
     </ProfileSection>
@@ -303,9 +350,14 @@ function SessionSection() {
   )
 }
 
-/** Dar de baja: dice qué se borra, que no se puede deshacer, y pide la contraseña. */
+/**
+ * Dar de baja: dice qué se borra, que no se puede deshacer, y pide la contraseña (o, en una cuenta
+ * solo con Google, escribir el email).
+ */
 function DeleteSection() {
+  const hasPassword = useHasPassword()
   const [open, setOpen] = useState(false)
+  // La contraseña o, sin contraseña, el email.
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const remove = useDeleteAccount()
@@ -326,21 +378,22 @@ function DeleteSection() {
   }
 
   const confirm = () => {
-    if (!password) {
-      setError('Ingresá tu contraseña.')
+    if (!password.trim()) {
+      setError(
+        hasPassword
+          ? 'Ingresá tu contraseña.'
+          : 'Escribí el email de tu cuenta.',
+      )
       return
     }
-    remove.mutate(
-      { password },
-      {
-        onSuccess: () => toast.success('Diste de baja tu cuenta.'),
-        onError: (apiError) => {
-          if (apiError.fieldErrors?.password)
-            setError(apiError.fieldErrors.password)
-          else setError(apiError.message)
-        },
+    remove.mutate(hasPassword ? { password } : { email: password.trim() }, {
+      onSuccess: () => toast.success('Diste de baja tu cuenta.'),
+      onError: (apiError) => {
+        const field = hasPassword ? 'password' : 'email'
+        if (apiError.fieldErrors?.[field]) setError(apiError.fieldErrors[field])
+        else setError(apiError.message)
       },
-    )
+    })
   }
 
   return (
@@ -376,13 +429,16 @@ function DeleteSection() {
           </p>
           <p className="flex items-start gap-2 text-body-md">
             <Icon name="info" className="text-[20px] text-dark-tertiary" />
-            Para confirmar, ingresá tu contraseña.
+            {hasPassword
+              ? 'Para confirmar, ingresá tu contraseña.'
+              : 'Para confirmar, escribí el email de tu cuenta.'}
           </p>
           <TextField
-            label="Contraseña"
-            icon="lock"
+            label={hasPassword ? 'Contraseña' : 'Email'}
+            icon={hasPassword ? 'lock' : 'mail'}
             size="sm"
-            type="password"
+            type={hasPassword ? 'password' : 'email'}
+            inputMode={hasPassword ? undefined : 'email'}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value)
@@ -392,7 +448,7 @@ function DeleteSection() {
               if (event.key === 'Enter') confirm()
             }}
             error={error}
-            autoComplete="current-password"
+            autoComplete={hasPassword ? 'current-password' : 'off'}
           />
         </div>
       </ConfirmDialog>

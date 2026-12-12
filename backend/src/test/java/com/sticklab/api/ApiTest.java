@@ -10,11 +10,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 import com.sticklab.TestcontainersConfiguration;
+import com.sticklab.security.GoogleTokenVerifier;
 
 /**
  * Base de los tests de la API: la app entera con su seguridad, sobre PostgreSQL en un contenedor.
@@ -27,6 +29,10 @@ abstract class ApiTest {
 
     @Autowired
     protected MockMvc mvc;
+
+    /** Google de mentira: cada test dice qué cuenta devuelve (va acá para que todos compartan la app). */
+    @MockitoBean
+    protected GoogleTokenVerifier googleTokenVerifier;
 
     /** Crea una cuenta nueva y devuelve su token. */
     protected String registerUser() throws Exception {

@@ -11,6 +11,7 @@ public class UserMapper {
 
     public UserResponse toResponse(User user) {
         return new UserResponse(user.getId(), user.getName(), user.getEmail(),
-                LegalTerms.CURRENT_VERSION.equals(user.getTermsVersion()));
+                LegalTerms.CURRENT_VERSION.equals(user.getTermsVersion()), user.hasPassword(),
+                user.getGoogleId() != null);
     }
 }

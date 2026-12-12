@@ -65,6 +65,12 @@ export function PrivacyPage() {
           <li>
             Neon, la base de datos donde se guarda tu cuenta y tu trabajo.
           </li>
+          <li>
+            Google, solo si elegís ingresar con Google: nos confirma tu nombre y
+            tu email, y guardamos el identificador de tu cuenta de Google para
+            reconocerte la próxima vez. No recibimos tu contraseña de Google ni
+            otros datos de tu cuenta.
+          </li>
         </ul>
         <p>
           Como cualquier servidor, pueden registrar datos técnicos de cada
@@ -112,6 +118,12 @@ export function PrivacyPage() {
           <strong>StickLab no usa cookies</strong> ni herramientas de
           estadísticas, publicidad o seguimiento. Las fuentes y los íconos
           vienen con la app, sin pedir nada a otros sitios.
+        </p>
+        <p>
+          La única excepción es el botón &quot;Continuar con Google&quot; de la
+          pantalla de ingreso: lo carga Google desde sus servidores y Google
+          puede usar sus propias cookies, según su política de privacidad. Si
+          ingresás con tu email y contraseña, no interviene.
         </p>
         <p>
           Para funcionar, la app guarda unos pocos datos en el almacenamiento de

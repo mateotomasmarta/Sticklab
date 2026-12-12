@@ -57,7 +57,10 @@ public class UserService {
     @Transactional
     public UserResponse changeEmail(UUID id, ChangeEmailRequest request) {
         User user = find(id);
-        checkPassword(user, request.currentPassword(), "currentPassword");
+        if (!user.hasPassword()) {
+            throw new InvalidFieldException("email", "Creá una contraseña antes de cambiar el email.");
+        }
+        checkPassword(user, request.currentPassword(), "currentPassword", "Ingresá tu contraseña actual.");
         String email = AuthService.normalizeEmail(request.email());
         if (!email.equals(user.getEmail()) && userRepository.existsByEmail(email)) {
             throw new ConflictException("Ya existe una cuenta con ese email.");
@@ -66,10 +69,13 @@ public class UserService {
         return userMapper.toResponse(user);
     }
 
+    /** Cambia la contraseña, o la crea si la cuenta es solo con Google (ahí no se pide la actual). */
     @Transactional
     public void changePassword(UUID id, ChangePasswordRequest request) {
         User user = find(id);
-        checkPassword(user, request.currentPassword(), "currentPassword");
+        if (user.hasPassword()) {
+            checkPassword(user, request.currentPassword(), "currentPassword", "Ingresá tu contraseña actual.");
+        }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
     }
 
@@ -85,7 +91,11 @@ public class UserService {
     @Transactional
     public void delete(UUID id, DeleteAccountRequest request) {
         User user = find(id);
-        checkPassword(user, request.password(), "password");
+        if (user.hasPassword()) {
+            checkPassword(user, request.password(), "password", "Ingresá tu contraseña.");
+        } else {
+            checkEmail(user, request.email());
+        }
         sessionRepository.deleteAllByOwner(id);
         exerciseRepository.deleteAllByOwner(id);
         userRepository.delete(user);
@@ -100,9 +110,22 @@ public class UserService {
                 .orElseThrow(() -> new UnauthorizedException("Tu cuenta ya no existe."));
     }
 
-    private void checkPassword(User user, String password, String field) {
+    private void checkPassword(User user, String password, String field, String missingMessage) {
+        if (password == null || password.isBlank()) {
+            throw new InvalidFieldException(field, missingMessage);
+        }
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new InvalidFieldException(field, WRONG_PASSWORD);
+        }
+    }
+
+    /** Una cuenta solo con Google confirma la baja escribiendo su email. */
+    private static void checkEmail(User user, String email) {
+        if (email == null || email.isBlank()) {
+            throw new InvalidFieldException("email", "Escribí el email de tu cuenta.");
+        }
+        if (!AuthService.normalizeEmail(email).equals(user.getEmail())) {
+            throw new InvalidFieldException("email", "El email no coincide con el de tu cuenta.");
         }
     }
 }

@@ -53,6 +53,31 @@ separadas por coma) y guardá: Render vuelve a arrancar el backend.
 
 Probá entrar, crear una cuenta y un ejercicio desde la dirección de Vercel.
 
+## Ingresar con Google (opcional)
+
+Sin esto la app anda igual, sin el botón "Continuar con Google". Se configura una vez y sirve para
+desarrollo y producción.
+
+1. En [console.cloud.google.com](https://console.cloud.google.com), creá un proyecto (por ejemplo
+   "StickLab").
+2. **APIs y servicios** → **Pantalla de consentimiento de OAuth** (o **Google Auth Platform**): tipo
+   **Externo**, nombre "StickLab", tu email de soporte y de contacto. No hace falta agregar permisos: alcanzan
+   los básicos (email y perfil). En **Público**, **Publicar la app** para que pueda entrar cualquiera (con solo
+   esos permisos Google no pide revisión).
+3. **Credenciales** → **Crear credenciales** → **ID de cliente de OAuth** → tipo **Aplicación web**.
+   En **Orígenes autorizados de JavaScript** agregá:
+   - `http://localhost` y `http://localhost:5173` (desarrollo)
+   - la dirección de Vercel, por ejemplo `https://sticklab.vercel.app` (producción)
+
+   No hace falta ningún URI de redireccionamiento.
+4. Copiá el **ID de cliente** (termina en `.apps.googleusercontent.com`; no es secreto) y cargalo en los dos
+   lados:
+   - Desarrollo: `VITE_GOOGLE_CLIENT_ID` en `frontend/.env.local` y `GOOGLE_CLIENT_ID` en `backend/.env`
+     (guías en los `.env.example`). Volvé a correr `npm run dev`.
+   - Producción: `VITE_GOOGLE_CLIENT_ID` en Vercel (y volvé a publicar) y `GOOGLE_CLIENT_ID` en Render.
+
+El backend solo acepta credenciales de Google hechas para ese id de cliente, con el email verificado.
+
 ## Cambios en la base de ahora en adelante
 
 Las tablas las maneja Flyway con los archivos de `backend/src/main/resources/db/migration`. Si cambia una

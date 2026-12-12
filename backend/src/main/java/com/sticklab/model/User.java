@@ -28,9 +28,16 @@ public class User {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
-    /** Hash BCrypt de la contraseña; nunca se guarda la contraseña en texto plano. */
-    @Column(name = "password_hash", nullable = false, length = 100)
+    /**
+     * Hash BCrypt de la contraseña; nunca se guarda la contraseña en texto plano.
+     * Null si la cuenta se creó con Google y todavía no creó una contraseña.
+     */
+    @Column(name = "password_hash", length = 100)
     private String passwordHash;
+
+    /** Id de la cuenta de Google vinculada ("sub" del token de Google), o null. */
+    @Column(name = "google_id", unique = true)
+    private String googleId;
 
     /** Cuándo aceptó los términos y la política de privacidad, y qué versión (null si nunca). */
     @Column(name = "terms_accepted_at")
@@ -67,6 +74,19 @@ public class User {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public String getGoogleId() {
+        return googleId;
+    }
+
+    public boolean hasPassword() {
+        return passwordHash != null;
+    }
+
+    /** Vincula la cuenta de Google: desde ahí puede ingresar con Google. */
+    public void linkGoogle(String googleId) {
+        this.googleId = googleId;
     }
 
     public Instant getCreatedAt() {
