@@ -21,6 +21,7 @@ import {
   scaleToSport,
   setElementText,
   stepTimings,
+  teamColorsConfusable,
   totalDuration,
   updateStep,
   elementSizeFactor,
@@ -387,5 +388,24 @@ describe('tamaño de jugadores y bocha', () => {
     expect(
       parseAnimation({ ...animation, elementSize: 'raro' }).elementSize,
     ).toBe('medium')
+  })
+})
+
+describe('colores de los equipos', () => {
+  it('por defecto granate contra blanco', () => {
+    expect(createAnimation().teams).toEqual({
+      A: { color: 'maroon' },
+      B: { color: 'white' },
+    })
+  })
+
+  it('avisa los pares difíciles de distinguir, en cualquier orden', () => {
+    expect(teamColorsConfusable('green', 'red')).toBe(true)
+    expect(teamColorsConfusable('red', 'green')).toBe(true)
+    expect(teamColorsConfusable('violet', 'blue')).toBe(true)
+    expect(teamColorsConfusable('white', 'yellow')).toBe(true)
+    expect(teamColorsConfusable('blue', 'blue')).toBe(true)
+    expect(teamColorsConfusable('maroon', 'white')).toBe(false)
+    expect(teamColorsConfusable('green', 'blue')).toBe(false)
   })
 })

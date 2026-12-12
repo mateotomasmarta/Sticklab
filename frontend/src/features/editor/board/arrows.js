@@ -1,4 +1,5 @@
 import { TEAM_COLORS } from '../animation'
+import { sunStroke } from './sunPalette'
 
 // Geometría y estilo de las flechas, en píxeles de la pantalla.
 // Una flecha curva es una curva cuadrática que pasa por `via` en su mitad.
@@ -11,13 +12,15 @@ const STYLES = {
   shot: { color: '#F97316', width: 4.5, head: 13 },
 }
 
-export function arrowStyle(arrow, teams) {
+/** `sun`: modo sol (cancha clara): los colores claros pasan a oscuros para que se vean. */
+export function arrowStyle(arrow, teams, sun = false) {
   const style = STYLES[arrow.kind]
   const team = arrow.kind !== 'shot' && arrow.team && teams[arrow.team]
+  const color = team ? TEAM_COLORS[team.color].fill : style.color
   return {
     head: 11,
     ...style,
-    color: team ? TEAM_COLORS[team.color].fill : style.color,
+    color: sun ? sunStroke(color) : color,
   }
 }
 

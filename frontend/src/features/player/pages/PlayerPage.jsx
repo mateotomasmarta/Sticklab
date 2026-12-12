@@ -12,6 +12,9 @@ import { useMediaQuery } from '../../../lib/useMediaQuery'
 import { useWakeLock } from '../../../lib/useWakeLock'
 import { PlayerBoard } from '../components/PlayerBoard'
 import { PresentationView } from '../components/PresentationView'
+import { StepAnnouncer } from '../components/StepAnnouncer'
+import { SunToggle } from '../components/SunToggle'
+import { usePlayerSettings } from '../playerSettings'
 import { StepControls } from '../components/StepControls'
 import { VideoControls } from '../components/VideoControls'
 import { usePlayback } from '../usePlayback'
@@ -190,6 +193,7 @@ function Player({ exercise }) {
     Boolean(step.instruction) &&
     (mode === 'steps' ? !frame.moving : frame.paused)
 
+  const sun = usePlayerSettings((state) => state.sun)
   const backTo = back ?? '/biblioteca'
   // `state.fromLabel` dice a dónde vuelve (por ejemplo "Volver a la sesión"); sin él, al editor.
   const backLabel =
@@ -198,17 +202,25 @@ function Player({ exercise }) {
 
   const board = (
     <div className="relative min-h-0 flex-1 rounded-lg border border-dark-outline-variant bg-dark-surface-container-low">
+      {/* Lectores de pantalla: en paso a paso al quedar quieto; en video, al pausar. */}
+      <StepAnnouncer
+        animation={animation}
+        frame={frame}
+        active={!frame.moving && (mode === 'steps' || !playback.playing)}
+      />
       <div className="absolute inset-2 lg:inset-gutter-md">
         <PlayerBoard
           animation={animation}
           sport={exercise.sport}
           frame={frame}
+          sun={sun}
         />
       </div>
       {showInstruction && (
         <div className="pointer-events-none absolute inset-x-2 bottom-3 flex justify-center lg:bottom-5">
           <Callout
             title={step.name || 'Consigna del paso'}
+            light={sun}
             className="max-w-xl shadow-lg"
           >
             {step.instruction}
@@ -238,14 +250,17 @@ function Player({ exercise }) {
     )
 
   const fullscreenButton = (
-    <IconButton
-      icon="fullscreen"
-      label="Pantalla completa"
-      title="Modo presentación: pantalla completa"
-      size="lg"
-      onClick={startPresentation}
-      className="shrink-0"
-    />
+    <>
+      <SunToggle />
+      <IconButton
+        icon="fullscreen"
+        label="Pantalla completa"
+        title="Modo presentación: pantalla completa"
+        size="lg"
+        onClick={startPresentation}
+        className="shrink-0"
+      />
+    </>
   )
 
   if (presenting)
@@ -377,9 +392,12 @@ function ModeTabs({ mode, onChange }) {
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(item.value)}
-            className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 py-1.5 font-label text-label-md transition-colors duration-state-change md:gap-2 lg:px-5 lg:py-2 ${selected ? 'bg-verde-cesped text-on-verde-cesped' : 'text-dark-on-surface-variant hover:text-dark-on-surface'}`}
+            className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 font-label text-label-md whitespace-nowrap transition-colors duration-state-change min-[400px]:px-4 md:gap-2 lg:px-5 lg:py-2 ${selected ? 'bg-verde-cesped text-on-verde-cesped' : 'text-dark-on-surface-variant hover:text-dark-on-surface'}`}
           >
-            <Icon name={item.icon} className="text-[18px]" />
+            {/* En celulares angostos sin ícono, para que "Paso a paso" entre en una línea. */}
+            <span className="hidden min-[400px]:contents">
+              <Icon name={item.icon} className="text-[18px]" />
+            </span>
             {item.label}
           </button>
         )

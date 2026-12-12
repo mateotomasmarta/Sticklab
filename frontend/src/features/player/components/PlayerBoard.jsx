@@ -3,15 +3,16 @@ import { Group, Layer, Rect, Stage } from 'react-konva'
 import { Court } from '../../editor/board/Court'
 import { courtView, elementRadius } from '../../editor/board/courtView'
 import { FrameContent } from '../../editor/board/FrameContent'
+import { SUN_MARGIN } from '../../editor/board/sunPalette'
 
 const MARGIN_COLOR = '#0A100A'
 
 /**
  * Pizarra del reproductor, solo para mirar: la cancha lo más grande posible en su contenedor
  * (acostada, o parada si el espacio es más alto que ancho) con el cuadro `frame` de frameAt.
- * El contenedor tiene que tener tamaño propio.
+ * El contenedor tiene que tener tamaño propio. `sun`: modo sol (cancha clara, alto contraste).
  */
-export function PlayerBoard({ animation, sport, frame }) {
+export function PlayerBoard({ animation, sport, frame, sun = false }) {
   const containerRef = useRef(null)
   const [size, setSize] = useState(null)
 
@@ -54,7 +55,11 @@ export function PlayerBoard({ animation, sport, frame }) {
       >
         <Stage width={view.width} height={view.height} listening={false}>
           <Layer>
-            <Rect width={view.width} height={view.height} fill={MARGIN_COLOR} />
+            <Rect
+              width={view.width}
+              height={view.height}
+              fill={sun ? SUN_MARGIN : MARGIN_COLOR}
+            />
             <Group
               x={view.x}
               y={view.y}
@@ -62,7 +67,7 @@ export function PlayerBoard({ animation, sport, frame }) {
               scaleX={view.scale}
               scaleY={view.scale}
             >
-              <Court sport={sport} />
+              <Court sport={sport} sun={sun} />
             </Group>
           </Layer>
           <Layer>
@@ -71,6 +76,7 @@ export function PlayerBoard({ animation, sport, frame }) {
               frame={frame}
               view={view}
               size={elementSize}
+              sun={sun}
             />
           </Layer>
         </Stage>

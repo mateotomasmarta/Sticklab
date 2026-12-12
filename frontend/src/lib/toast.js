@@ -26,10 +26,11 @@ function show(message, tone, { action } = {}) {
 }
 
 /**
- * Muestra un aviso: toast.success('Ejercicio duplicado') o toast.error(error.message).
+ * Muestra un aviso: toast.success('Ejercicio duplicado'), toast.error(error.message) o toast.info(…).
  * Opcional, un botón: toast.success('Ejercicio quitado', { action: { label: 'Deshacer', onClick } }).
  */
 export const toast = {
   success: (message, options) => show(message, 'success', options),
   error: (message, options) => show(message, 'error', options),
+  info: (message, options) => show(message, 'info', options),
 }

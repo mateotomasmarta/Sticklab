@@ -373,7 +373,6 @@ function StepCard({ step, index, current }) {
       <button
         type="button"
         aria-current={current ? 'step' : undefined}
-        aria-label={`Paso ${index + 1}${step.name ? `: ${step.name}` : ''}`}
         onClick={() => useEditorStore.getState().setStepIndex(index)}
         className={`flex w-32 touch-manipulation flex-col gap-1 rounded-md p-2 text-left select-none focus-visible:outline-2 focus-visible:outline-dark-primary ${
           current
@@ -393,6 +392,8 @@ function StepCard({ step, index, current }) {
                   : 'text-dark-on-surface-variant'
             }`}
           >
+            {/* El nombre accesible es el texto visible ("Paso 2 · Pausa 1.0x Pase al 2"), así coincide con lo que se ve. */}
+            <span className="sr-only">Paso </span>
             {index + 1}
             {paused && ' · Pausa'}
           </span>

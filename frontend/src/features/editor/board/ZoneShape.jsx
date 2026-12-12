@@ -1,12 +1,21 @@
 import { Ellipse, Group, Rect } from 'react-konva'
 import { ZONE_COLORS } from '../animation'
+import { sunStroke } from './sunPalette'
 
 /**
  * Dibujo de una zona en píxeles: sombreada y con borde punteado (como en Stitch).
  * `rect` es su rectángulo en la pantalla; el resto de las props va al Group (eventos, arrastre).
  */
-export function ZoneShape({ zone, rect, selected = false, ...groupProps }) {
-  const color = ZONE_COLORS[zone.color]?.fill ?? ZONE_COLORS.orange.fill
+export function ZoneShape({
+  zone,
+  rect,
+  selected = false,
+  sun = false,
+  ...groupProps
+}) {
+  const fill = ZONE_COLORS[zone.color]?.fill ?? ZONE_COLORS.orange.fill
+  // Modo sol: una zona clara (blanca, verde claro) pasa a oscura sobre la cancha clara.
+  const color = sun ? sunStroke(fill) : fill
   const common = {
     // Relleno con 16 % de opacidad (alfa 0x29) y el borde del mismo color.
     fill: `${color}29`,

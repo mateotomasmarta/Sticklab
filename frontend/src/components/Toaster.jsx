@@ -4,6 +4,7 @@ import { Icon } from './Icon'
 const tones = {
   success: { icon: 'check_circle', iconClass: 'text-dark-primary' },
   error: { icon: 'error', iconClass: 'text-dark-error' },
+  info: { icon: 'info', iconClass: 'text-dark-tertiary' },
 }
 
 /**
@@ -39,7 +40,7 @@ export function Toaster() {
                 dismiss(t.id)
                 t.action.onClick()
               }}
-              className="min-h-9 shrink-0 rounded-md px-2.5 font-label text-label-md text-dark-primary hover:bg-dark-surface-bright"
+              className="min-h-9 shrink-0 rounded-md px-2.5 font-label text-label-md text-dark-primary hover:bg-dark-surface-bright pointer-coarse:min-h-11"
             >
               {t.action.label}
             </button>
@@ -48,7 +49,7 @@ export function Toaster() {
             type="button"
             onClick={() => dismiss(t.id)}
             aria-label="Cerrar aviso"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-dark-on-surface-variant hover:bg-dark-surface-bright hover:text-dark-on-surface"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-dark-on-surface-variant hover:bg-dark-surface-bright hover:text-dark-on-surface pointer-coarse:h-11 pointer-coarse:w-11"
           >
             <Icon name="close" className="text-[18px]" />
           </button>

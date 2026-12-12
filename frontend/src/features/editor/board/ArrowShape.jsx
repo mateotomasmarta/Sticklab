@@ -18,8 +18,9 @@ export function ArrowShape({
   selected = false,
   opacity = 1,
   onPointerDown,
+  sun = false,
 }) {
-  const style = arrowStyle(arrow, teams)
+  const style = arrowStyle(arrow, teams, sun)
   const path = arrowPath(from, to, via, {
     trimStart,
     trimEnd,

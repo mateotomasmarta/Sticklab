@@ -2,7 +2,10 @@ import { Callout } from '../../../components/Callout'
 import { Icon } from '../../../components/Icon'
 import { PlayButton } from '../../../components/PlayButton'
 import { RoundButton } from '../../../components/RoundButton'
+import { usePlayerSettings } from '../playerSettings'
 import { PlayerBoard } from './PlayerBoard'
+import { StepAnnouncer } from './StepAnnouncer'
+import { SunToggle } from './SunToggle'
 
 /**
  * Modo presentación (Stitch: modo_presentacion): la pizarra ocupando toda la pantalla, para
@@ -24,6 +27,7 @@ export function PresentationView({
   onExit,
   landscape = false,
 }) {
+  const sun = usePlayerSettings((state) => state.sun)
   const step = animation.steps[frame.stepIndex]
   const count = animation.steps.length
   const isLast = frame.stepIndex === count - 1 && !frame.moving
@@ -56,11 +60,22 @@ export function PresentationView({
 
   const board = (
     <main className="relative min-h-0 min-w-0 flex-1">
-      <PlayerBoard animation={animation} sport={sport} frame={frame} />
+      <StepAnnouncer
+        animation={animation}
+        frame={frame}
+        active={!frame.moving}
+      />
+      <PlayerBoard
+        animation={animation}
+        sport={sport}
+        frame={frame}
+        sun={sun}
+      />
       {!frame.moving && step.instruction && (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-2 sm:bottom-6">
           <Callout
             title={step.name || 'Consigna del paso'}
+            light={sun}
             className="max-w-xl shadow-lg"
           >
             {step.instruction}
@@ -105,7 +120,10 @@ export function PresentationView({
         <aside className="flex shrink-0 flex-col items-center justify-between gap-2">
           <div className="flex flex-col items-center gap-2">
             {badge}
-            {exitButton}
+            <div className="flex items-center gap-2">
+              <SunToggle />
+              {exitButton}
+            </div>
           </div>
           <div className="flex flex-col items-center gap-2">{buttons}</div>
         </aside>
@@ -121,7 +139,10 @@ export function PresentationView({
     >
       <header className="z-10 flex items-center justify-between gap-2">
         {badge}
-        {exitButton}
+        <div className="flex items-center gap-2">
+          <SunToggle />
+          {exitButton}
+        </div>
       </header>
       {board}
       <footer className="z-10 flex items-center justify-center gap-4 pb-2 sm:gap-gutter-md">

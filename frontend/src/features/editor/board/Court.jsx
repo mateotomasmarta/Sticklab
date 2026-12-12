@@ -1,5 +1,6 @@
 import { Circle, Group, Line, Rect, Shape } from 'react-konva'
 import { COURTS } from '../animation'
+import { SUN_COURT } from './sunPalette'
 
 // Canchas dibujadas en metros (el grupo que las contiene ya está escalado a la pantalla).
 // Medidas reglamentarias; colores y grosores de línea como en el diseño de Stitch.
@@ -18,9 +19,13 @@ function Spot({ x, y, color, radius = 0.2 }) {
   return <Circle x={x} y={y} radius={radius} fill={color} />
 }
 
-/** Cancha del deporte (`FIELD` o `ROLLER`). */
-export function Court({ sport }) {
-  return sport === 'ROLLER' ? <RollerCourt /> : <FieldCourt />
+/** Cancha del deporte (`FIELD` o `ROLLER`). `sun`: colores claros del modo sol. */
+export function Court({ sport, sun = false }) {
+  return sport === 'ROLLER' ? (
+    <RollerCourt colors={sun ? SUN_COURT.ROLLER : ROLLER_COLORS} />
+  ) : (
+    <FieldCourt colors={sun ? SUN_COURT.FIELD : FIELD_COLORS} />
+  )
 }
 
 /**
@@ -29,9 +34,9 @@ export function Court({ sport }) {
  * marcas del córner corto a 10 m de cada palo
  * y arcos de 3,66 × 1,2 m detrás de la línea de fondo.
  */
-function FieldCourt() {
+function FieldCourt({ colors }) {
   const { length, width } = COURTS.FIELD
-  const { fill, line } = FIELD_COLORS
+  const { fill, line } = colors
   const middle = width / 2
 
   return (
@@ -59,9 +64,9 @@ function FieldCourt() {
       ))}
       <Spot x={length / 2} y={middle} color={line} />
       {/* Cada mitad: la de la derecha es la misma dada vuelta. */}
-      <FieldEnd middle={middle} />
+      <FieldEnd middle={middle} colors={colors} />
       <Group x={length} scaleX={-1}>
-        <FieldEnd middle={middle} />
+        <FieldEnd middle={middle} colors={colors} />
       </Group>
     </Group>
   )
@@ -70,8 +75,8 @@ function FieldCourt() {
 const FIELD_POST = 3.66 / 2
 const FIELD_CIRCLE = 14.63
 
-function FieldEnd({ middle }) {
-  const { line, goal } = FIELD_COLORS
+function FieldEnd({ middle, colors }) {
+  const { line, goal } = colors
 
   return (
     <Group>
@@ -137,9 +142,9 @@ function CircleLine({ middle, radius, ...props }) {
  * línea de gol de 1,70 m a 3 m del fondo, área de 9 × 5,40 m, zona del arquero (semicírculo
  * de palo a palo), punto penal a 5,40 m, tiro libre directo a 7,40 m y círculo central de 3 m.
  */
-function RollerCourt() {
+function RollerCourt({ colors }) {
   const { length, width } = COURTS.ROLLER
-  const { fill, line } = ROLLER_COLORS
+  const { fill, line } = colors
   const middle = width / 2
 
   return (
@@ -168,9 +173,9 @@ function RollerCourt() {
         strokeScaleEnabled={false}
       />
       <Spot x={length / 2} y={middle} color={line} />
-      <RollerEnd middle={middle} />
+      <RollerEnd middle={middle} colors={colors} />
       <Group x={length} scaleX={-1}>
-        <RollerEnd middle={middle} />
+        <RollerEnd middle={middle} colors={colors} />
       </Group>
     </Group>
   )
@@ -179,8 +184,8 @@ function RollerCourt() {
 const ROLLER_GOAL_LINE = 3
 const ROLLER_POST = 1.7 / 2
 
-function RollerEnd({ middle }) {
-  const { line, goal } = ROLLER_COLORS
+function RollerEnd({ middle, colors }) {
+  const { line, goal } = colors
 
   return (
     <Group>

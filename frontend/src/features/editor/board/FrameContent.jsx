@@ -13,7 +13,7 @@ import { ZoneShape } from './ZoneShape'
  * - `frame`: { positions, texts, arrows: [{ arrow, opacity }] } (ver frameAt en playback.js).
  * - `view`: la vista de courtView; `size`: tamaño de los elementos en píxeles.
  */
-export function FrameContent({ animation, frame, view, size }) {
+export function FrameContent({ animation, frame, view, size, sun = false }) {
   const { positions, texts, arrows } = frame
 
   /** Acorta la punta de una flecha que sale o llega a un elemento (como en la pizarra). */
@@ -43,7 +43,12 @@ export function FrameContent({ animation, frame, view, size }) {
   return (
     <Group listening={false}>
       {animation.zones.map((zone) => (
-        <ZoneShape key={zone.id} zone={zone} rect={screenRect(view, zone)} />
+        <ZoneShape
+          key={zone.id}
+          zone={zone}
+          rect={screenRect(view, zone)}
+          sun={sun}
+        />
       ))}
       {animation.elements.map(
         (element) =>
@@ -69,6 +74,7 @@ export function FrameContent({ animation, frame, view, size }) {
           trimStart={trimAt(arrow.from, 3)}
           trimEnd={trimAt(arrow.to, 2)}
           opacity={opacity}
+          sun={sun}
         />
       ))}
       {animation.elements.map((element) => {
@@ -87,6 +93,7 @@ export function FrameContent({ animation, frame, view, size }) {
               teams={animation.teams}
               text={texts[element.id]}
               size={size}
+              sun={sun}
             />
           </Group>
         )

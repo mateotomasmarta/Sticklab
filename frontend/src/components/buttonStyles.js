@@ -16,9 +16,18 @@ export const textButtonSizes = {
   },
 }
 
-/** Tamaños de los botones cuadrados de solo ícono: 36, 40 y 44px. */
+/**
+ * Tamaños de los botones cuadrados de solo ícono: 36, 40 y 44px. Con pantalla táctil (`pointer-coarse`)
+ * los de 36 y 40 pasan a 44px, para tocarlos bien con el dedo en la cancha; con mouse quedan como en Stitch.
+ */
 export const squareIconSizes = {
-  sm: { box: 'h-9 w-9 rounded-md', icon: 'text-[18px]' },
-  md: { box: 'h-10 w-10 rounded-md', icon: 'text-[18px]' },
+  sm: {
+    box: 'h-9 w-9 rounded-md pointer-coarse:h-11 pointer-coarse:w-11',
+    icon: 'text-[18px]',
+  },
+  md: {
+    box: 'h-10 w-10 rounded-md pointer-coarse:h-11 pointer-coarse:w-11',
+    icon: 'text-[18px]',
+  },
   lg: { box: 'h-11 w-11 rounded-md', icon: 'text-[20px]' },
 }

@@ -614,7 +614,7 @@ function ExerciseEditor({ exercise }) {
               type="button"
               aria-expanded={toolsOpen}
               onClick={() => setToolsOpen((open) => !open)}
-              className="flex min-h-9 items-center gap-1 rounded-md px-2 font-label text-label-md text-dark-on-surface-variant hover:bg-dark-surface-container-high"
+              className="flex min-h-9 items-center gap-1 rounded-md px-2 font-label text-label-md text-dark-on-surface-variant hover:bg-dark-surface-container-high pointer-coarse:min-h-11"
             >
               <Icon
                 name={toolsOpen ? 'expand_more' : 'expand_less'}

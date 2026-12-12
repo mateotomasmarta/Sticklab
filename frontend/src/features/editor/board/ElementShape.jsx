@@ -1,11 +1,12 @@
 import { Circle, Group, Line, Rect, RegularPolygon, Text } from 'react-konva'
 import { TEAM_COLORS } from '../animation'
 import { measureText } from './measureText'
+import { SUN_INK } from './sunPalette'
 
 // Dibujo de cada elemento, en píxeles y centrado en (0, 0). El tamaño no depende de la escala
 // de la cancha: `size` es el radio de un jugador (como un ícono, cómodo para el dedo).
 
-const LIGHT = '#DEE4DB'
+const LIGHT_STROKE = '#DEE4DB'
 const ORANGE = '#F97316'
 const DARK = '#0F1510'
 const MONO = 'Spline Sans Mono'
@@ -13,8 +14,12 @@ const SANS = 'Instrument Sans'
 
 const TEXT_FONT = { size: 15, weight: 600, family: SANS }
 
-/** Figura de un elemento. `text` es su texto en el paso actual (solo los textos). */
-export function ElementShape({ element, teams, text, size }) {
+/**
+ * Figura de un elemento. `text` es su texto en el paso actual (solo los textos).
+ * `sun`: modo sol (cancha clara): los bordes y trazos claros pasan a oscuros.
+ */
+export function ElementShape({ element, teams, text, size, sun = false }) {
+  const LIGHT = sun ? SUN_INK : LIGHT_STROKE
   switch (element.type) {
     case 'player':
     case 'goalkeeper': {
@@ -90,7 +95,7 @@ export function ElementShape({ element, teams, text, size }) {
             offsetX={size * 1.2}
             offsetY={size * 0.19}
             cornerRadius={size * 0.19}
-            fill={LIGHT}
+            fill={LIGHT_STROKE}
             stroke={DARK}
             strokeWidth={1}
           />
@@ -102,7 +107,7 @@ export function ElementShape({ element, teams, text, size }) {
               height={size * 0.9}
               offsetX={size * 0.11}
               offsetY={size * 0.45}
-              fill={LIGHT}
+              fill={LIGHT_STROKE}
               stroke={DARK}
               strokeWidth={1}
             />

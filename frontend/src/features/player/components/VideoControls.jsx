@@ -46,7 +46,11 @@ export function VideoControls({ playback, timings, duration, stepIndex }) {
               key={timing.stepId}
               type="button"
               onClick={() => playback.seek(timing.arrive)}
-              aria-label={`Ir al paso ${index + 1}`}
+              aria-label={
+                showLabels
+                  ? `P${index + 1}: ir al paso ${index + 1}`
+                  : `Ir al paso ${index + 1}`
+              }
               title={`Paso ${index + 1}`}
               style={{ left: `${percent(timing.arrive)}%` }}
               className={`absolute top-0 flex h-6 min-w-6 -translate-x-1/2 items-center justify-center rounded-sm px-0.5 font-mono text-mono-sm transition-colors duration-state-change hover:text-dark-on-surface focus-visible:outline-2 focus-visible:outline-dark-primary ${index === stepIndex ? 'text-naranja-accion' : 'text-dark-on-surface-variant'}`}

@@ -148,6 +148,7 @@ export const MAX_INSTRUCTION_LENGTH = 500
  * Sin naranja: está reservado para la bocha, los conos y el tiro.
  */
 export const TEAM_COLORS = {
+  maroon: { label: 'Granate', fill: '#7A1F2B', text: '#FFFFFF' },
   green: { label: 'Verde', fill: '#1F9D55', text: '#FFFFFF' },
   blue: { label: 'Azul', fill: '#2563EB', text: '#FFFFFF' },
   red: { label: 'Rojo', fill: '#DC2626', text: '#FFFFFF' },
@@ -158,7 +159,31 @@ export const TEAM_COLORS = {
 
 export const TEAMS = ['A', 'B']
 
-const DEFAULT_TEAMS = { A: { color: 'green' }, B: { color: 'blue' } }
+/**
+ * Por defecto granate contra blanco: muy distinta luminosidad, así se distinguen también con
+ * daltonismo, en blanco y negro y al sol.
+ */
+const DEFAULT_TEAMS = { A: { color: 'maroon' }, B: { color: 'white' } }
+
+/**
+ * Pares de colores de equipo que se confunden con daltonismo (rojo-verde, el más común) o por
+ * parecerse en luminosidad (azul-violeta, amarillo-blanco).
+ */
+const CONFUSABLE_COLORS = [
+  ['green', 'red'],
+  ['blue', 'violet'],
+  ['yellow', 'white'],
+]
+
+/** Si los colores de los dos equipos son iguales o difíciles de distinguir. */
+export function teamColorsConfusable(a, b) {
+  return (
+    a === b ||
+    CONFUSABLE_COLORS.some(
+      ([x, y]) => (a === x && b === y) || (a === y && b === x),
+    )
+  )
+}
 
 /** Tipos de elemento. `team`: si pertenece a un equipo; `number`: si lleva número. */
 export const ELEMENT_TYPES = {

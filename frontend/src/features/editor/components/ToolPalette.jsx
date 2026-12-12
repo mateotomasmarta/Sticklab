@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Icon } from '../../../components/Icon'
 import { Menu, MenuItem } from '../../../components/Menu'
-import { TEAM_COLORS, TEAMS } from '../animation'
+import { toast } from '../../../lib/toast'
+import { TEAM_COLORS, TEAMS, teamColorsConfusable } from '../animation'
 import { useEditorStore } from '../editorStore'
 import { ARROW_TOOLS, TOOLS } from '../tools'
 
@@ -308,6 +309,19 @@ function ArrowIcon({ kind, className = 'w-12' }) {
   )
 }
 
+/** Cambia el color de un equipo y avisa si queda difícil de distinguir del otro. */
+function chooseTeamColor(team, color) {
+  const store = useEditorStore.getState()
+  store.setTeamColor(team, color)
+  const other = store.animation.teams[team === 'A' ? 'B' : 'A'].color
+  if (teamColorsConfusable(color, other))
+    toast.info(
+      color === other
+        ? 'Los dos equipos quedaron del mismo color.'
+        : `${TEAM_COLORS[color].label} y ${TEAM_COLORS[other].label.toLowerCase()} se confunden con daltonismo o al sol. Probá con colores más distintos, como granate y blanco.`,
+    )
+}
+
 /** Circulito con el color de un equipo que abre la paleta. */
 function TeamColorPicker({
   team,
@@ -323,7 +337,7 @@ function TeamColorPicker({
           type="button"
           onClick={toggle}
           aria-label={`Color del Equipo ${team}: ${TEAM_COLORS[color].label}`}
-          className={`flex items-center gap-1.5 rounded-full border border-dark-outline-variant px-2 font-label text-label-sm text-dark-on-surface hover:bg-dark-surface-container-high ${small ? 'min-h-7' : 'min-h-9'}`}
+          className={`flex items-center gap-1.5 rounded-full border border-dark-outline-variant px-2 font-label text-label-sm text-dark-on-surface hover:bg-dark-surface-container-high ${small ? 'min-h-7' : 'min-h-9 pointer-coarse:min-h-11'}`}
           {...triggerProps}
         >
           <span
@@ -335,10 +349,7 @@ function TeamColorPicker({
       )}
     >
       {Object.entries(TEAM_COLORS).map(([key, option]) => (
-        <MenuItem
-          key={key}
-          onClick={() => useEditorStore.getState().setTeamColor(team, key)}
-        >
+        <MenuItem key={key} onClick={() => chooseTeamColor(team, key)}>
           <span className="flex items-center gap-2">
             <span
               className="h-4 w-4 rounded-full border border-dark-on-surface"

@@ -1,8 +1,8 @@
 import { Icon } from './Icon'
 
 const sizes = {
-  sm: 'min-h-9 gap-1 px-3 py-1 text-label-sm',
-  md: 'min-h-9 gap-1.5 px-3.5 py-1.5 text-label-md',
+  sm: 'min-h-9 gap-1 px-3 py-1 text-label-sm pointer-coarse:min-h-11',
+  md: 'min-h-9 gap-1.5 px-3.5 py-1.5 text-label-md pointer-coarse:min-h-11',
   lg: 'min-h-10 gap-2 px-5 py-2 text-label-md',
 }
 

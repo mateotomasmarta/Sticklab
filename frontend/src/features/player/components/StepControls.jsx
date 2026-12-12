@@ -114,13 +114,17 @@ export function StepControls({
                 type="button"
                 onClick={() => onGo(index)}
                 aria-current={current ? 'step' : undefined}
-                aria-label={`Paso ${index + 1}: ${name}`}
                 className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-md p-1.5 text-left transition-colors duration-state-change ${wide('sm:w-16 sm:items-stretch sm:justify-between lg:h-14 lg:w-20')} ${current ? 'border-2 border-verde-cesped bg-dark-surface-container-high' : 'border border-dark-outline-variant bg-dark-surface-container-low hover:border-dark-outline'}`}
               >
                 <span
                   className={`font-mono text-mono-md ${wide('sm:text-mono-sm')} ${current ? 'text-dark-primary' : 'text-dark-on-surface-variant'}`}
                 >
+                  <span className="sr-only">Paso </span>
                   {index + 1}
+                  {/* En celular el nombre no se ve: lo leen igual los lectores de pantalla. */}
+                  <span className={`sr-only ${wide('sm:hidden')}`}>
+                    : {name}
+                  </span>
                 </span>
                 <span
                   className={`hidden truncate font-label text-label-sm ${wide('sm:block')} ${current ? 'text-dark-on-surface' : 'text-dark-on-surface-variant'}`}

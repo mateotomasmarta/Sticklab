@@ -469,7 +469,7 @@ function ZoneBar({ zone }) {
             aria-label={option.label}
             title={option.label}
             onClick={() => store().updateZone(zone.id, { color: key })}
-            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-dark-surface-container-high focus-visible:outline-2 focus-visible:outline-dark-primary"
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-dark-surface-container-high focus-visible:outline-2 focus-visible:outline-dark-primary pointer-coarse:h-11 pointer-coarse:w-11"
           >
             <span
               className={`h-5 w-5 rounded-full border-2 ${
