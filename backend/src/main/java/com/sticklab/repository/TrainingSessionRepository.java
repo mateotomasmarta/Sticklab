@@ -22,6 +22,9 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
             """)
     List<TrainingSession> findAllByOwnerWithExercises(UUID ownerId);
 
+    /** Si el usuario ya tiene una sesión con ese título (para el nombre de una copia). */
+    boolean existsByOwnerIdAndTitle(UUID ownerId, String title);
+
     /** Busca una sesión solo si pertenece al usuario indicado. */
     Optional<TrainingSession> findByIdAndOwnerId(UUID id, UUID ownerId);
 

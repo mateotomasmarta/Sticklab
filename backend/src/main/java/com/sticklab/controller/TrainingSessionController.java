@@ -13,12 +13,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.sticklab.dto.TrainingSessionRequest;
 import com.sticklab.dto.TrainingSessionResponse;
 import com.sticklab.dto.TrainingSessionSummaryResponse;
+import com.sticklab.model.Category;
+import com.sticklab.model.Sport;
 import com.sticklab.service.TrainingSessionService;
 
 import jakarta.validation.Valid;
@@ -34,9 +37,13 @@ public class TrainingSessionController {
         this.sessionService = sessionService;
     }
 
+    /** Listado, con búsqueda opcional en el título ({@code q}) y filtros por deporte y categoría. */
     @GetMapping
-    public List<TrainingSessionSummaryResponse> list(@AuthenticationPrincipal Jwt jwt) {
-        return sessionService.list(userId(jwt));
+    public List<TrainingSessionSummaryResponse> list(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Sport sport,
+            @RequestParam(required = false) Category category) {
+        return sessionService.list(userId(jwt), q, sport, category);
     }
 
     @GetMapping("/{id}")
@@ -56,6 +63,13 @@ public class TrainingSessionController {
     public TrainingSessionResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @Valid @RequestBody TrainingSessionRequest request) {
         return sessionService.update(userId(jwt), id, request);
+    }
+
+    /** Copia la sesión ("Título (copia)") con sus ejercicios, notas y textos. */
+    @PostMapping("/{id}/duplicate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TrainingSessionResponse duplicate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return sessionService.duplicate(userId(jwt), id);
     }
 
     @DeleteMapping("/{id}")

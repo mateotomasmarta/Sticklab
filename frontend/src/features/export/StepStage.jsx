@@ -8,7 +8,8 @@ const MARGIN_COLOR = '#0A100A'
 
 /**
  * Dibujo de un paso para la hoja (PDF o imagen): la cancha acostada con el paso quieto al llegar (`frame`), sus
- * flechas y, punteado, el recorrido desde el paso anterior con el fantasma donde estaba cada uno.
+ * flechas y, punteado, el recorrido desde el paso anterior con el fantasma donde estaba cada uno
+ * (`trails` 'all': el recorrido de todos los pasos, para el dibujo de un ejercicio en la sesión).
  */
 export function StepStage({
   animation,
@@ -18,6 +19,7 @@ export function StepStage({
   width,
   height,
   elementSize,
+  trails = 'step',
   stageRef,
 }) {
   const view = courtView(sport, width, height, animation.framing)
@@ -55,7 +57,7 @@ export function StepStage({
         <Trails
           animation={animation}
           stepIndex={stepIndex}
-          mode="step"
+          mode={trails}
           view={view}
           size={size}
         />

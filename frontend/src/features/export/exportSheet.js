@@ -9,12 +9,12 @@ import { StepStage } from './StepStage'
 
 // La hoja se arma en "píxeles de hoja": una A4 a 150 ppp mide 1240 × 1754. Para el PDF se dibuja 1,5 veces más
 // grande (225 ppp, nítido al imprimir); la imagen PNG va a 1x.
-const PAGE_WIDTH = 1240
-const PAGE_HEIGHT = 1754
-const PDF_SCALE = 1.5
+export const PAGE_WIDTH = 1240
+export const PAGE_HEIGHT = 1754
+export const PDF_SCALE = 1.5
 const PNG_SCALE = 1
-const MARGIN = 72
-const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2
+export const MARGIN = 72
+export const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2
 const COLUMN_GAP = 40
 const ROW_GAP = 44
 const COLUMN_WIDTH = (CONTENT_WIDTH - COLUMN_GAP) / 2
@@ -24,7 +24,7 @@ const DRAWING_PIXEL_RATIO = 2
 const ELEMENT_SIZE = 16
 const FOOTER_HEIGHT = 56
 
-const COLORS = {
+export const COLORS = {
   text: '#0f1510',
   muted: '#4a564b',
   line: '#d5dbd4',
@@ -33,7 +33,7 @@ const COLORS = {
   white: '#ffffff',
 }
 
-const FONTS = {
+export const FONTS = {
   brand: '400 24px "Alata"',
   title: '400 46px "Alata"',
   meta: '500 22px "Instrument Sans"',
@@ -110,23 +110,45 @@ export function sheetFileName(title, format) {
 async function renderStepDrawings(exercise, onProgress) {
   const animation = parseAnimation(exercise.animation, exercise.sport)
   const timings = stepTimings(animation)
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  let stage = null
+  const drawer = createDrawer()
   const drawings = []
 
   try {
     for (let index = 0; index < animation.steps.length; index++) {
+      drawings.push({
+        step: animation.steps[index],
+        index,
+        canvas: await drawer.draw({
+          animation,
+          sport: exercise.sport,
+          stepIndex: index,
+          frame: frameAt(animation, timings[index].arrive, timings),
+          width: COLUMN_WIDTH,
+          height: DRAWING_HEIGHT,
+        }),
+      })
+      onProgress((index + 1) / animation.steps.length)
+    }
+  } finally {
+    drawer.close()
+  }
+  return drawings
+}
+
+/**
+ * Pizarra aparte, fuera de la pantalla, para dibujar pasos (`StepStage`) y pasarlos a canvas.
+ * `draw(props)` devuelve el canvas (al doble de resolución); `close()` al terminar.
+ */
+export function createDrawer() {
+  const root = createRoot(document.createElement('div'))
+  return {
+    async draw(props) {
+      let stage = null
       flushSync(() =>
         root.render(
           createElement(StepStage, {
-            animation,
-            sport: exercise.sport,
-            stepIndex: index,
-            frame: frameAt(animation, timings[index].arrive, timings),
-            width: COLUMN_WIDTH,
-            height: DRAWING_HEIGHT,
             elementSize: ELEMENT_SIZE,
+            ...props,
             stageRef: (node) => {
               stage = node
             },
@@ -142,18 +164,14 @@ async function renderStepDrawings(exercise, onProgress) {
         await nextFrame()
       if (!stage) throw new Error('No se pudo preparar la pizarra.')
       stage.draw()
-      drawings.push({
-        step: animation.steps[index],
-        index,
-        canvas: stage.toCanvas({ pixelRatio: DRAWING_PIXEL_RATIO }),
-      })
-      onProgress((index + 1) / animation.steps.length)
+      const canvas = stage.toCanvas({ pixelRatio: DRAWING_PIXEL_RATIO })
       await nextFrame()
-    }
-  } finally {
-    root.unmount()
+      return canvas
+    },
+    close() {
+      root.unmount()
+    },
   }
-  return drawings
 }
 
 /**
@@ -296,7 +314,7 @@ function rowBlock(measure, drawings) {
 }
 
 /** Reparte los bloques en hojas A4 (la ficha va solo en la primera). */
-function paginate(blocks) {
+export function paginate(blocks) {
   const bottom = PAGE_HEIGHT - MARGIN - FOOTER_HEIGHT
   const pages = [[]]
   let y = MARGIN
@@ -323,7 +341,7 @@ function stack(blocks, start) {
 }
 
 /** Dibuja una hoja blanca con sus bloques y el pie ("StickLab" y, en el PDF, "Página 1 de 2"). */
-function drawPage(items, height, scale, numbering) {
+export function drawPage(items, height, scale, numbering) {
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(PAGE_WIDTH * scale)
   canvas.height = Math.round(height * scale)
@@ -352,14 +370,14 @@ function drawPage(items, height, scale, numbering) {
   return canvas
 }
 
-function text(ctx, value, x, y, font, color) {
+export function text(ctx, value, x, y, font, color) {
   ctx.font = font
   ctx.fillStyle = color
   ctx.fillText(value, x, y)
 }
 
 /** Corta un texto en renglones que entran en `width` (respeta los saltos de línea). Con `maxLines`, agrega "…". */
-function wrap(ctx, value, font, width, maxLines = Infinity) {
+export function wrap(ctx, value, font, width, maxLines = Infinity) {
   ctx.font = font
   const lines = []
   for (const paragraph of value.split('\n')) {
@@ -385,12 +403,12 @@ function wrap(ctx, value, font, width, maxLines = Infinity) {
   return lines
 }
 
-function roundedRect(ctx, x, y, width, height, radius) {
+export function roundedRect(ctx, x, y, width, height, radius) {
   ctx.beginPath()
   ctx.roundRect(x, y, width, height, radius)
 }
 
-function loadImage(src) {
+export function loadImage(src) {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
@@ -399,10 +417,10 @@ function loadImage(src) {
   })
 }
 
-function throwIfAborted(signal) {
+export function throwIfAborted(signal) {
   if (signal?.aborted) throw new DOMException('Cancelado', 'AbortError')
 }
 
-function nextFrame() {
+export function nextFrame() {
   return new Promise((resolve) => requestAnimationFrame(resolve))
 }

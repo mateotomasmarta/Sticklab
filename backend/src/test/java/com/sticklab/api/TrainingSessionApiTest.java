@@ -99,4 +99,95 @@ class TrainingSessionApiTest extends ApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.title").value("Ingresá un título."));
     }
+
+    @Test
+    void textBlocksAndNotesKeepOrder() throws Exception {
+        String token = registerUser();
+        String rondo = createExercise(token, "Rondo", "ROLLER", 10);
+
+        String id = createSession(token, """
+                {"title": "Viernes", "items": [
+                  {"text": "  Entrada en calor: trote y movilidad  "},
+                  {"exerciseId": "%s", "note": "Con dos toques"},
+                  {"text": "Charla final"},
+                  {"exerciseId": "%s", "note": "   "}
+                ]}
+                """.formatted(rondo, rondo));
+
+        mvc.perform(as(token, get("/api/training-sessions/" + id)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(4)))
+                .andExpect(jsonPath("$.items[0].type").value("TEXT"))
+                .andExpect(jsonPath("$.items[0].text").value("Entrada en calor: trote y movilidad"))
+                .andExpect(jsonPath("$.items[1].type").value("EXERCISE"))
+                .andExpect(jsonPath("$.items[1].exercise.title").value("Rondo"))
+                .andExpect(jsonPath("$.items[1].note").value("Con dos toques"))
+                .andExpect(jsonPath("$.items[3].note").doesNotExist())
+                .andExpect(jsonPath("$.exercises", hasSize(2)))
+                .andExpect(jsonPath("$.totalMinutes").value(20));
+
+        mvc.perform(as(token, get("/api/training-sessions")))
+                .andExpect(jsonPath("$[0].exerciseCount").value(2));
+    }
+
+    @Test
+    void itemMustBeExerciseOrText() throws Exception {
+        String token = registerUser();
+        String rondo = createExercise(token, "Rondo", "ROLLER", null);
+        for (String item : new String[] {
+                "{\"exerciseId\": \"%s\", \"text\": \"Las dos cosas\"}".formatted(rondo),
+                "{\"note\": \"Sin ejercicio\"}",
+                "{\"text\": \"Texto\", \"note\": \"Con nota\"}" }) {
+            mvc.perform(as(token, post("/api/training-sessions"), """
+                    {"title": "Mal", "items": [%s]}
+                    """.formatted(item)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.items")
+                            .value("Cada elemento de la sesión tiene que ser un ejercicio o un texto."));
+        }
+    }
+
+    @Test
+    void searchAndFilters() throws Exception {
+        String token = registerUser();
+        createSession(token, """
+                {"title": "Martes técnico", "sport": "ROLLER", "category": "U16"}
+                """);
+        createSession(token, """
+                {"title": "Jueves táctico", "sport": "FIELD", "category": "U16"}
+                """);
+        createSession(token, """
+                {"title": "Sábado", "sport": "ROLLER", "category": "FIRST_TEAM"}
+                """);
+
+        mvc.perform(as(token, get("/api/training-sessions").param("q", "TECNICO")))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Martes técnico"));
+        mvc.perform(as(token, get("/api/training-sessions").param("sport", "ROLLER")))
+                .andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(as(token, get("/api/training-sessions").param("sport", "ROLLER").param("category", "U16")))
+                .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void duplicateCopiesEverything() throws Exception {
+        String token = registerUser();
+        String rondo = createExercise(token, "Rondo", "ROLLER", 10);
+        String id = createSession(token, """
+                {"title": "Martes", "date": "2026-12-15", "sport": "ROLLER", "items": [
+                  {"text": "Entrada en calor"},
+                  {"exerciseId": "%s", "note": "Con dos toques"}
+                ]}
+                """.formatted(rondo));
+
+        mvc.perform(as(token, post("/api/training-sessions/" + id + "/duplicate")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.not(id)))
+                .andExpect(jsonPath("$.title").value("Martes (copia)"))
+                .andExpect(jsonPath("$.date").value("2026-12-15"))
+                .andExpect(jsonPath("$.items[0].text").value("Entrada en calor"))
+                .andExpect(jsonPath("$.items[1].note").value("Con dos toques"));
+        mvc.perform(as(token, post("/api/training-sessions/" + id + "/duplicate")))
+                .andExpect(jsonPath("$.title").value("Martes (copia 2)"));
+    }
 }

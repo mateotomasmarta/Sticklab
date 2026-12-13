@@ -1,32 +1,45 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AccentButton } from '../../../components/AccentButton'
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { EmptyState } from '../../../components/EmptyState'
+import { controlClasses } from '../../../components/fieldStyles'
 import { GhostIconButton } from '../../../components/GhostIconButton'
 import { LogoMark } from '../../../components/Logo'
-import { Menu, MenuItem } from '../../../components/Menu'
+import { Menu, MenuDivider, MenuItem } from '../../../components/Menu'
+import { SearchField } from '../../../components/SearchField'
 import { SecondaryButton } from '../../../components/SecondaryButton'
+import { SelectOptions } from '../../../components/SelectField'
 import { Tag } from '../../../components/Tag'
 import { toast } from '../../../lib/toast'
 import { useMediaQuery } from '../../../lib/useMediaQuery'
+import { CATEGORIES, SPORTS, toOptions } from '../../exercises/labels'
 import {
+  exerciseItem,
   sessionDetailKey,
+  textItem,
   useCreateSession,
   useDeleteSession,
+  useDuplicateSession,
   useSession,
   useSessions,
   useUpdateSession,
 } from '../api'
 import { ExercisePicker } from '../components/ExercisePicker'
-import { SessionExerciseList } from '../components/SessionExerciseList'
 import { SessionFormDialog } from '../components/SessionFormDialog'
+import { SessionItemList } from '../components/SessionItemList'
 import { SessionList } from '../components/SessionList'
+import { SessionPdfDialog } from '../components/SessionPdfDialog'
+import { SessionTextDialog } from '../components/SessionTextDialog'
 import { sessionDetails } from '../format'
 
-// Igual que el backend (TrainingSessionRequest).
-const MAX_EXERCISES = 50
+// Igual que el backend (TrainingSessionRequest y TrainingSessionItem).
+const MAX_ITEMS = 60
+const TEXT_MAX_LENGTH = 1000
+const NOTE_MAX_LENGTH = 300
+// Los filtros viven en la URL: /sesiones?q=martes&deporte=ROLLER&categoria=U16 (y la elegida en ?sesion=).
+const SEARCH_DELAY_MS = 300
 
 /**
  * Sesiones de entrenamiento (Stitch: sesiones_de_entrenamiento y sesiones_de_entrenamiento_celular).
@@ -39,7 +52,45 @@ export function SessionsPage() {
   const navigate = useNavigate()
   const compact = !useMediaQuery('(min-width: 1024px)')
 
-  const sessions = useSessions()
+  const filters = {
+    q: searchParams.get('q') ?? '',
+    sport: searchParams.get('deporte') ?? '',
+    category: searchParams.get('categoria') ?? '',
+  }
+  const hasFilters = Object.values(filters).some(Boolean)
+
+  // El texto se escribe al instante en el campo y llega a la URL (y a la API) 300 ms después.
+  const [searchText, setSearchText] = useState(filters.q)
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        setSearchParams((params) => withParam(params, 'q', searchText.trim()), {
+          replace: true,
+        }),
+      SEARCH_DELAY_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [searchText, setSearchParams])
+
+  function setFilter(name, value) {
+    setSearchParams((params) => withParam(params, name, value), {
+      replace: true,
+    })
+  }
+
+  function clearFilters() {
+    setSearchText('')
+    setSearchParams(
+      (params) =>
+        ['q', 'deporte', 'categoria'].reduce(
+          (next, name) => withParam(next, name, ''),
+          params,
+        ),
+      { replace: true },
+    )
+  }
+
+  const sessions = useSessions(filters)
   const list = sessions.data ?? []
   const requestedId = searchParams.get('sesion')
   const selectedId = list.some((session) => session.id === requestedId)
@@ -50,12 +101,19 @@ export function SessionsPage() {
   const [creating, setCreating] = useState(false)
 
   function select(id) {
-    setSearchParams(id ? { sesion: id } : {}, { replace: true })
+    setSearchParams(
+      (params) => {
+        const next = withParam(params, 'sesion', id)
+        next.delete('agregar')
+        return next
+      },
+      { replace: true },
+    )
   }
 
   function handleCreate(fields) {
     create.mutate(
-      { ...fields, exerciseIds: [] },
+      { ...fields, items: [] },
       {
         onSuccess: (session) => {
           setCreating(false)
@@ -72,7 +130,11 @@ export function SessionsPage() {
 
   function openPicker() {
     setSearchParams(
-      { ...(selectedId && { sesion: selectedId }), agregar: '1' },
+      (params) => {
+        const next = withParam(params, 'sesion', selectedId)
+        next.set('agregar', '1')
+        return next
+      },
       { state: { pickerPushed: true } },
     )
   }
@@ -134,7 +196,7 @@ export function SessionsPage() {
               Reintentar
             </SecondaryButton>
           </EmptyState>
-        ) : list.length === 0 ? (
+        ) : list.length === 0 && !hasFilters ? (
           <EmptyState
             icon="calendar_today"
             title="Todavía no tenés sesiones"
@@ -145,21 +207,44 @@ export function SessionsPage() {
             </AccentButton>
           </EmptyState>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-5 sm:gap-gutter-lg xl:grid-cols-12">
-            <SessionList
-              sessions={list}
-              selectedId={selectedId}
-              onSelect={select}
+          <div className="flex flex-col gap-4 sm:gap-gutter-lg">
+            <SessionFilters
+              searchText={searchText}
+              filters={filters}
+              onSearch={setSearchText}
+              onFilter={setFilter}
             />
-            <SessionDetail
-              key={selectedId}
-              id={selectedId}
-              compact={compact}
-              pickerOpen={pickerOpen}
-              onOpenPicker={openPicker}
-              onClosePicker={closePicker}
-              onDeleted={() => select(null)}
-            />
+            {list.length === 0 ? (
+              <EmptyState
+                icon="search_off"
+                title="No encontramos sesiones"
+                message="Probá con otro nombre o sacá algún filtro."
+              >
+                <SecondaryButton icon="filter_alt_off" onClick={clearFilters}>
+                  Limpiar filtros
+                </SecondaryButton>
+              </EmptyState>
+            ) : (
+              <div
+                className={`grid grid-cols-1 items-start gap-5 transition-opacity duration-state-change sm:gap-gutter-lg xl:grid-cols-12 ${sessions.isPlaceholderData ? 'opacity-60' : ''}`}
+              >
+                <SessionList
+                  sessions={list}
+                  selectedId={selectedId}
+                  onSelect={select}
+                />
+                <SessionDetail
+                  key={selectedId}
+                  id={selectedId}
+                  compact={compact}
+                  pickerOpen={pickerOpen}
+                  onOpenPicker={openPicker}
+                  onClosePicker={closePicker}
+                  onDeleted={() => select(null)}
+                  onDuplicated={select}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -186,13 +271,18 @@ function SessionDetail({
   onOpenPicker,
   onClosePicker,
   onDeleted,
+  onDuplicated,
 }) {
   const queryClient = useQueryClient()
   const sessionQuery = useSession(id)
   const update = useUpdateSession()
   const remove = useDeleteSession()
+  const duplicate = useDuplicateSession()
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  // Texto que se está escribiendo: { kind: 'new' | 'text' | 'note', index }.
+  const [writing, setWriting] = useState(null)
 
   const session = sessionQuery.data
 
@@ -226,38 +316,73 @@ function SessionDetail({
   }
 
   function handleRemove(index) {
-    const removed = session.exercises[index]
-    save({ ...session, exercises: session.exercises.toSpliced(index, 1) })
-    toast.success(`Se quitó "${removed.title}".`, {
-      action: {
-        label: 'Deshacer',
-        onClick: () => {
-          const latest = current()
-          const at = Math.min(index, latest.exercises.length)
-          save({
-            ...latest,
-            exercises: latest.exercises.toSpliced(at, 0, removed),
-          })
+    const removed = session.items[index]
+    save({ ...session, items: session.items.toSpliced(index, 1) })
+    toast.success(
+      removed.type === 'TEXT'
+        ? 'Se quitó el texto.'
+        : `Se quitó "${removed.exercise.title}".`,
+      {
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            const latest = current()
+            const at = Math.min(index, latest.items.length)
+            save({ ...latest, items: latest.items.toSpliced(at, 0, removed) })
+          },
         },
       },
-    })
+    )
+  }
+
+  /** Si entran `count` ítems más (ejercicios y textos); si no, avisa. */
+  function fits(latest, count) {
+    if (latest.items.length + count <= MAX_ITEMS) return true
+    toast.error(
+      `Una sesión puede tener hasta ${MAX_ITEMS} ejercicios y textos en total.`,
+    )
+    return false
   }
 
   function handleAdd(chosen) {
     const latest = current()
-    if (latest.exercises.length + chosen.length > MAX_EXERCISES) {
-      toast.error(
-        `Una sesión puede tener hasta ${MAX_EXERCISES} ejercicios. Elegí menos.`,
-      )
-      return
-    }
-    save({ ...latest, exercises: [...latest.exercises, ...chosen] })
+    if (!fits(latest, chosen.length)) return
+    save({ ...latest, items: [...latest.items, ...chosen.map(exerciseItem)] })
     onClosePicker()
     toast.success(
       chosen.length === 1
         ? `Se agregó "${chosen[0].title}".`
         : `Se agregaron ${chosen.length} ejercicios.`,
     )
+  }
+
+  function startNewText() {
+    if (fits(current(), 1)) setWriting({ kind: 'new' })
+  }
+
+  function handleWritten(text) {
+    const latest = current()
+    const { kind, index } = writing
+    setWriting(null)
+    if (kind === 'new') {
+      save({ ...latest, items: [...latest.items, textItem(text)] })
+      return
+    }
+    const item = latest.items[index]
+    if (!item) return
+    const changed =
+      kind === 'note' ? { ...item, note: text || null } : { ...item, text }
+    save({ ...latest, items: latest.items.with(index, changed) })
+  }
+
+  function handleDuplicate() {
+    duplicate.mutate(id, {
+      onSuccess: (copy) => {
+        toast.success(`Se creó "${copy.title}".`)
+        onDuplicated(copy.id)
+      },
+      onError: (error) => toast.error(error.message),
+    })
   }
 
   function handleEdit(fields) {
@@ -280,9 +405,16 @@ function SessionDetail({
   }
 
   const details = sessionDetails(session)
-  const count = session.exercises.length
-  const hint =
-    count > 1 ? 'Arrastrá o usá las flechas para reordenar los ejercicios' : ''
+  const count = session.items.length
+  const hint = count > 1 ? 'Arrastrá o usá las flechas para reordenar' : ''
+  const menuItems = (
+    <SessionMenuItems
+      onEdit={() => setEditing(true)}
+      onDuplicate={handleDuplicate}
+      onDownload={() => setExporting(true)}
+      onDelete={() => setConfirmDelete(true)}
+    />
+  )
   const playerState = {
     from: `/sesiones?sesion=${id}`,
     fromLabel: 'Volver a la sesión',
@@ -293,7 +425,7 @@ function SessionDetail({
       aria-label="Detalle de sesión"
       className="flex min-w-0 flex-col gap-gutter-md rounded-xl border border-dark-outline-variant bg-dark-surface-container p-4 sm:p-gutter-lg xl:col-span-8"
     >
-      <header className="flex flex-col gap-gutter-md border-b border-dark-outline-variant pb-gutter-md sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-gutter-md border-b border-dark-outline-variant pb-gutter-md 2xl:flex-row 2xl:items-start 2xl:justify-between">
         <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -330,13 +462,10 @@ function SessionDetail({
               />
             )}
           >
-            <SessionMenuItems
-              onEdit={() => setEditing(true)}
-              onDelete={() => setConfirmDelete(true)}
-            />
+            {menuItems}
           </Menu>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-1">
           <AccentButton
             icon="playlist_add"
             className="w-full sm:w-auto"
@@ -344,6 +473,13 @@ function SessionDetail({
           >
             Agregar ejercicio de la biblioteca
           </AccentButton>
+          <SecondaryButton
+            icon="notes"
+            className="w-full sm:w-auto"
+            onClick={startNewText}
+          >
+            Agregar texto
+          </SecondaryButton>
           <div className="hidden sm:block">
             <Menu
               menuClassName="right-0 top-full mt-1 w-52"
@@ -357,10 +493,7 @@ function SessionDetail({
                 />
               )}
             >
-              <SessionMenuItems
-                onEdit={() => setEditing(true)}
-                onDelete={() => setConfirmDelete(true)}
-              />
+              {menuItems}
             </Menu>
           </div>
         </div>
@@ -369,17 +502,30 @@ function SessionDetail({
       {count === 0 ? (
         <EmptyState
           icon="playlist_add"
-          title="La sesión no tiene ejercicios"
-          message="Sumá ejercicios de tu biblioteca y ordenalos como los vas a hacer."
+          title="La sesión está vacía"
+          message="Sumá ejercicios de tu biblioteca y textos (entrada en calor, hidratación, charla final) en el orden en que los vas a hacer."
         />
       ) : (
-        <SessionExerciseList
-          exercises={session.exercises}
+        <SessionItemList
+          items={session.items}
           playerState={playerState}
-          onChange={(exercises) => save({ ...session, exercises })}
+          onChange={(items) => save({ ...session, items })}
           onRemove={handleRemove}
+          onEditText={(index) => setWriting({ kind: 'text', index })}
+          onEditNote={(index) => setWriting({ kind: 'note', index })}
         />
       )}
+
+      <SessionTextDialog
+        request={writingRequest(writing, session)}
+        compact={compact}
+        onSubmit={handleWritten}
+        onClose={() => setWriting(null)}
+      />
+      <SessionPdfDialog
+        session={exporting ? session : null}
+        onClose={() => setExporting(false)}
+      />
 
       <ExercisePicker
         open={pickerOpen}
@@ -415,12 +561,109 @@ function SessionDetail({
   )
 }
 
-function SessionMenuItems({ onEdit, onDelete }) {
+/** Qué muestra la ventana para escribir: un texto nuevo, cambiar un texto o la nota de un ejercicio. */
+function writingRequest(writing, session) {
+  if (!writing) return null
+  if (writing.kind === 'note') {
+    const item = session.items[writing.index]
+    return {
+      title: item?.note ? 'Cambiar la nota' : 'Agregar una nota',
+      label: `Nota para "${item?.exercise?.title ?? ''}" en esta sesión`,
+      placeholder: 'Ej.: Hacerlo con dos toques como máximo',
+      value: item?.note ?? '',
+      maxLength: NOTE_MAX_LENGTH,
+      submitLabel: 'Guardar nota',
+      optional: true,
+    }
+  }
+  return {
+    title: writing.kind === 'new' ? 'Agregar texto' : 'Cambiar el texto',
+    label: 'Texto',
+    placeholder: 'Ej.: Entrada en calor: trote y movilidad, 10 min',
+    value:
+      writing.kind === 'text' ? (session.items[writing.index]?.text ?? '') : '',
+    maxLength: TEXT_MAX_LENGTH,
+    submitLabel: writing.kind === 'new' ? 'Agregar' : 'Guardar',
+  }
+}
+
+/** Buscador por nombre y filtros por deporte y categoría (como la biblioteca). */
+function SessionFilters({ searchText, filters, onSearch, onFilter }) {
+  return (
+    <section
+      aria-label="Buscador y filtros"
+      className="grid grid-cols-2 items-center gap-2.5 sm:gap-gutter-md md:grid-cols-12"
+    >
+      <SearchField
+        label="Buscar sesión por nombre"
+        placeholder="Buscar por nombre..."
+        value={searchText}
+        onChange={(event) => onSearch(event.target.value)}
+        className="col-span-2 md:col-span-6"
+      />
+      <FilterSelect
+        label="Filtrar por deporte"
+        allLabel="Deporte: Todos"
+        options={toOptions(SPORTS)}
+        value={filters.sport}
+        onChange={(value) => onFilter('deporte', value)}
+        className="md:col-span-3"
+      />
+      <FilterSelect
+        label="Filtrar por categoría"
+        allLabel="Categoría: Todas"
+        options={toOptions(CATEGORIES)}
+        value={filters.category}
+        onChange={(value) => onFilter('categoria', value)}
+        className="md:col-span-3"
+      />
+    </section>
+  )
+}
+
+/** Desplegable de filtro sin etiqueta visible (la primera opción dice qué filtra: "Deporte: Todos"). */
+function FilterSelect({
+  label,
+  allLabel,
+  options,
+  value,
+  onChange,
+  className = '',
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`${controlClasses('md', false)} min-h-11 py-2 pr-10 pl-3 font-body text-body-md sm:min-h-12 sm:pl-4 ${className}`}
+    >
+      <option value="">{allLabel}</option>
+      <SelectOptions options={options} />
+    </select>
+  )
+}
+
+/** Copia de los parámetros de la URL con `name` cambiado (o quitado si `value` está vacío). */
+function withParam(params, name, value) {
+  const next = new URLSearchParams(params)
+  if (value) next.set(name, value)
+  else next.delete(name)
+  return next
+}
+
+function SessionMenuItems({ onEdit, onDuplicate, onDownload, onDelete }) {
   return (
     <>
       <MenuItem icon="edit" onClick={onEdit}>
         Editar datos
       </MenuItem>
+      <MenuItem icon="content_copy" onClick={onDuplicate}>
+        Duplicar sesión
+      </MenuItem>
+      <MenuItem icon="picture_as_pdf" onClick={onDownload}>
+        Descargar PDF
+      </MenuItem>
+      <MenuDivider />
       <MenuItem icon="delete" danger onClick={onDelete}>
         Eliminar sesión
       </MenuItem>

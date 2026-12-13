@@ -64,6 +64,7 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 ## Fase 5 · Sesiones de entrenamiento
 - [x] **5.1** Backend: entidad `TrainingSession` (título, fecha, deporte y categoría opcionales) con ejercicios ordenados, repetibles y de cualquier deporte; duración total calculada; CRUD con PUT de la lista completa
 - [x] **5.2** Frontend: vistas desktop + celular (lista de sesiones en columna desde `xl`, fila que se desliza más chico), nueva sesión y editar datos en una ventana, eliminar con confirmación, agregar con un selector de la biblioteca (varios a la vez), reordenar arrastrando (dnd-kit) o con flechas, quitar con Deshacer; guardado al instante. Backend en desarrollo: la base se lee de `backend/.env` (Neon)
+- [x] **5.3** Sesiones (2): bloques de texto entre los ejercicios (se ordenan con ellos) y una nota en cada ejercicio de la sesión, búsqueda y filtros por deporte y categoría, duplicar y descargar en PDF (datos, textos y cada ejercicio con su dibujo, ficha y nota). Migración V6. Los cambios de una sesión se guardan de a uno, en orden
 
 ## Fase 6 · Exportaciones
 - [x] **6.1** Video MP4 con WebCodecs + Mediabunny desde "Exportar video" de la tarjeta: 1280×720 a 30 fps, velocidad 1x, franja con título y "Paso N de M", consigna en las pausas; ventana con progreso y Cancelar, al terminar Descargar y Compartir (si el dispositivo puede)

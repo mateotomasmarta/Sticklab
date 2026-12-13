@@ -2,10 +2,12 @@ package com.sticklab.mapper;
 
 import org.springframework.stereotype.Component;
 
+import com.sticklab.dto.TrainingSessionItemResponse;
 import com.sticklab.dto.TrainingSessionRequest;
 import com.sticklab.dto.TrainingSessionResponse;
 import com.sticklab.dto.TrainingSessionSummaryResponse;
 import com.sticklab.model.TrainingSession;
+import com.sticklab.model.TrainingSessionItem;
 
 @Component
 public class TrainingSessionMapper {
@@ -32,9 +34,20 @@ public class TrainingSessionMapper {
                 session.getSport(),
                 session.getCategory(),
                 session.getTotalMinutes(),
-                session.getItems().stream().map(item -> exerciseMapper.toSummary(item.getExercise())).toList(),
+                session.getItems().stream()
+                        .filter(item -> !item.isText())
+                        .map(item -> exerciseMapper.toSummary(item.getExercise()))
+                        .toList(),
+                session.getItems().stream().map(this::toItem).toList(),
                 session.getCreatedAt(),
                 session.getUpdatedAt());
+    }
+
+    private TrainingSessionItemResponse toItem(TrainingSessionItem item) {
+        return item.isText()
+                ? new TrainingSessionItemResponse("TEXT", null, item.getText(), null)
+                : new TrainingSessionItemResponse("EXERCISE", exerciseMapper.toSummary(item.getExercise()), null,
+                        item.getNote());
     }
 
     public TrainingSessionSummaryResponse toSummary(TrainingSession session) {
@@ -44,7 +57,7 @@ public class TrainingSessionMapper {
                 session.getDate(),
                 session.getSport(),
                 session.getCategory(),
-                session.getItems().size(),
+                session.getExerciseCount(),
                 session.getTotalMinutes(),
                 session.getUpdatedAt());
     }

@@ -77,19 +77,32 @@ public class TrainingSession {
         this.owner = owner;
     }
 
-    /** Reemplaza la lista completa de ejercicios respetando el orden recibido. */
-    public void replaceExercises(List<Exercise> exercises) {
+    /** Vacía la lista para volver a armarla en orden con {@link #addExercise} y {@link #addText}. */
+    public void clearItems() {
         items.clear();
-        for (int i = 0; i < exercises.size(); i++) {
-            items.add(new TrainingSessionItem(this, exercises.get(i), i));
-        }
         // Cambiar solo los ítems no modifica columnas de la sesión; se fuerza la fecha de modificación.
         this.updatedAt = Instant.now();
+    }
+
+    /** Agrega un ejercicio al final, con una nota opcional. */
+    public void addExercise(Exercise exercise, String note) {
+        items.add(new TrainingSessionItem(this, exercise, null, note, items.size()));
+    }
+
+    /** Agrega un bloque de texto al final. */
+    public void addText(String text) {
+        items.add(new TrainingSessionItem(this, null, text, null, items.size()));
+    }
+
+    /** Cuántos ejercicios tiene (sin contar los bloques de texto). */
+    public int getExerciseCount() {
+        return (int) items.stream().filter(item -> !item.isText()).count();
     }
 
     /** Suma de las duraciones de los ejercicios que la tienen cargada. */
     public int getTotalMinutes() {
         return items.stream()
+                .filter(item -> !item.isText())
                 .map(item -> item.getExercise().getDurationMinutes())
                 .filter(Objects::nonNull)
                 .mapToInt(Integer::intValue)

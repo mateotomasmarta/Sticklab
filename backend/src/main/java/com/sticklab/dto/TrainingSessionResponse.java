@@ -8,7 +8,10 @@ import java.util.UUID;
 import com.sticklab.model.Category;
 import com.sticklab.model.Sport;
 
-/** Sesión completa con sus ejercicios en orden (un ejercicio repetido aparece varias veces). */
+/**
+ * Sesión completa. {@code items}: ejercicios (con su nota) y bloques de texto en orden; {@code exercises}: solo
+ * los ejercicios, en orden (un ejercicio repetido aparece varias veces).
+ */
 public record TrainingSessionResponse(
         UUID id,
         String title,
@@ -17,6 +20,7 @@ public record TrainingSessionResponse(
         Category category,
         int totalMinutes,
         List<ExerciseSummaryResponse> exercises,
+        List<TrainingSessionItemResponse> items,
         Instant createdAt,
         Instant updatedAt) {
 }
