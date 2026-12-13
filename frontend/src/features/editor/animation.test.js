@@ -29,6 +29,12 @@ import {
   setFacing,
   toggleVision,
   updateVision,
+  addLine,
+  insertLinePoint,
+  linesInStep,
+  removeLinePoint,
+  setElementStep,
+  updateLine,
 } from './animation'
 
 /** Animación con un jugador del equipo A y `count` pasos (copiados del primero). */
@@ -407,5 +413,152 @@ describe('colores de los equipos', () => {
     expect(teamColorsConfusable('blue', 'blue')).toBe(true)
     expect(teamColorsConfusable('maroon', 'white')).toBe(false)
     expect(teamColorsConfusable('green', 'blue')).toBe(false)
+  })
+})
+
+describe('textos de un solo paso', () => {
+  /** Tres pasos y un texto solo en el segundo. */
+  function withStepText() {
+    let animation = withPlayer(3)
+    const [, second] = animation.steps.map((step) => step.id)
+    animation = addElement(
+      animation,
+      { id: 't1', type: 'text', step: second },
+      { x: 5, y: 5, text: 'Ojo acá' },
+    )
+    return { animation, second }
+  }
+
+  it('solo está en su paso', () => {
+    const { animation } = withStepText()
+    expect(animation.elements.at(-1).step).toBe(animation.steps[1].id)
+    expect(animation.steps.map((step) => Boolean(step.positions.t1))).toEqual([
+      false,
+      true,
+      false,
+    ])
+    expect(animation.steps[1].texts.t1).toBe('Ojo acá')
+  })
+
+  it('un paso nuevo copiado de ese no lo lleva; duplicarlo, sí (con otro id)', () => {
+    const { animation } = withStepText()
+    const added = addStep(animation, 1)
+    expect(added.steps[2].positions.t1).toBeUndefined()
+    const duplicated = duplicateStep(animation, 1)
+    const copy = duplicated.elements.find(
+      (element) => element.step === duplicated.steps[2].id,
+    )
+    expect(copy.id).not.toBe('t1')
+    expect(duplicated.steps[2].texts[copy.id]).toBe('Ojo acá')
+    expect(duplicated.steps[2].positions.t1).toBeUndefined()
+  })
+
+  it('al borrar su paso, se borra', () => {
+    const { animation, second } = withStepText()
+    const removed = removeStep(animation, second)
+    expect(removed.elements.some((element) => element.id === 't1')).toBe(false)
+  })
+
+  it('pasa a todos los pasos y vuelve a uno', () => {
+    const { animation, second } = withStepText()
+    const everywhere = setElementStep(animation, 't1', null)
+    expect(everywhere.elements.at(-1).step).toBeUndefined()
+    for (const step of everywhere.steps) {
+      expect(step.positions.t1).toEqual({ x: 5, y: 5, rotation: 0 })
+      expect(step.texts.t1).toBe('Ojo acá')
+    }
+    const back = setElementStep(everywhere, 't1', second)
+    expect(back.steps[0].positions.t1).toBeUndefined()
+    expect(back.steps[1].texts.t1).toBe('Ojo acá')
+  })
+
+  it('se guarda y se lee igual; si su paso no existe, pasa a todos', () => {
+    const { animation } = withStepText()
+    const parsed = parseAnimation(
+      JSON.parse(JSON.stringify(animation)),
+      'ROLLER',
+    )
+    expect(parsed.steps[0].positions.t1).toBeUndefined()
+    expect(parsed.steps[1].texts.t1).toBe('Ojo acá')
+    const orphan = parseAnimation(
+      {
+        ...JSON.parse(JSON.stringify(animation)),
+        elements: [{ id: 't1', type: 'text', step: 'no-existe' }],
+      },
+      'ROLLER',
+    )
+    expect(orphan.elements[0].step).toBeUndefined()
+    expect(orphan.steps.every((step) => step.positions.t1)).toBe(true)
+  })
+})
+
+describe('líneas', () => {
+  const points = [
+    { x: 1, y: 1 },
+    { x: 5, y: 3 },
+    { x: 9, y: 1 },
+  ]
+
+  it('por defecto lisa, blanca, media y en todo el ejercicio; la recta queda con dos puntos', () => {
+    const animation = addLine(withPlayer(2), {
+      id: 'l1',
+      kind: 'straight',
+      points,
+    })
+    expect(animation.lines[0]).toEqual({
+      id: 'l1',
+      kind: 'straight',
+      points: [points[0], points[2]],
+      style: 'solid',
+      color: 'white',
+      width: 'medium',
+    })
+    expect(
+      addLine(withPlayer(1), { kind: 'curve', points: [points[0]] }).lines,
+    ).toEqual([])
+  })
+
+  it('una de un solo paso se ve solo ahí y se va con el paso', () => {
+    let animation = withPlayer(2)
+    const [first, second] = animation.steps.map((step) => step.id)
+    animation = addLine(animation, { id: 'l1', kind: 'curve', points })
+    animation = updateLine(animation, 'l1', { step: second })
+    expect(linesInStep(animation, first)).toEqual([])
+    expect(linesInStep(animation, second)).toHaveLength(1)
+    expect(removeStep(animation, second).lines).toEqual([])
+    expect(
+      updateLine(animation, 'l1', { step: null }).lines[0].step,
+    ).toBeUndefined()
+  })
+
+  it('a la curva se le agregan y quitan puntos (siempre le quedan dos)', () => {
+    let animation = addLine(withPlayer(1), { id: 'l1', kind: 'curve', points })
+    animation = insertLinePoint(animation, 'l1', 1, { x: 3, y: 4 })
+    expect(animation.lines[0].points).toHaveLength(4)
+    expect(animation.lines[0].points[1]).toEqual({ x: 3, y: 4 })
+    animation = removeLinePoint(animation, 'l1', 0)
+    animation = removeLinePoint(animation, 'l1', 0)
+    animation = removeLinePoint(animation, 'l1', 0)
+    expect(animation.lines[0].points).toHaveLength(2)
+  })
+
+  it('se escalan al cambiar de cancha y se leen de lo guardado', () => {
+    const animation = addLine(withPlayer(1), {
+      id: 'l1',
+      kind: 'straight',
+      points: [
+        { x: 0, y: 0 },
+        { x: 40, y: 20 },
+      ],
+      color: 'orange',
+      style: 'dashed',
+    })
+    const scaled = scaleToSport(animation, 'ROLLER', 'FIELD')
+    expect(scaled.lines[0].points[1]).toEqual({ x: 91.4, y: 55 })
+    const parsed = parseAnimation(
+      JSON.parse(JSON.stringify(animation)),
+      'ROLLER',
+    )
+    expect(parsed.lines).toEqual(animation.lines)
   })
 })

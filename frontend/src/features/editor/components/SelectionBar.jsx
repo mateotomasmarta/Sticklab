@@ -1,8 +1,11 @@
 import { GhostIconButton } from '../../../components/GhostIconButton'
+import { PrimaryButton } from '../../../components/PrimaryButton'
 import { SecondaryButton } from '../../../components/SecondaryButton'
 import { toast } from '../../../lib/toast'
 import { SegmentedControl } from '../../../components/SegmentedControl'
 import {
+  LINE_STYLES,
+  LINE_WIDTHS,
   MAX_STEPS,
   MAX_TEXT_LENGTH,
   updateElement,
@@ -12,6 +15,7 @@ import {
   selectGroup,
   selectSelected,
   selectSelectedArrow,
+  selectSelectedLine,
   selectSelectedZone,
   selectStep,
   useEditorStore,
@@ -35,6 +39,26 @@ const ZONE_SHAPE_OPTIONS = [
   { value: 'ellipse', label: 'Elipse' },
 ]
 
+const TEXT_STEP_OPTIONS = [
+  { value: 'step', label: 'Solo este paso' },
+  { value: 'all', label: 'Todos los pasos' },
+]
+
+const LINE_STEP_OPTIONS = [
+  { value: 'all', label: 'Todo el ejercicio' },
+  { value: 'step', label: 'Solo este paso' },
+]
+
+const LINE_STYLE_OPTIONS = Object.entries(LINE_STYLES).map(([value, item]) => ({
+  value,
+  label: item.label,
+}))
+
+const LINE_WIDTH_OPTIONS = Object.entries(LINE_WIDTHS).map(([value, item]) => ({
+  value,
+  label: item.label,
+}))
+
 const inputClass =
   'min-h-9 rounded-md border border-dark-outline-variant bg-dark-surface-container px-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-0'
 
@@ -56,6 +80,9 @@ export function SelectionBar() {
   const element = useEditorStore(selectSelected)
   const arrow = useEditorStore(selectSelectedArrow)
   const zone = useEditorStore(selectSelectedZone)
+  const line = useEditorStore(selectSelectedLine)
+  const tool = useEditorStore((state) => state.tool)
+  const lineDraft = useEditorStore((state) => state.lineDraft)
   const step = useEditorStore(selectStep)
   const picking = useEditorStore((state) => state.picking)
   const grouped = useEditorStore((state) => state.selectedIds.length > 0)
@@ -69,7 +96,11 @@ export function SelectionBar() {
       Boolean(selectStep(state).positions[state.selectedId]?.via),
   )
   if (picking) return <PickBar picking={picking} />
+  // Dibujando una curva: mientras no haya una línea elegida (o ya se haya tocado un punto nuevo).
+  if (tool === 'lineCurve' && (lineDraft || !line))
+    return <CurveDraftBar count={lineDraft?.points.length ?? 0} />
   if (grouped) return <GroupBar />
+  if (line) return <LineBar line={line} />
   if (arrow) return <ArrowBar arrow={arrow} />
   if (zone) return <ZoneBar zone={zone} />
   if (!element) return null
@@ -133,6 +164,17 @@ export function SelectionBar() {
           }
           className={`${inputClass} w-40 sm:w-56`}
           {...live}
+        />
+      )}
+      {element.type === 'text' && (
+        <SegmentedControl
+          label="Dónde se ve"
+          size="sm"
+          options={TEXT_STEP_OPTIONS}
+          value={element.step ? 'step' : 'all'}
+          onChange={(value) =>
+            store().setTextStep(element.id, value === 'step')
+          }
         />
       )}
 
@@ -484,6 +526,137 @@ function ZoneBar({ zone }) {
       </div>
 
       <div className="flex shrink-0 items-center">
+        <GhostIconButton
+          icon="delete"
+          label="Eliminar"
+          title="Eliminar (Supr)"
+          onClick={() => store().removeSelected()}
+          className="text-dark-error"
+        />
+        <GhostIconButton
+          icon="close"
+          label="Quitar selección"
+          title="Quitar selección (Esc)"
+          onClick={() => store().select(null)}
+        />
+      </div>
+    </FloatingBar>
+  )
+}
+
+/** Dibujando una línea curva: qué hacer, cuántos puntos van, Listo (con dos o más) y Cancelar. */
+function CurveDraftBar({ count }) {
+  const store = useEditorStore.getState
+  return (
+    <FloatingBar label="Línea curva">
+      <span
+        role="status"
+        className="font-label text-label-md text-dark-on-surface"
+      >
+        {count === 0
+          ? 'Tocá los puntos de la curva'
+          : `Tocá los puntos de la curva (${count})`}
+      </span>
+      <PrimaryButton
+        size="sm"
+        icon="check"
+        disabled={count < 2}
+        title="Terminar la curva (también con doble toque o Enter)"
+        onClick={() => store().finishLineDraft()}
+      >
+        Listo
+      </PrimaryButton>
+      <GhostIconButton
+        icon="close"
+        label="Cancelar"
+        title="Cancelar (Esc)"
+        onClick={() => store().cancelLineDraft()}
+      />
+    </FloatingBar>
+  )
+}
+
+/**
+ * Barra de una línea seleccionada: dónde se ve (todo el ejercicio o solo este paso), trazo, color, grosor,
+ * quitar el punto elegido (curvas), eliminar y cerrar.
+ */
+function LineBar({ line }) {
+  const store = useEditorStore.getState
+  const linePoint = useEditorStore((state) => state.linePoint)
+  const curve = line.kind === 'curve'
+  return (
+    <FloatingBar
+      label={curve ? 'Línea curva seleccionada' : 'Línea recta seleccionada'}
+    >
+      <span className="shrink-0 font-label text-label-md text-dark-on-surface-variant">
+        {curve ? 'Línea curva' : 'Línea recta'}
+      </span>
+
+      <SegmentedControl
+        label="Dónde se ve"
+        size="sm"
+        options={LINE_STEP_OPTIONS}
+        value={line.step ? 'step' : 'all'}
+        onChange={(value) =>
+          store().updateLine(line.id, { onlyThis: value === 'step' })
+        }
+      />
+
+      <SegmentedControl
+        label="Trazo"
+        size="sm"
+        options={LINE_STYLE_OPTIONS}
+        value={line.style}
+        onChange={(style) => store().updateLine(line.id, { style })}
+      />
+
+      <div role="group" aria-label="Color" className="flex items-center gap-1">
+        {Object.entries(ZONE_COLORS).map(([key, option]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={line.color === key}
+            aria-label={option.label}
+            title={option.label}
+            onClick={() => store().updateLine(line.id, { color: key })}
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-dark-surface-container-high focus-visible:outline-2 focus-visible:outline-dark-primary pointer-coarse:h-11 pointer-coarse:w-11"
+          >
+            <span
+              className={`h-5 w-5 rounded-full border-2 ${
+                line.color === key
+                  ? 'border-dark-on-surface'
+                  : 'border-transparent'
+              }`}
+              style={{ backgroundColor: option.fill }}
+            />
+          </button>
+        ))}
+      </div>
+
+      <SegmentedControl
+        label="Grosor"
+        size="sm"
+        options={LINE_WIDTH_OPTIONS}
+        value={line.width}
+        onChange={(width) => store().updateLine(line.id, { width })}
+      />
+
+      <div className="flex shrink-0 items-center">
+        {curve && (
+          <GhostIconButton
+            icon="remove"
+            label="Quitar punto"
+            title={
+              linePoint === null
+                ? 'Tocá un punto de la curva y después Quitar punto'
+                : line.points.length <= 2
+                  ? 'La curva necesita al menos dos puntos'
+                  : 'Quitar el punto elegido'
+            }
+            disabled={linePoint === null || line.points.length <= 2}
+            onClick={() => store().removeLinePoint()}
+          />
+        )}
         <GhostIconButton
           icon="delete"
           label="Eliminar"

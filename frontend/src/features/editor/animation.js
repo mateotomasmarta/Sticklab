@@ -218,6 +218,35 @@ export const ZONE_COLORS = {
 /** Lado mínimo de una zona, en metros. */
 export const MIN_ZONE_SIZE = 0.5
 
+/**
+ * Elementos que pueden estar en un solo paso (`step` del elemento: el id del paso). Fuera de ese paso no
+ * tienen posición ni texto, así no se ven ni se pueden tocar.
+ */
+export const STEP_ONLY_TYPES = new Set(['text'])
+
+// Líneas: marcas sin punta (carriles, límites, recorridos) que se dibujan sobre la cancha.
+// `kind` 'straight' (recta, dos puntos) o 'curve' (curva suave que pasa por todos sus puntos).
+// `step` (opcional): el id del paso en el que se ven; sin él se ven en todo el ejercicio.
+
+/** Tipos de línea. */
+export const LINE_KINDS = ['straight', 'curve']
+
+/** Trazos de línea: lisa o punteada. */
+export const LINE_STYLES = {
+  solid: { label: 'Lisa' },
+  dashed: { label: 'Punteada' },
+}
+
+/** Grosores de línea, en píxeles de la pantalla (como las flechas, no dependen del zoom). */
+export const LINE_WIDTHS = {
+  thin: { label: 'Fina', pixels: 2 },
+  medium: { label: 'Media', pixels: 3.5 },
+  thick: { label: 'Gruesa', pixels: 6 },
+}
+
+/** Cuántos puntos puede tener una línea curva. */
+export const MAX_LINE_POINTS = 40
+
 /** Id corto al azar ("e_k3j9x2…"); el prefijo dice qué es: e elemento, s paso, a flecha, z zona. */
 export function newId(prefix) {
   const bytes = crypto.getRandomValues(new Uint8Array(8))
@@ -236,6 +265,7 @@ export function createAnimation() {
     teams: structuredClone(DEFAULT_TEAMS),
     elements: [],
     zones: [],
+    lines: [],
     steps: [createStep()],
   }
 }
@@ -262,8 +292,24 @@ export function createStep(previous = null) {
 export function addStep(animation, afterIndex = animation.steps.length - 1) {
   if (animation.steps.length >= MAX_STEPS) return animation
   const steps = [...animation.steps]
-  steps.splice(afterIndex + 1, 0, createStep(animation.steps[afterIndex]))
+  const step = createStep(animation.steps[afterIndex])
+  steps.splice(afterIndex + 1, 0, withoutOtherSteps(animation, step))
   return { ...animation, steps }
+}
+
+/** Saca del paso los elementos que son de un solo paso y no de este (después de copiar otro paso). */
+function withoutOtherSteps(animation, step) {
+  const foreign = animation.elements.filter(
+    (element) => element.step && element.step !== step.id,
+  )
+  if (foreign.length === 0) return step
+  const positions = { ...step.positions }
+  const texts = { ...step.texts }
+  for (const element of foreign) {
+    delete positions[element.id]
+    delete texts[element.id]
+  }
+  return { ...step, positions, texts }
 }
 
 /** Duplica un paso completo (con sus flechas y datos) y lo pone justo después. */
@@ -278,9 +324,24 @@ export function duplicateStep(animation, index) {
       id: newId('a'),
     })),
   }
+  // Lo que es solo de ese paso (textos y líneas) se copia para el paso nuevo.
+  const elements = [...animation.elements]
+  const lines = [...(animation.lines ?? [])]
+  const cleaned = withoutOtherSteps(animation, copy)
+  for (const element of animation.elements) {
+    if (element.step !== original.id) continue
+    const id = newId('e')
+    elements.push({ ...element, id, step: copy.id })
+    cleaned.positions[id] = { ...original.positions[element.id] }
+    if (element.id in original.texts)
+      cleaned.texts[id] = original.texts[element.id]
+  }
+  for (const line of animation.lines ?? [])
+    if (line.step === original.id)
+      lines.push({ ...structuredClone(line), id: newId('l'), step: copy.id })
   const steps = [...animation.steps]
-  steps.splice(index + 1, 0, copy)
-  return { ...animation, steps }
+  steps.splice(index + 1, 0, cleaned)
+  return { ...animation, elements, lines, steps }
 }
 
 /** Mueve el paso de la posición `from` a la posición `to`. */
@@ -299,6 +360,9 @@ export function removeStep(animation, stepId) {
   if (animation.steps.length <= 1) return animation
   return {
     ...animation,
+    // Lo que era solo de ese paso se va con él.
+    elements: animation.elements.filter((element) => element.step !== stepId),
+    lines: (animation.lines ?? []).filter((line) => line.step !== stepId),
     steps: animation.steps.filter((step) => step.id !== stepId),
   }
 }
@@ -315,7 +379,8 @@ export function updateStep(animation, stepId, changes) {
 
 /**
  * Agrega un elemento en todos los pasos, en la misma posición.
- * `element`: { type, team?, number?, id? } (sin id se genera uno); `text` para los textos.
+ * `element`: { type, team?, number?, id?, step? } (sin id se genera uno); `text` para los textos.
+ * Con `step` (solo textos) queda únicamente en ese paso.
  */
 export function addElement(
   animation,
@@ -327,16 +392,76 @@ export function addElement(
   const created = { id, type: element.type }
   if (kind.team) created.team = element.team ?? 'A'
   if (kind.number && element.number != null) created.number = element.number
+  const only =
+    STEP_ONLY_TYPES.has(element.type) &&
+    animation.steps.some((step) => step.id === element.step)
+      ? element.step
+      : null
+  if (only) created.step = only
 
   return {
     ...animation,
     elements: [...animation.elements, created],
-    steps: animation.steps.map((step) => ({
-      ...step,
-      positions: { ...step.positions, [id]: { x, y, rotation } },
-      texts:
-        element.type === 'text' ? { ...step.texts, [id]: text } : step.texts,
-    })),
+    steps: animation.steps.map((step) =>
+      only && step.id !== only
+        ? step
+        : {
+            ...step,
+            positions: { ...step.positions, [id]: { x, y, rotation } },
+            texts:
+              element.type === 'text'
+                ? { ...step.texts, [id]: text }
+                : step.texts,
+          },
+    ),
+  }
+}
+
+/**
+ * Un texto pasa a estar solo en el paso `stepId` (sale de los demás) o, con null, en todos los pasos:
+ * en los que no estaba aparece donde estaba y con lo que decía en su paso.
+ */
+export function setElementStep(animation, elementId, stepId) {
+  const element = animation.elements.find((item) => item.id === elementId)
+  if (!element || !STEP_ONLY_TYPES.has(element.type)) return animation
+  if (stepId) {
+    if (!animation.steps.some((step) => step.id === stepId)) return animation
+    return {
+      ...animation,
+      elements: animation.elements.map((item) =>
+        item.id === elementId ? { ...item, step: stepId } : item,
+      ),
+      steps: animation.steps.map((step) => {
+        if (step.id === stepId) return step
+        const { [elementId]: _position, ...positions } = step.positions
+        const { [elementId]: _text, ...texts } = step.texts
+        return { ...step, positions, texts }
+      }),
+    }
+  }
+  const source =
+    animation.steps.find((step) => step.id === element.step) ??
+    animation.steps.find((step) => step.positions[elementId])
+  const { step: _step, ...rest } = element
+  if (!source) return animation
+  const { x, y, rotation } = source.positions[elementId]
+  return {
+    ...animation,
+    elements: animation.elements.map((item) =>
+      item.id === elementId ? rest : item,
+    ),
+    steps: animation.steps.map((step) =>
+      step.positions[elementId]
+        ? step
+        : {
+            ...step,
+            positions: { ...step.positions, [elementId]: { x, y, rotation } },
+            texts: {
+              ...step.texts,
+              [elementId]: source.texts[elementId] ?? '',
+            },
+          },
+    ),
   }
 }
 
@@ -648,6 +773,89 @@ export function removeZone(animation, zoneId) {
   }
 }
 
+/**
+ * Agrega una línea. `line`: { kind, points: [{ x, y }…], style?, color?, width?, step?, id? } en metros.
+ * Por defecto: lisa, blanca, media y en todo el ejercicio.
+ */
+export function addLine(animation, line) {
+  const created = cleanLine(
+    { ...line, id: line.id ?? newId('l') },
+    animation.steps,
+  )
+  if (!created) return animation
+  return { ...animation, lines: [...(animation.lines ?? []), created] }
+}
+
+/** Cambia una línea: `changes` con points, style, color, width o step (null: todo el ejercicio). */
+export function updateLine(animation, lineId, changes) {
+  return {
+    ...animation,
+    lines: (animation.lines ?? []).map((line) =>
+      line.id === lineId
+        ? (cleanLine({ ...line, ...changes }, animation.steps) ?? line)
+        : line,
+    ),
+  }
+}
+
+/** Quita una línea. */
+export function removeLine(animation, lineId) {
+  return {
+    ...animation,
+    lines: (animation.lines ?? []).filter((line) => line.id !== lineId),
+  }
+}
+
+/** Agrega un punto a una curva en la posición `index` de sus puntos. */
+export function insertLinePoint(animation, lineId, index, point) {
+  const line = (animation.lines ?? []).find((item) => item.id === lineId)
+  if (!line || line.kind !== 'curve' || line.points.length >= MAX_LINE_POINTS)
+    return animation
+  const points = [...line.points]
+  points.splice(index, 0, { x: round(point.x), y: round(point.y) })
+  return updateLine(animation, lineId, { points })
+}
+
+/** Quita el punto `index` de una curva (siempre le quedan dos). */
+export function removeLinePoint(animation, lineId, index) {
+  const line = (animation.lines ?? []).find((item) => item.id === lineId)
+  if (!line || line.kind !== 'curve' || line.points.length <= 2)
+    return animation
+  return updateLine(animation, lineId, {
+    points: line.points.filter((_, position) => position !== index),
+  })
+}
+
+/** Líneas que se ven en un paso: las de todo el ejercicio y las de ese paso. */
+export function linesInStep(animation, stepId) {
+  return (animation.lines ?? []).filter(
+    (line) => !line.step || line.step === stepId,
+  )
+}
+
+/** Línea con solo los campos válidos (o null si no tiene al menos dos puntos). */
+function cleanLine(line, steps) {
+  if (!LINE_KINDS.includes(line.kind) || !Array.isArray(line.points))
+    return null
+  let points = line.points
+    .filter(isPoint)
+    .map((point) => ({ x: round(point.x), y: round(point.y) }))
+  if (line.kind === 'straight' && points.length > 2)
+    points = [points[0], points.at(-1)]
+  if (points.length < 2) return null
+  const cleaned = {
+    id: line.id,
+    kind: line.kind,
+    points: points.slice(0, MAX_LINE_POINTS),
+    style: LINE_STYLES[line.style] ? line.style : 'solid',
+    color: ZONE_COLORS[line.color] ? line.color : 'white',
+    width: LINE_WIDTHS[line.width] ? line.width : 'medium',
+  }
+  if (line.step && steps.some((step) => step.id === line.step))
+    cleaned.step = line.step
+  return cleaned
+}
+
 /** Zona con solo los campos válidos (o null si le faltan medidas); forma y color por defecto. */
 function cleanZone(zone) {
   if (![zone.x, zone.y, zone.width, zone.height].every(Number.isFinite))
@@ -907,6 +1115,10 @@ export function scaleToSport(animation, fromSport, toSport) {
       width: round(zone.width * sx),
       height: round(zone.height * sy),
     })),
+    lines: (animation.lines ?? []).map((line) => ({
+      ...line,
+      points: line.points.map(point),
+    })),
     steps: animation.steps.map((step) => ({
       ...step,
       positions: Object.fromEntries(
@@ -947,6 +1159,15 @@ export function parseAnimation(data, sport) {
     if (TEAM_COLORS[color]) teams[team].color = color
   }
 
+  // Ids de los pasos (los que no tienen, o lo tienen repetido, reciben uno nuevo).
+  const stepIds = []
+  for (const raw of data.steps.filter(isObject))
+    stepIds.push(
+      typeof raw.id === 'string' && !stepIds.includes(raw.id)
+        ? raw.id
+        : newId('s'),
+    )
+
   const seen = new Set()
   const elements = (Array.isArray(data.elements) ? data.elements : [])
     .filter(
@@ -971,6 +1192,9 @@ export function parseAnimation(data, sport) {
         Number.isFinite(element.vision.length)
       )
         parsed.vision = cleanVision(element.vision)
+      // Un texto de un paso que ya no existe pasa a verse en todos.
+      if (STEP_ONLY_TYPES.has(element.type) && stepIds.includes(element.step))
+        parsed.step = element.step
       return parsed
     })
 
@@ -1003,10 +1227,14 @@ export function parseAnimation(data, sport) {
 
   const center = { x: court.length / 2, y: court.width / 2, rotation: 0 }
   let previous = null
-  const steps = data.steps.filter(isObject).map((raw) => {
+  const steps = data.steps.filter(isObject).map((raw, rawIndex) => {
+    const stepId = stepIds[rawIndex]
     const positions = {}
     const texts = {}
     for (const element of elements) {
+      // Lo que es de un solo paso no se completa en los demás.
+      if (element.step && element.step !== stepId) continue
+      const onlyHere = element.step === stepId
       const position = raw.positions?.[element.id]
       if (isPoint(position)) {
         positions[element.id] = {
@@ -1016,10 +1244,11 @@ export function parseAnimation(data, sport) {
             ? normalizeAngle(position.rotation)
             : 0,
         }
-        if (previous && isPoint(position.via))
+        if (previous && !onlyHere && isPoint(position.via))
           positions[element.id].via = clampPoint(position.via, court)
       } else {
-        const { x, y, rotation } = previous?.positions[element.id] ?? center
+        const { x, y, rotation } =
+          (!onlyHere && previous?.positions[element.id]) || center
         positions[element.id] = { x, y, rotation }
       }
 
@@ -1028,7 +1257,9 @@ export function parseAnimation(data, sport) {
         texts[element.id] =
           typeof text === 'string'
             ? text.slice(0, MAX_TEXT_LENGTH)
-            : (previous?.texts[element.id] ?? '')
+            : onlyHere
+              ? ''
+              : (previous?.texts[element.id] ?? '')
       }
     }
 
@@ -1042,7 +1273,7 @@ export function parseAnimation(data, sport) {
     }
 
     const step = {
-      id: typeof raw.id === 'string' ? raw.id : newId('s'),
+      id: stepId,
       name:
         typeof raw.name === 'string'
           ? raw.name.slice(0, MAX_STEP_NAME_LENGTH)
@@ -1075,6 +1306,23 @@ export function parseAnimation(data, sport) {
     return step
   })
 
+  const lines = (Array.isArray(data.lines) ? data.lines : [])
+    .filter((line) => isObject(line) && typeof line.id === 'string')
+    .map((line) =>
+      cleanLine(
+        {
+          ...line,
+          points: Array.isArray(line.points)
+            ? line.points
+                .filter(isPoint)
+                .map((point) => clampPoint(point, court))
+            : [],
+        },
+        steps,
+      ),
+    )
+    .filter(Boolean)
+
   return {
     version: ANIMATION_VERSION,
     framing: framingFor(sport, data.framing),
@@ -1082,6 +1330,7 @@ export function parseAnimation(data, sport) {
     teams,
     elements,
     zones,
+    lines,
     steps: steps.length > 0 ? steps : [createStep()],
   }
 }

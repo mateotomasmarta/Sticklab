@@ -126,7 +126,11 @@ export function ToolPalette({ boardRef, layout = 'grid' }) {
               className={`${button} ${pressed(tool === toolKey)}`}
             >
               <ToolIcon toolKey={toolKey} teams={teams} />
-              {row && <span className="max-w-full truncate">{item.label}</span>}
+              {row && (
+                <span className="max-w-full truncate">
+                  {item.short ?? item.label}
+                </span>
+              )}
             </button>
           ))}
           <span className={divider} aria-hidden="true" />
@@ -177,7 +181,15 @@ export function ToolPalette({ boardRef, layout = 'grid' }) {
             className={`${base} min-h-12 touch-none gap-2 px-2.5 py-2 text-label-md ${pressed(tool === toolKey)}`}
           >
             <ToolIcon toolKey={toolKey} teams={teams} />
-            <span className="truncate">{item.label}</span>
+            {item.short ? (
+              // Nombre corto a la vista ("Recta"); el lector de pantalla dice el completo.
+              <span className="truncate" title={item.label}>
+                <span className="sr-only">Línea </span>
+                {item.short}
+              </span>
+            ) : (
+              <span className="truncate">{item.label}</span>
+            )}
           </button>
         ))}
       </div>

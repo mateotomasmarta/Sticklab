@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addElement,
+  addLine,
   addStep,
   createAnimation,
   placeElement,
@@ -101,5 +102,40 @@ describe('frameAt', () => {
     expect(stepStartTime(animation, 0)).toBe(0)
     expect(stepStartTime(animation, 1)).toBe(0)
     expect(stepStartTime(animation, 5)).toBe(0)
+  })
+})
+
+describe('líneas y textos de un paso', () => {
+  it('las de todo el ejercicio se ven siempre; las de un paso, como las flechas', () => {
+    const { animation: base, first } = twoSteps()
+    const points = [
+      { x: 1, y: 1 },
+      { x: 5, y: 5 },
+    ]
+    let animation = addLine(base, { id: 'fija', kind: 'straight', points })
+    animation = addLine(animation, {
+      id: 'paso1',
+      kind: 'straight',
+      points,
+      step: first,
+    })
+    const ids = (time) =>
+      frameAt(animation, time).lines.map(({ line }) => line.id)
+    expect(ids(0)).toEqual(['fija', 'paso1'])
+    // A la mitad del movimiento ya se desvaneció la del paso 1.
+    expect(ids(1)).toEqual(['fija'])
+    expect(ids(2.5)).toEqual(['fija'])
+  })
+
+  it('un texto de un paso no se ve en los otros', () => {
+    const { animation: base, second } = twoSteps()
+    const animation = addElement(
+      base,
+      { id: 't1', type: 'text', step: second },
+      { x: 3, y: 3, text: 'Ahora' },
+    )
+    expect(frameAt(animation, 0).positions.t1).toBeUndefined()
+    expect(frameAt(animation, 1).positions.t1).toBeUndefined()
+    expect(frameAt(animation, 2.5).positions.t1).toBeDefined()
   })
 })

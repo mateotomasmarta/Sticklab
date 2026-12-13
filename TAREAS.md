@@ -51,6 +51,8 @@ Construcción por partes. **Orden actual (decidido el 3/12): primero todo el bac
 - [x] **3.19** Visión para tiros: los rivales tapan el cono (sombra) y se marca cuánto del arco rival se ve, con porcentaje
 - [x] **3.20** Celular: sin zoom con doble toque (la vista se agrandaba y se corría)
 - [x] **3.21** Selección múltiple: rectángulo arrastrando en un lugar vacío y Shift/Ctrl + clic; mover juntos, eliminar, duplicar, cambiar de equipo, alinear, repartir y espejar
+- [x] **3.22** Textos de un solo paso: "Solo este paso" (por defecto en los nuevos) o "Todos los pasos" desde la barra del texto
+- [x] **3.23** Líneas recta y curva: la recta arrastrando, la curva tocando sus puntos (Listo, doble toque o Enter); todo el ejercicio o solo un paso, lisa o punteada, color y grosor; mover, agregar y quitar puntos
 
 ## Fase 4 · Reproductor
 - [x] **4.1** Motor de interpolación compartido (`playback.js`): arranque y frenada suaves, curvas por `via`, flechas que anuncian y se desvanecen, textos al llegar; vista previa con Reproducir en la pizarra del editor

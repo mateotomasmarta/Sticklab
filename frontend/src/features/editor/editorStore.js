@@ -15,6 +15,7 @@ import {
   moveWithBall,
   setHolder,
   MAX_STEPS,
+  MAX_LINE_POINTS,
   addStep,
   duplicateStep,
   moveStep,
@@ -40,6 +41,13 @@ import {
   setFacing,
   updateStep,
   updateZone,
+  addLine,
+  insertLinePoint,
+  linesInStep,
+  removeLine,
+  removeLinePoint,
+  setElementStep,
+  updateLine,
 } from './animation'
 import {
   alignGroup,
@@ -103,6 +111,10 @@ export const useEditorStore = create((set, get) => ({
   moveStepId: null,
   /** Radio de un jugador en metros, según cómo se ve la pizarra (lo actualiza Board). */
   playerRadius: 1,
+  /** Línea curva que se está dibujando: { points: [{ x, y }…] } en metros, o null. */
+  lineDraft: null,
+  /** Punto elegido de la línea seleccionada (su índice), para "Quitar punto"; o null. */
+  linePoint: null,
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
   load(exercise) {
@@ -124,6 +136,8 @@ export const useEditorStore = create((set, get) => ({
       previewTime: null,
       picking: null,
       moveStepId: null,
+      lineDraft: null,
+      linePoint: null,
     })
   },
 
@@ -314,16 +328,18 @@ export const useEditorStore = create((set, get) => ({
   setStepIndex(index) {
     const { animation, selectedId } = get()
     const clamped = Math.min(Math.max(index, 0), animation.steps.length - 1)
-    const keep = animation.steps[clamped].arrows.some(
-      (arrow) => arrow.id === selectedId,
-    )
-    const isArrow = animation.steps.some((step) =>
-      step.arrows.some((arrow) => arrow.id === selectedId),
-    )
+    const next = animation.steps[clamped]
+    // La selección sigue solo si lo elegido también se ve en el otro paso.
+    const visible =
+      Boolean(next.positions[selectedId]) ||
+      next.arrows.some((arrow) => arrow.id === selectedId) ||
+      animation.zones.some((zone) => zone.id === selectedId) ||
+      linesInStep(animation, next.id).some((line) => line.id === selectedId)
     set({
       stepIndex: clamped,
       selectedIds: [],
-      selectedId: isArrow && !keep ? null : selectedId,
+      selectedId: visible ? selectedId : null,
+      linePoint: null,
       previewTime: null,
       picking: null,
     })
@@ -399,7 +415,7 @@ export const useEditorStore = create((set, get) => ({
 
   /** Elige herramienta. No entra en el historial. */
   setTool(tool) {
-    set({ tool, previewTime: null, picking: null })
+    set({ tool, previewTime: null, picking: null, lineDraft: null })
   },
 
   /**
@@ -518,6 +534,17 @@ export const useEditorStore = create((set, get) => ({
       )
       return true
     }
+    const line = selectSelectedLine(state)
+    if (line) {
+      get().change((animation) =>
+        updateLine(animation, line.id, {
+          points: line.points.map((point) =>
+            clamp({ x: point.x + delta.x, y: point.y + delta.y }),
+          ),
+        }),
+      )
+      return true
+    }
     const position = step.positions[state.selectedId]
     if (!position) return false
     const to = clamp({ x: position.x + delta.x, y: position.y + delta.y })
@@ -535,6 +562,7 @@ export const useEditorStore = create((set, get) => ({
     set({
       selectedIds: [],
       selectedId: elementId,
+      linePoint: null,
       previewTime: null,
       picking: null,
     })
@@ -589,6 +617,8 @@ export const useEditorStore = create((set, get) => ({
           id,
           number:
             spec.type === 'player' ? nextNumber(animation, spec.team) : null,
+          // Un texto nuevo va solo en el paso actual (después se puede pasar a todos).
+          step: spec.type === 'text' ? selectStep(get()).id : undefined,
         },
         position,
       ),
@@ -642,6 +672,78 @@ export const useEditorStore = create((set, get) => ({
     )
   },
 
+  /** Un texto pasa a verse solo en el paso actual (`onlyThis`) o en todos los pasos. */
+  setTextStep(elementId, onlyThis) {
+    const stepId = onlyThis ? selectStep(get()).id : null
+    get().change((animation) => setElementStep(animation, elementId, stepId))
+  },
+
+  /** Dibujando una curva: suma un punto (metros). */
+  addLineDraftPoint(point) {
+    const points = get().lineDraft?.points ?? []
+    if (points.length >= MAX_LINE_POINTS) return
+    set({
+      lineDraft: { points: [...points, point] },
+      selectedIds: [],
+      selectedId: null,
+      previewTime: null,
+    })
+  },
+
+  /** Termina la curva que se dibuja (con dos puntos o más la agrega y la selecciona). */
+  finishLineDraft() {
+    const points = get().lineDraft?.points ?? []
+    set({ lineDraft: null })
+    if (points.length >= 2) get().addLine({ kind: 'curve', points })
+  },
+
+  /** Descarta la curva que se dibujaba y vuelve a Mover. */
+  cancelLineDraft() {
+    set({ lineDraft: null, tool: 'move' })
+  },
+
+  /** Agrega una línea ({ kind, points }) en todo el ejercicio y la selecciona. */
+  addLine(line) {
+    const id = newId('l')
+    get().change((animation) => addLine(animation, { ...line, id }))
+    set({ selectedIds: [], selectedId: id, linePoint: null })
+  },
+
+  /** Cambia una línea (un paso de historial). `onlyThis` en changes la pasa al paso actual o a todos. */
+  updateLine(lineId, { onlyThis, ...changes }) {
+    if (onlyThis !== undefined)
+      changes.step = onlyThis ? selectStep(get()).id : null
+    get().change((animation) => updateLine(animation, lineId, changes))
+  },
+
+  /** Cambia una línea sin historial (entre beginChange y endChange, al arrastrarla o mover sus puntos). */
+  updateLineLive(lineId, changes) {
+    get().changeLive((animation) => updateLine(animation, lineId, changes))
+  },
+
+  /** Elige un punto de la línea seleccionada (para quitarlo). */
+  setLinePoint(index) {
+    set({ linePoint: index })
+  },
+
+  /** Agrega un punto a la curva seleccionada (en la posición `index`) y lo deja elegido. */
+  insertLinePoint(lineId, index, point) {
+    get().change((animation) =>
+      insertLinePoint(animation, lineId, index, point),
+    )
+    set({ linePoint: index })
+  },
+
+  /** Quita el punto elegido de la curva seleccionada. */
+  removeLinePoint() {
+    const { selectedId, linePoint } = get()
+    if (linePoint === null) return
+    get().change((animation) =>
+      removeLinePoint(animation, selectedId, linePoint),
+    )
+    set({ linePoint: null })
+  },
+
   /** Agrega una zona ({ x, y, width, height } en metros) y la selecciona. */
   addZone(zone) {
     const id = newId('z')
@@ -673,6 +775,8 @@ export const useEditorStore = create((set, get) => ({
       get().change((animation) => removeArrow(animation, stepId, selectedId))
     } else if (selectSelectedZone(state)) {
       get().change((animation) => removeZone(animation, selectedId))
+    } else if (selectSelectedLine(state)) {
+      get().change((animation) => removeLine(animation, selectedId))
     } else {
       get().change((animation) => removeElement(animation, selectedId))
     }
@@ -818,7 +922,12 @@ export function selectStep(state) {
 /** Ids elegidos ahora: los del grupo o el seleccionado solo (sin zonas). */
 function selectGroupIds(state) {
   if (state.selectedIds.length) return state.selectedIds
-  if (!state.selectedId || selectSelectedZone(state)) return []
+  if (
+    !state.selectedId ||
+    selectSelectedZone(state) ||
+    selectSelectedLine(state)
+  )
+    return []
   return [state.selectedId]
 }
 
@@ -840,6 +949,8 @@ export function selectGroup(state) {
 }
 
 export function selectSelected(state) {
+  // Un texto de otro paso no se ve en este: no cuenta como seleccionado.
+  if (!selectStep(state).positions[state.selectedId]) return null
   return (
     state.animation.elements.find(
       (element) => element.id === state.selectedId,
@@ -859,6 +970,15 @@ export function selectSelectedArrow(state) {
 export function selectSelectedZone(state) {
   return (
     state.animation.zones.find((zone) => zone.id === state.selectedId) ?? null
+  )
+}
+
+/** La línea seleccionada (si se ve en el paso actual), o null. */
+export function selectSelectedLine(state) {
+  return (
+    linesInStep(state.animation, selectStep(state).id).find(
+      (line) => line.id === state.selectedId,
+    ) ?? null
   )
 }
 

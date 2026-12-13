@@ -205,6 +205,12 @@ function ExerciseEditor({ exercise }) {
         return
       if (event.target.closest('dialog')) return
       const editor = useEditorStore.getState()
+      // Enter termina la línea curva que se está dibujando.
+      if (event.key === 'Enter' && editor.lineDraft) {
+        event.preventDefault()
+        editor.finishLineDraft()
+        return
+      }
       if (event.key === 'Escape') {
         if (editor.picking) {
           editor.cancelPicking()

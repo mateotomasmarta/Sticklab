@@ -1,5 +1,5 @@
-// Herramientas de la pizarra: "Mover" (seleccionar y arrastrar), una por cada elemento que se puede agregar
-// y "Zona" (se dibuja arrastrando).
+// Herramientas de la pizarra: "Mover" (seleccionar y arrastrar), una por cada elemento que se puede agregar,
+// "Zona" (se dibuja arrastrando) y las líneas recta (arrastrando) y curva (tocando sus puntos).
 // `element` es lo que se agrega; `icon` es el ícono de Material Symbols del botón (los equipos y la bocha
 // se dibujan con su color en el botón).
 
@@ -23,6 +23,14 @@ export const TOOLS = {
   text: { label: 'Texto', icon: 'title', element: { type: 'text' } },
   // La zona no se agrega con un toque: se dibuja arrastrando en la cancha.
   zone: { label: 'Zona', icon: 'select_all' },
+  // Las líneas tampoco: la recta se dibuja arrastrando y la curva tocando sus puntos.
+  lineStraight: { label: 'Línea recta', short: 'Recta', icon: 'pen_size_2' },
+  lineCurve: { label: 'Línea curva', short: 'Curva', icon: 'gesture' },
+}
+
+/** Herramientas que dibujan una línea. */
+export function isLineTool(tool) {
+  return tool === 'lineStraight' || tool === 'lineCurve'
 }
 
 /** Elementos que muestran trayectoria (los demás también se mueven, pero sin línea). */

@@ -3,6 +3,8 @@ import { Circle, Group, Layer, Rect, Stage, Transformer } from 'react-konva'
 import { toast } from '../../../lib/toast'
 import {
   clampToCourt,
+  courtBounds,
+  linesInStep,
   VISION,
   insideZone,
   MAX_STEPS,
@@ -12,7 +14,13 @@ import {
 } from '../animation'
 import { selectGroup, selectStep, useEditorStore } from '../editorStore'
 import { frameAt } from '../playback'
-import { elementLabel, isArrowTool, ROTATABLE, TRAIL_TYPES } from '../tools'
+import {
+  elementLabel,
+  isArrowTool,
+  isLineTool,
+  ROTATABLE,
+  TRAIL_TYPES,
+} from '../tools'
 import { ArrowShape } from './ArrowShape'
 import { controlPoint, midPoint, snapRadius } from './arrows'
 import { Court } from './Court'
@@ -22,6 +30,7 @@ import { VisionShape } from './VisionShape'
 import { courtView, elementRadius, toScreen, toWorld } from './courtView'
 import { ElementShape } from './ElementShape'
 import { FrameContent } from './FrameContent'
+import { LineShape } from './LineShape'
 import { keepInside, rectFromPoints, screenRect, worldRect } from './zones'
 import { ZoneShape } from './ZoneShape'
 
@@ -45,6 +54,8 @@ const STRAIGHTEN_DISTANCE = 8
 const HOLDER_COLOR = '#F97316'
 /** Radio mínimo (en píxeles) de la zona para tocar un elemento. */
 const TOUCH_RADIUS = 16
+/** Un toque más cerca que esto (píxeles) del último punto de la curva no suma otro (doble toque). */
+const CURVE_POINT_GAP = 8
 
 /**
  * Pizarra: la cancha del deporte escalada al espacio disponible, con los elementos del paso actual.
@@ -57,6 +68,9 @@ const TOUCH_RADIUS = 16
  *   Una flecha seleccionada tiene manijas en el inicio, el final y el medio (para curvarla).
  * - Con "Zona", se dibuja arrastrando de una esquina a la otra. Con "Mover", una zona se arrastra
  *   y la seleccionada tiene manijas en las esquinas para cambiar el tamaño. Van debajo de todo.
+ * - Con "Línea recta", se dibuja arrastrando; con "Línea curva", tocando sus puntos (termina con Listo,
+ *   doble toque o Enter). Con "Mover", una línea se arrastra entera y la seleccionada tiene una manija en
+ *   cada punto; tocar una curva ya seleccionada le agrega un punto ahí.
  * `ref.current.clientToWorld(clientX, clientY)` pasa un punto de la pantalla a metros
  * (o null si está fuera de la pizarra): lo usan las herramientas para soltar elementos arrastrados.
  */
@@ -79,6 +93,12 @@ export function Board({ sport, ref }) {
   const groupDrag = useRef(null)
   /** Esquina opuesta (en la pantalla) mientras se arrastra una manija de zona. */
   const resizing = useRef(null)
+  /** Línea recta que se está dibujando ({ points: [inicio, fin] } en metros), o null. */
+  const [straightDraft, setStraightDraft] = useState(null)
+  /** Línea que se arrastra entera: sus puntos al empezar (metros). */
+  const lineDrag = useRef(null)
+  /** Toque sobre una línea: si ya estaba seleccionada y si terminó siendo un arrastre. */
+  const lineTouch = useRef(null)
 
   const animation = useEditorStore((state) => state.animation)
   const step = useEditorStore(selectStep)
@@ -89,6 +109,8 @@ export function Board({ sport, ref }) {
   const trails = useEditorStore((state) => state.trails)
   const previewTime = useEditorStore((state) => state.previewTime)
   const picking = useEditorStore((state) => state.picking)
+  const lineDraft = useEditorStore((state) => state.lineDraft)
+  const linePoint = useEditorStore((state) => state.linePoint)
 
   useEffect(() => {
     const container = containerRef.current
@@ -198,11 +220,15 @@ export function Board({ sport, ref }) {
   const groupSize = selectedIds.length
     ? Object.values(selectGroup(useEditorStore.getState())).flat().length
     : 0
+  const visibleLines = linesInStep(animation, step.id)
+  const selectedLine = visibleLines.find((line) => line.id === selectedId)
   const announcement = groupSize
     ? `${groupSize} elegidos`
     : selectedElement
       ? `${elementLabel(selectedElement)} elegido`
-      : ''
+      : selectedLine
+        ? `Línea ${selectedLine.kind === 'curve' ? 'curva' : 'recta'} elegida`
+        : ''
 
   // Quién tiene la bocha en este paso (llevan un aro naranja).
   const holderIds = new Set(Object.values(step.holders ?? {}))
@@ -403,7 +429,98 @@ export function Board({ sport, ref }) {
     )
   }
 
-  /** Con una herramienta de flecha o Zona: apretar empieza a dibujar y soltar la crea. */
+  /** Con "Línea recta": apretar marca un extremo y soltar la crea hasta el otro. */
+  function startStraightLine(toStage, domEvent) {
+    const start = clampToCourt(toWorld(view, toStage(domEvent)), sport, framing)
+    let current = { points: [start, start] }
+    setStraightDraft(current)
+    trackPointer(
+      (moveEvent) => {
+        const end = clampToCourt(
+          toWorld(view, toStage(moveEvent)),
+          sport,
+          framing,
+        )
+        current = { points: [start, end] }
+        setStraightDraft(current)
+      },
+      (cancelled) => {
+        setStraightDraft(null)
+        if (
+          !cancelled &&
+          screenDistance(current.points[0], current.points[1]) >=
+            MIN_ARROW_LENGTH
+        )
+          store().addLine({ kind: 'straight', points: current.points })
+      },
+    )
+  }
+
+  /** Con "Línea curva": cada toque suma un punto (salvo que caiga sobre el último, como en un doble toque). */
+  function addCurvePoint(screenPoint) {
+    const point = clampToCourt(toWorld(view, screenPoint), sport, framing)
+    const last = store().lineDraft?.points.at(-1)
+    if (last && screenDistance(last, point) < CURVE_POINT_GAP) return
+    store().addLineDraftPoint({
+      x: Math.round(point.x * 100) / 100,
+      y: Math.round(point.y * 100) / 100,
+    })
+  }
+
+  function finishCurveAtPointer(event) {
+    const { tool: current, lineDraft: draft } = store()
+    const last = draft?.points.at(-1)
+    if (current !== 'lineCurve' || !last) return
+    const pointer = event.target.getStage().getPointerPosition()
+    const screen = toScreen(view, last)
+    if (
+      Math.hypot(pointer.x - screen.x, pointer.y - screen.y) <= CURVE_POINT_GAP
+    )
+      store().finishLineDraft()
+  }
+
+  /**
+   * Arrastre de una línea entera: corre todos sus puntos lo mismo, sin que ninguno salga de lo visible.
+   * Recibe la posición del primer punto en la pantalla y devuelve la corrida en metros.
+   */
+  function lineShift(position) {
+    const { points } = lineDrag.current
+    const origin = points[0]
+    const world = toWorld(view, position)
+    const bounds = courtBounds(sport, framing)
+    const xs = points.map((point) => point.x)
+    const ys = points.map((point) => point.y)
+    return {
+      x: clampRange(
+        world.x - origin.x,
+        bounds.x0 - Math.min(...xs),
+        bounds.x1 - Math.max(...xs),
+      ),
+      y: clampRange(
+        world.y - origin.y,
+        bounds.y0 - Math.min(...ys),
+        bounds.y1 - Math.max(...ys),
+      ),
+    }
+  }
+
+  /** Tocar una curva ya seleccionada le agrega un punto donde se tocó (en el tramo más cercano). */
+  function insertCurvePoint(line, screenPoint) {
+    const points = line.points.map((point) => toScreen(view, point))
+    let best = { index: 1, distance: Infinity }
+    for (let index = 1; index < points.length; index++) {
+      const distance = segmentDistance(
+        screenPoint,
+        points[index - 1],
+        points[index],
+      )
+      if (distance < best.distance) best = { index, distance }
+    }
+    const world = clampToCourt(toWorld(view, screenPoint), sport, framing)
+    store().insertLinePoint(line.id, best.index, world)
+  }
+
+  /** Con una herramienta de flecha, Zona o Línea recta: apretar empieza a dibujar y soltar lo crea. */
   function handleStagePointerDown(event) {
     const kind = store().tool
     if (event.evt.button > 0) return
@@ -415,7 +532,7 @@ export function Board({ sport, ref }) {
       startMarquee(event)
       return
     }
-    if (!isArrowTool(kind) && kind !== 'zone') return
+    if (!isArrowTool(kind) && kind !== 'zone' && kind !== 'lineStraight') return
     const stage = event.target.getStage()
     const rect = stage.container().getBoundingClientRect()
     const toStage = (domEvent) => ({
@@ -424,6 +541,10 @@ export function Board({ sport, ref }) {
     })
     if (kind === 'zone') {
       startZone(toStage, event.evt)
+      return
+    }
+    if (kind === 'lineStraight') {
+      startStraightLine(toStage, event.evt)
       return
     }
     const start = arrowPoint(toStage(event.evt))
@@ -702,7 +823,16 @@ export function Board({ sport, ref }) {
       return
     }
     const { tool: currentTool, addFromTool, select } = store()
-    if (isArrowTool(currentTool) || currentTool === 'zone') return
+    if (currentTool === 'lineCurve') {
+      addCurvePoint(event.target.getStage().getPointerPosition())
+      return
+    }
+    if (
+      isArrowTool(currentTool) ||
+      currentTool === 'zone' ||
+      currentTool === 'lineStraight'
+    )
+      return
     if (currentTool !== 'move') {
       const pointer = event.target.getStage().getPointerPosition()
       addFromTool(
@@ -822,6 +952,10 @@ export function Board({ sport, ref }) {
               : handleStagePointerDown
           }
           onPointerClick={frame ? undefined : handleStageClick}
+          // Doble toque o doble clic termina la curva que se dibuja (solo si los dos toques caen en el
+          // mismo lugar: dos toques rápidos en lugares distintos son dos puntos).
+          onDblClick={finishCurveAtPointer}
+          onDblTap={finishCurveAtPointer}
         >
           <Layer listening={false}>
             <Rect width={view.width} height={view.height} fill={MARGIN_COLOR} />
@@ -872,6 +1006,106 @@ export function Board({ sport, ref }) {
                   onDragEnd={() => store().endChange()}
                 />
               ))}
+              {visibleLines.map((line) => (
+                <LineShape
+                  key={line.id}
+                  line={line}
+                  points={line.points.map((point) => toScreen(view, point))}
+                  selected={line.id === selectedId}
+                  draggable={tool === 'move' && !picking}
+                  dragBoundFunc={(position) => {
+                    if (!lineDrag.current) return position
+                    const shift = lineShift(position)
+                    const origin = lineDrag.current.points[0]
+                    return toScreen(view, {
+                      x: origin.x + shift.x,
+                      y: origin.y + shift.y,
+                    })
+                  }}
+                  onPointerDown={() => {
+                    if (store().tool !== 'move' || store().picking) return
+                    lineTouch.current = {
+                      id: line.id,
+                      wasSelected: store().selectedId === line.id,
+                      dragged: false,
+                    }
+                    if (store().selectedId !== line.id) store().select(line.id)
+                  }}
+                  onPointerClick={(event) => {
+                    const touch = lineTouch.current
+                    lineTouch.current = null
+                    if (
+                      !touch ||
+                      touch.id !== line.id ||
+                      touch.dragged ||
+                      !touch.wasSelected ||
+                      line.kind !== 'curve'
+                    )
+                      return
+                    insertCurvePoint(
+                      line,
+                      event.target.getStage().getPointerPosition(),
+                    )
+                  }}
+                  onDragStart={() => {
+                    if (lineTouch.current) lineTouch.current.dragged = true
+                    lineDrag.current = { points: line.points }
+                    store().select(line.id)
+                    store().beginChange()
+                  }}
+                  onDragMove={(event) => {
+                    if (!lineDrag.current) return
+                    const shift = lineShift(event.target.position())
+                    store().updateLineLive(line.id, {
+                      points: lineDrag.current.points.map((point) => ({
+                        x: point.x + shift.x,
+                        y: point.y + shift.y,
+                      })),
+                    })
+                  }}
+                  onDragEnd={() => {
+                    lineDrag.current = null
+                    store().endChange()
+                  }}
+                />
+              ))}
+              {straightDraft && (
+                <LineShape
+                  line={{ kind: 'straight', color: 'white', width: 'medium' }}
+                  points={straightDraft.points.map((point) =>
+                    toScreen(view, point),
+                  )}
+                  opacity={0.75}
+                  listening={false}
+                />
+              )}
+              {tool === 'lineCurve' && lineDraft && (
+                <Group listening={false}>
+                  {lineDraft.points.length >= 2 && (
+                    <LineShape
+                      line={{ kind: 'curve', color: 'white', width: 'medium' }}
+                      points={lineDraft.points.map((point) =>
+                        toScreen(view, point),
+                      )}
+                      opacity={0.75}
+                    />
+                  )}
+                  {lineDraft.points.map((point, index) => {
+                    const screen = toScreen(view, point)
+                    return (
+                      <Circle
+                        key={index}
+                        x={screen.x}
+                        y={screen.y}
+                        radius={5}
+                        fill={SELECTED_COLOR}
+                        stroke="#0F1510"
+                        strokeWidth={2}
+                      />
+                    )
+                  })}
+                </Group>
+              )}
               {marquee && (
                 <Rect
                   {...marquee}
@@ -1004,7 +1238,12 @@ export function Board({ sport, ref }) {
                     x={screen.x}
                     y={screen.y}
                     rotation={screenRotation(element, position.rotation)}
-                    draggable={!arrowTool && tool !== 'zone' && !picking}
+                    draggable={
+                      !arrowTool &&
+                      tool !== 'zone' &&
+                      !isLineTool(tool) &&
+                      !picking
+                    }
                     dragBoundFunc={dragBound}
                     onPointerDown={(event) => {
                       if (store().tool !== 'move' || store().picking) return
@@ -1177,6 +1416,49 @@ export function Board({ sport, ref }) {
                     </Group>
                   )
                 })}
+              {selectedLine &&
+                tool === 'move' &&
+                !picking &&
+                selectedLine.points.map((point, index) => {
+                  const screen = toScreen(view, point)
+                  const chosen = index === linePoint
+                  return (
+                    <Group
+                      key={index}
+                      x={screen.x}
+                      y={screen.y}
+                      draggable
+                      dragBoundFunc={dragBound}
+                      onPointerDown={(event) => {
+                        event.cancelBubble = true
+                        store().setLinePoint(index)
+                      }}
+                      onDragStart={() => store().beginChange()}
+                      onDragMove={(event) => {
+                        const moved = clampToCourt(
+                          toWorld(view, event.target.position()),
+                          sport,
+                          framing,
+                        )
+                        store().updateLineLive(selectedLine.id, {
+                          points: selectedLine.points.map((item, position) =>
+                            position === index ? moved : item,
+                          ),
+                        })
+                      }}
+                      onDragEnd={() => store().endChange()}
+                    >
+                      {/* Zona invisible más grande para el dedo */}
+                      <Circle radius={18} fill="transparent" />
+                      <Circle
+                        radius={chosen ? 8 : 6}
+                        fill={chosen ? SELECTED_COLOR : '#0F1510'}
+                        stroke={chosen ? '#0F1510' : SELECTED_COLOR}
+                        strokeWidth={2}
+                      />
+                    </Group>
+                  )
+                })}
               {selected?.vision &&
                 tool === 'move' &&
                 !picking &&
@@ -1319,6 +1601,24 @@ function polar(center, degrees, distance) {
     x: center.x + Math.cos(radians) * distance,
     y: center.y + Math.sin(radians) * distance,
   }
+}
+
+function clampRange(value, min, max) {
+  return Math.min(Math.max(value, min), Math.max(min, max))
+}
+
+/** Distancia (píxeles) de un punto al tramo recto entre `a` y `b`. */
+function segmentDistance(point, a, b) {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const length = dx * dx + dy * dy
+  const t = length
+    ? Math.min(
+        1,
+        Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length),
+      )
+    : 0
+  return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy))
 }
 
 /** Punto a `distance` píxeles desde `point` hacia `target`. */

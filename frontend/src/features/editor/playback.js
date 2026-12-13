@@ -9,7 +9,9 @@ import { stepTimings } from './animation'
 //   (curva cuadrática que pasa por `via` en la mitad, como las flechas). El giro va por el lado corto.
 // - Flechas: las de un paso anuncian lo que va a pasar. Se ven mientras está quieto y se desvanecen
 //   en la primera parte del movimiento hacia el siguiente.
-// - Textos: cambian al llegar al paso.
+// - Textos: cambian al llegar al paso. Los de un solo paso se ven desde que se llega a ese paso hasta
+//   que se arranca hacia el siguiente.
+// - Líneas: las de todo el ejercicio se ven siempre; las de un solo paso, como las flechas.
 
 /** Qué parte del movimiento tardan en desvanecerse las flechas del paso que se deja. */
 const ARROW_FADE = 0.4
@@ -46,6 +48,7 @@ export function lerpRotation(from, to, t) {
  * - `positions`: { [id]: { x, y, rotation } } de cada elemento, en metros.
  * - `texts`: { [id]: texto } de los textos.
  * - `arrows`: [{ arrow, opacity }] a dibujar (las del paso que se ve, o las que se están desvaneciendo).
+ * - `lines`: [{ line, opacity }] a dibujar (las de todo el ejercicio y las del paso, como las flechas).
  * - `time` y `duration`: el momento (limitado a la animación) y lo que dura en total.
  */
 export function frameAt(animation, time, timings = stepTimings(animation)) {
@@ -65,8 +68,17 @@ export function frameAt(animation, time, timings = stepTimings(animation)) {
     ? (clamped - timing.start) / (timing.arrive - timing.start)
     : 1
 
+  const fixedLines = (animation.lines ?? [])
+    .filter((line) => !line.step)
+    .map((line) => ({ line, opacity: 1 }))
+  const stepLines = (stepId, opacity) =>
+    (animation.lines ?? [])
+      .filter((line) => line.step === stepId)
+      .map((line) => ({ line, opacity }))
+
   if (!moving) {
     return {
+      lines: [...fixedLines, ...stepLines(step.id, 1)],
       stepIndex: index,
       moving: false,
       progress: 1,
@@ -101,6 +113,7 @@ export function frameAt(animation, time, timings = stepTimings(animation)) {
     paused: false,
     positions,
     texts: previous.texts,
+    lines: [...fixedLines, ...(fade > 0 ? stepLines(previous.id, fade) : [])],
     arrows:
       fade > 0
         ? previous.arrows.map((arrow) => ({ arrow, opacity: fade }))

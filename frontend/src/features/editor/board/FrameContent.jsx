@@ -3,18 +3,19 @@ import { ArrowShape } from './ArrowShape'
 import { snapRadius } from './arrows'
 import { toScreen } from './courtView'
 import { ElementShape } from './ElementShape'
+import { LineShape } from './LineShape'
 import { VisionShape } from './VisionShape'
 import { screenRect } from './zones'
 import { ZoneShape } from './ZoneShape'
 
 /**
- * Un cuadro de la animación, solo para mirar (sin manijas ni selección): zonas, conos de visión, flechas y
+ * Un cuadro de la animación, solo para mirar (sin manijas ni selección): zonas, líneas, conos de visión, flechas y
  * elementos en las posiciones dadas. Lo usan la vista previa del editor y la miniatura.
- * - `frame`: { positions, texts, arrows: [{ arrow, opacity }] } (ver frameAt en playback.js).
+ * - `frame`: { positions, texts, arrows: [{ arrow, opacity }], lines: [{ line, opacity }] } (ver frameAt en playback.js).
  * - `view`: la vista de courtView; `size`: tamaño de los elementos en píxeles.
  */
 export function FrameContent({ animation, frame, view, size, sun = false }) {
-  const { positions, texts, arrows } = frame
+  const { positions, texts, arrows, lines = [] } = frame
 
   /** Acorta la punta de una flecha que sale o llega a un elemento (como en la pizarra). */
   function trimAt(point, gap) {
@@ -47,6 +48,15 @@ export function FrameContent({ animation, frame, view, size, sun = false }) {
           key={zone.id}
           zone={zone}
           rect={screenRect(view, zone)}
+          sun={sun}
+        />
+      ))}
+      {lines.map(({ line, opacity }) => (
+        <LineShape
+          key={line.id}
+          line={line}
+          points={line.points.map((point) => toScreen(view, point))}
+          opacity={opacity}
           sun={sun}
         />
       ))}
