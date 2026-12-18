@@ -30,6 +30,8 @@ sticklab:
     base-url: ${AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
     api-key: ${AI_API_KEY:${GEMINI_API_KEY:}}
     model: ${AI_MODEL:gemini-3.5-flash-lite}
+    # Si el principal está saturado (Gemini lo está seguido). Vacío: sin respaldo.
+    fallback-model: ${AI_FALLBACK_MODEL:gemini-3.1-flash-lite}
     reasoning-effort: ${AI_REASONING_EFFORT:low}
     daily-limit: 20
     timeout: 90s

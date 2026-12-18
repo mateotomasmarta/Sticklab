@@ -53,14 +53,20 @@ public class ChatModelClient {
     /** Manda la charla y devuelve el objeto JSON que respondió la IA. */
     public JsonNode completeJson(List<Message> messages) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", properties.model());
         body.put("messages", messages);
         body.put("response_format", Map.of("type", "json_object"));
         if (properties.reasoningEffort() != null && !properties.reasoningEffort().isBlank()) {
             body.put("reasoning_effort", properties.reasoningEffort());
         }
 
-        String raw = post(objectMapper.writeValueAsString(body));
+        // Si el modelo está saturado, se prueba con el de respaldo.
+        String raw = null;
+        for (String model : models()) {
+            body.put("model", model);
+            raw = post(objectMapper.writeValueAsString(body));
+            if (raw != null) break;
+        }
+        if (raw == null) throw new AssistantUnavailableException();
 
         JsonNode choice = objectMapper.readTree(raw).path("choices").path(0);
         String content = choice.path("message").path("content").asString("");
@@ -77,8 +83,15 @@ public class ChatModelClient {
     }
 
     /** Saturada (503) o demasiados pedidos (429): pasa seguido y se arregla en segundos. */
-    private static final long[] RETRY_DELAYS_MS = { 1500, 3000, 5000 };
+    private static final long[] RETRY_DELAYS_MS = { 1500, 3000 };
 
+    private List<String> models() {
+        String fallback = properties.fallbackModel();
+        return fallback == null || fallback.isBlank() ? List.of(properties.model())
+                : List.of(properties.model(), fallback);
+    }
+
+    /** La respuesta, o null si el modelo sigue saturado después de los reintentos. */
     private String post(String json) {
         for (int attempt = 0; ; attempt++) {
             try {
@@ -90,7 +103,11 @@ public class ChatModelClient {
                         .body(String.class);
             } catch (RestClientResponseException ex) {
                 int status = ex.getStatusCode().value();
-                if ((status == 503 || status == 429) && attempt < RETRY_DELAYS_MS.length) {
+                if (status == 503 || status == 429) {
+                    if (attempt == RETRY_DELAYS_MS.length) {
+                        log.warn("La IA sigue saturada ({})", status);
+                        return null;
+                    }
                     sleep(RETRY_DELAYS_MS[attempt]);
                     continue;
                 }

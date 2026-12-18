@@ -108,20 +108,30 @@ export function LibraryPage() {
               </p>
             </div>
           </div>
-          <AccentButton
-            to="/ejercicios/nuevo"
-            icon="add"
-            size="sm"
-            className="sm:hidden"
-          >
-            Nuevo
-          </AccentButton>
+          <div className="flex gap-2 sm:hidden">
+            <SecondaryButton
+              to="/ejercicios/nuevo?asistente=1"
+              icon="auto_awesome"
+              size="sm"
+            >
+              IA
+            </SecondaryButton>
+            <AccentButton to="/ejercicios/nuevo" icon="add" size="sm">
+              Nuevo
+            </AccentButton>
+          </div>
         </div>
         <p className="font-body text-body-md text-dark-on-surface-variant sm:hidden">
           {summaryText(exercises, hasFilters)}
         </p>
         {/* Envuelto: la clase "hidden" en el botón pierde contra su "inline-flex". */}
-        <div className="hidden shrink-0 sm:block">
+        <div className="hidden shrink-0 gap-gutter-sm sm:flex">
+          <SecondaryButton
+            to="/ejercicios/nuevo?asistente=1"
+            icon="auto_awesome"
+          >
+            Armar con IA
+          </SecondaryButton>
           <AccentButton to="/ejercicios/nuevo" icon="add">
             Nuevo ejercicio
           </AccentButton>

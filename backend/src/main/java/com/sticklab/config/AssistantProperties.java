@@ -11,12 +11,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param baseUrl         URL base de la API, sin {@code /chat/completions}
  * @param apiKey          clave; vacía si el asistente no está configurado
  * @param model           modelo
+ * @param fallbackModel   modelo de respaldo si el principal está saturado; vacío para no usar
  * @param reasoningEffort cuánto piensa ({@code low}, {@code medium}…); vacío para no mandarlo
  * @param dailyLimit      pedidos por usuario por día
  * @param timeout         cuánto se espera la respuesta
  */
 @ConfigurationProperties("sticklab.assistant")
-public record AssistantProperties(String baseUrl, String apiKey, String model, String reasoningEffort,
+public record AssistantProperties(String baseUrl, String apiKey, String model, String fallbackModel,
+        String reasoningEffort,
         int dailyLimit, Duration timeout) {
 
     public boolean enabled() {

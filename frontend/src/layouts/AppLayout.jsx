@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { Icon } from '../components/Icon'
@@ -21,8 +22,26 @@ const sideItemIdle =
 const bottomItemBase =
   'flex min-h-[64px] flex-col items-center justify-center gap-1'
 
+const trainingItems = navItems.filter((item) => item.group === 'training')
+const otherItems = navItems.filter((item) => item.group !== 'training')
+
+function SideItem({ item, nested = false }) {
+  return (
+    <NavLink
+      to={item.to}
+      className={({ isActive }) =>
+        `${sideItemBase} ${nested ? 'pl-6' : ''} ${isActive && !item.sideOnly ? sideItemActive : sideItemIdle}`
+      }
+    >
+      <Icon name={item.icon} className="text-[22px]" />
+      <span>{item.label}</span>
+    </NavLink>
+  )
+}
+
 export function AppLayout() {
   const user = useCurrentUser()
+  const [trainingOpen, setTrainingOpen] = useState(true)
 
   return (
     <div className="flex min-h-dvh">
@@ -43,17 +62,32 @@ export function AppLayout() {
             aria-label="Navegación principal"
             className="flex flex-col gap-gutter-xs"
           >
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `${sideItemBase} ${isActive ? sideItemActive : sideItemIdle}`
-                }
+            <button
+              type="button"
+              aria-expanded={trainingOpen}
+              aria-controls="nav-entrenamiento"
+              onClick={() => setTrainingOpen((open) => !open)}
+              className={`${sideItemBase} ${sideItemIdle}`}
+            >
+              <Icon name="sports_hockey" className="text-[22px]" />
+              <span className="flex-1 text-left">Entrenamiento</span>
+              <Icon
+                name={trainingOpen ? 'expand_less' : 'expand_more'}
+                className="text-[22px]"
+              />
+            </button>
+            {trainingOpen && (
+              <div
+                id="nav-entrenamiento"
+                className="flex flex-col gap-gutter-xs"
               >
-                <Icon name={item.icon} className="text-[22px]" />
-                <span>{item.label}</span>
-              </NavLink>
+                {trainingItems.map((item) => (
+                  <SideItem key={item.to} item={item} nested />
+                ))}
+              </div>
+            )}
+            {otherItems.map((item) => (
+              <SideItem key={item.to} item={item} />
             ))}
           </nav>
         </div>
@@ -85,18 +119,22 @@ export function AppLayout() {
         aria-label="Navegación móvil"
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-dark-outline-variant bg-dark-surface-container-low pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `${bottomItemBase} ${isActive ? 'text-dark-primary' : 'accent' in item ? 'text-naranja-accion' : 'text-dark-on-surface-variant'}`
-            }
-          >
-            <Icon name={item.icon} className="text-[22px]" />
-            <span className="font-label text-label-sm">{item.shortLabel}</span>
-          </NavLink>
-        ))}
+        {navItems
+          .filter((item) => !item.sideOnly)
+          .map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `${bottomItemBase} ${isActive ? 'text-dark-primary' : 'accent' in item ? 'text-naranja-accion' : 'text-dark-on-surface-variant'}`
+              }
+            >
+              <Icon name={item.icon} className="text-[22px]" />
+              <span className="font-label text-label-sm">
+                {item.shortLabel}
+              </span>
+            </NavLink>
+          ))}
       </nav>
     </div>
   )

@@ -151,7 +151,9 @@ function ExerciseEditor({ exercise }) {
   // El de abajo se abre con ?ficha=1 (entra al historial: "atrás" lo cierra).
   const [panelOpen, setPanelOpen] = useState(true)
   // Qué muestra el panel de PC: la ficha o el asistente de IA.
-  const [panelView, setPanelView] = useState('sheet')
+  const [panelView, setPanelView] = useState(() =>
+    searchParams.get('asistente') === '1' ? 'assistant' : 'sheet',
+  )
   const sheetOpen = searchParams.get('ficha') === '1'
   // Asistente en celular y tablet: con ?asistente=1.
   const assistantOpen = searchParams.get('asistente') === '1'
