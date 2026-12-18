@@ -31,3 +31,6 @@ services:
       # Opcional: id de cliente de Google para "Continuar con Google" (ver docs/deploy.md).
       - key: GOOGLE_CLIENT_ID
         sync: false
+      # Opcional: clave de Gemini para el asistente de IA del editor (ver docs/deploy.md).
+      - key: GEMINI_API_KEY
+        sync: false

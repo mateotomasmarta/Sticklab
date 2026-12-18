@@ -78,6 +78,19 @@ desarrollo y producción.
 
 El backend solo acepta credenciales de Google hechas para ese id de cliente, con el email verificado.
 
+## Asistente de IA (opcional)
+
+El botón **Asistente** del editor arma y cambia ejercicios con Gemini (Google). Sin clave, avisa que no está
+disponible. Cada entrenador tiene 20 pedidos por día.
+
+1. En [Google AI Studio](https://aistudio.google.com) entrá con la cuenta del club y tocá **Get API key**.
+   Para que Google no use lo que escriben los entrenadores, la clave tiene que ser de un proyecto **con
+   facturación** (en el uso gratis, Google puede usar los pedidos para mejorar sus productos).
+2. Cargala como `GEMINI_API_KEY`: en `backend/.env` para desarrollo y en Render para producción.
+3. Para cambiar de IA (por ejemplo, DeepSeek), alcanza con cualquiera que acepte el formato de chat de
+   OpenAI: `AI_BASE_URL` (por ejemplo `https://api.deepseek.com`), `AI_API_KEY` y `AI_MODEL`. Por defecto es
+   Gemini con el modelo `gemini-3.5-flash-lite`.
+
 ## Cambios en la base de ahora en adelante
 
 Las tablas las maneja Flyway con los archivos de `backend/src/main/resources/db/migration`. Si cambia una

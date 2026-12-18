@@ -115,6 +115,8 @@ export const useEditorStore = create((set, get) => ({
   lineDraft: null,
   /** Punto elegido de la línea seleccionada (su índice), para "Quitar punto"; o null. */
   linePoint: null,
+  /** Charla con el asistente de IA: [{ role: 'user' | 'assistant', text, applied?, error? }]. Se borra al salir. */
+  assistantChat: [],
 
   /** Abre un ejercicio de la API (o uno nuevo con `null`): reinicia todo, incluido el historial. */
   load(exercise) {
@@ -138,6 +140,39 @@ export const useEditorStore = create((set, get) => ({
       moveStepId: null,
       lineDraft: null,
       linePoint: null,
+      assistantChat: [],
+    })
+  },
+
+  setAssistantChat(update) {
+    set((state) => ({ assistantChat: update(state.assistantChat) }))
+  },
+
+  /**
+   * Aplica lo que armó el asistente ({ sheet, animation }) en un solo paso de deshacer, ficha incluida
+   * (la foto del historial guarda la ficha anterior, así Deshacer la vuelve atrás).
+   */
+  applyAssistant({ sheet, animation }) {
+    const current = get()
+    set({
+      sheet,
+      animation,
+      past: [
+        ...current.past,
+        {
+          sport: current.sheet.sport,
+          animation: current.animation,
+          sheet: current.sheet,
+        },
+      ].slice(-HISTORY_LIMIT),
+      future: [],
+      previewTime: null,
+      picking: null,
+      selectedId: null,
+      selectedIds: [],
+      lineDraft: null,
+      linePoint: null,
+      stepIndex: 0,
     })
   },
 
@@ -871,8 +906,11 @@ export const useEditorStore = create((set, get) => ({
     const previous = past.at(-1)
     set({
       past: past.slice(0, -1),
-      future: [{ sport: sheet.sport, animation }, ...future],
-      sheet: { ...sheet, sport: previous.sport },
+      future: [
+        { sport: sheet.sport, animation, sheet: previous.sheet && sheet },
+        ...future,
+      ],
+      sheet: previous.sheet ?? { ...sheet, sport: previous.sport },
       animation: previous.animation,
       stepIndex: followStep(get(), previous.animation),
       previewTime: null,
@@ -885,9 +923,12 @@ export const useEditorStore = create((set, get) => ({
     if (future.length === 0) return
     const next = future[0]
     set({
-      past: [...past, { sport: sheet.sport, animation }],
+      past: [
+        ...past,
+        { sport: sheet.sport, animation, sheet: next.sheet && sheet },
+      ],
       future: future.slice(1),
-      sheet: { ...sheet, sport: next.sport },
+      sheet: next.sheet ?? { ...sheet, sport: next.sport },
       animation: next.animation,
       stepIndex: followStep(get(), next.animation),
       previewTime: null,

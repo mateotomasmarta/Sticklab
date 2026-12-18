@@ -36,6 +36,7 @@ import {
 } from '../components/StepSettings'
 import { StepTimeline } from '../components/StepTimeline'
 import { TemplatesDialog } from '../components/TemplatesDialog'
+import { AssistantPanel } from '../../assistant/AssistantPanel'
 import { ToolPalette } from '../components/ToolPalette'
 import {
   selectCanRedo,
@@ -149,7 +150,11 @@ function ExerciseEditor({ exercise }) {
   // Ficha: panel lateral en PC; en celular y tablet, panel que sube desde abajo.
   // El de abajo se abre con ?ficha=1 (entra al historial: "atrás" lo cierra).
   const [panelOpen, setPanelOpen] = useState(true)
+  // Qué muestra el panel de PC: la ficha o el asistente de IA.
+  const [panelView, setPanelView] = useState('sheet')
   const sheetOpen = searchParams.get('ficha') === '1'
+  // Asistente en celular y tablet: con ?asistente=1.
+  const assistantOpen = searchParams.get('asistente') === '1'
   // Ajustes del paso en celular: igual, con ?paso=1.
   const stepSettingsOpen = searchParams.get('paso') === '1'
   // Plantillas (PC y celular): con ?plantillas=1.
@@ -161,8 +166,17 @@ function ExerciseEditor({ exercise }) {
   }
 
   function openSheet() {
-    if (isDesktop) setPanelOpen(true)
-    else openPanel('ficha')
+    if (isDesktop) {
+      setPanelOpen(true)
+      setPanelView('sheet')
+    } else openPanel('ficha')
+  }
+
+  function openAssistant() {
+    if (isDesktop) {
+      setPanelOpen(true)
+      setPanelView('assistant')
+    } else openPanel('asistente')
   }
 
   function closeSheet() {
@@ -433,9 +447,21 @@ function ExerciseEditor({ exercise }) {
         <div className="flex items-center gap-gutter-sm">
           <SecondaryButton
             size="sm"
+            icon="auto_awesome"
+            aria-pressed={panelOpen && panelView === 'assistant'}
+            onClick={openAssistant}
+          >
+            Asistente
+          </SecondaryButton>
+          <SecondaryButton
+            size="sm"
             icon="assignment"
             aria-expanded={panelOpen}
-            onClick={() => setPanelOpen((open) => !open)}
+            onClick={() =>
+              panelOpen && panelView === 'assistant'
+                ? setPanelView('sheet')
+                : setPanelOpen((open) => !open)
+            }
           >
             Ficha
           </SecondaryButton>
@@ -465,6 +491,12 @@ function ExerciseEditor({ exercise }) {
           <h1 className="min-w-0 flex-1 truncate font-title text-title-md">
             {title}
           </h1>
+          <IconButton
+            icon="auto_awesome"
+            label="Asistente"
+            title="Asistente"
+            onClick={openAssistant}
+          />
           <IconButton
             icon="assignment"
             label="Ficha técnica"
@@ -510,15 +542,23 @@ function ExerciseEditor({ exercise }) {
         </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
+            {/* En pantallas angostas, Ficha y Plantillas solo con ícono para que entre Asistente. */}
             <SecondaryButton size="sm" icon="assignment" onClick={openSheet}>
-              Ficha técnica
+              <span className="max-sm:sr-only">Ficha técnica</span>
+            </SecondaryButton>
+            <SecondaryButton
+              size="sm"
+              icon="auto_awesome"
+              onClick={openAssistant}
+            >
+              Asistente
             </SecondaryButton>
             <SecondaryButton
               size="sm"
               icon="dashboard_customize"
               onClick={() => openPanel('plantillas')}
             >
-              Plantillas
+              <span className="max-sm:sr-only">Plantillas</span>
             </SecondaryButton>
           </div>
           <div className="flex items-center gap-1.5">
@@ -586,11 +626,44 @@ function ExerciseEditor({ exercise }) {
           />
         </main>
 
-        {isDesktop && panelOpen && (
+        {isDesktop && panelOpen && panelView === 'assistant' && (
+          <aside
+            aria-label="Asistente"
+            className="flex w-80 shrink-0 flex-col gap-gutter-md border-l border-dark-outline-variant bg-dark-surface-container-low p-gutter-md"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-headline text-headline-md">Asistente</h2>
+              <div className="flex items-center gap-1">
+                <GhostIconButton
+                  icon="assignment"
+                  label="Ver la ficha"
+                  title="Ver la ficha"
+                  size="sm"
+                  onClick={() => setPanelView('sheet')}
+                />
+                <GhostIconButton
+                  icon="close"
+                  label="Cerrar panel"
+                  size="sm"
+                  onClick={() => setPanelOpen(false)}
+                />
+              </div>
+            </div>
+            <AssistantPanel />
+          </aside>
+        )}
+        {isDesktop && panelOpen && panelView === 'sheet' && (
           <aside
             aria-label="Ficha del ejercicio"
             className="flex w-72 shrink-0 flex-col gap-gutter-md overflow-y-auto border-l border-dark-outline-variant bg-dark-surface-container-low p-gutter-md"
           >
+            <SecondaryButton
+              size="sm"
+              icon="auto_awesome"
+              onClick={() => setPanelView('assistant')}
+            >
+              Asistente
+            </SecondaryButton>
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-headline-md">Pizarra</h2>
               <GhostIconButton
@@ -652,6 +725,18 @@ function ExerciseEditor({ exercise }) {
               Ficha técnica
             </h3>
             {sheetFields}
+          </div>
+        </BottomSheet>
+      )}
+
+      {!isDesktop && (
+        <BottomSheet
+          open={assistantOpen}
+          onClose={closeSheet}
+          title="Asistente"
+        >
+          <div className="flex h-[60dvh] flex-col">
+            <AssistantPanel />
           </div>
         </BottomSheet>
       )}

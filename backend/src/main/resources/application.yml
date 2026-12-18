@@ -24,6 +24,15 @@ management:
         include: health
 
 sticklab:
+  assistant:
+    # Asistente de IA del editor. Cualquier IA con el formato de chat de OpenAI: por ahora Gemini.
+    # Para cambiar de proveedor: AI_BASE_URL, AI_API_KEY y AI_MODEL. Sin clave, el asistente no está disponible.
+    base-url: ${AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+    api-key: ${AI_API_KEY:${GEMINI_API_KEY:}}
+    model: ${AI_MODEL:gemini-3.5-flash-lite}
+    reasoning-effort: ${AI_REASONING_EFFORT:low}
+    daily-limit: 20
+    timeout: 90s
   google:
     # Id de cliente OAuth de Google Cloud (el mismo que VITE_GOOGLE_CLIENT_ID del frontend).
     # Vacío: "Continuar con Google" responde que no está disponible.

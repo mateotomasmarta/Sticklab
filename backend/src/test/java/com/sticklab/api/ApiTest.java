@@ -17,12 +17,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.jayway.jsonpath.JsonPath;
 import com.sticklab.TestcontainersConfiguration;
 import com.sticklab.security.GoogleTokenVerifier;
+import com.sticklab.service.ChatModelClient;
 
 /**
  * Base de los tests de la API: la app entera con su seguridad, sobre PostgreSQL en un contenedor.
  * Todos comparten la base, así que cada test crea sus propios usuarios con emails únicos.
  */
-@SpringBootTest
+// Con una clave cualquiera el asistente está disponible; la IA es de mentira (chatModel).
+@SpringBootTest(properties = "sticklab.assistant.api-key=clave-de-prueba")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 abstract class ApiTest {
@@ -33,6 +35,10 @@ abstract class ApiTest {
     /** Google de mentira: cada test dice qué cuenta devuelve (va acá para que todos compartan la app). */
     @MockitoBean
     protected GoogleTokenVerifier googleTokenVerifier;
+
+    /** IA de mentira: cada test dice qué responde. */
+    @MockitoBean
+    protected ChatModelClient chatModel;
 
     /** Crea una cuenta nueva y devuelve su token. */
     protected String registerUser() throws Exception {
